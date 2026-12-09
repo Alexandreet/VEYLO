@@ -1,0 +1,22 @@
+{
+  "source": "Estilos de cor locais do arquivo (valores lidos de nós que usam cada estilo). null = estilo definido mas não usado em nenhum nó, então a API não devolve o valor (precisaria do escopo file_content/library, que o token não tem para /styles).",
+  "dark": {
+    "Accent/Main": "#D37918", "Accent/Logo": "#D37918", "Accent/Dim": "#AB6314", "Accent/Bright": null,
+    "BG/B2": "#090909", "BG/B1": "#0E0E0E", "BG/B1 Transparent": "#0E0E0EF2",
+    "BG/A5": "#151515", "BG/A4": "#191919", "BG/A3": "#1B1B1B", "BG/A3 Transparent": "#191919F2",
+    "BG/A2": "#1F1F1F", "BG/A1": "#222222",
+    "BG/Accent Bright": "#371F06", "BG/Accent Dark": "#1A1611",
+    "Divider/Bright": "#373737", "Divider/Dim": "#222222",
+    "FG/1": "#EAEAEA", "FG/2": "#C6C6C6", "FG/A1": "#969696", "FG/A2": "#8F8F8F", "FG/A3": "#6B6B6B", "FG/A4": "#404040", "FG/B1": "#161616",
+    "hover overlay (Icon Wrapper)": "#FFFFFF0F"
+  },
+  "light": {
+    "Accent/Main": "#E8851A", "Accent/Logo": "#C2711A", "Accent/Dim": null, "Accent/Bright": null,
+    "BG/B2": "#DEDEDE", "BG/B1": null, "BG/B1 Transparent": "#E7E7E7CC",
+    "BG/A5": "#888888", "BG/A3 Transparent": "#D5D5D5BF", "BG/Accent Bright": "#D8BA9A",
+    "Divider/Bright": "#9B9B9B", "Divider/Dim": "#ACACAC",
+    "FG/A2": "#2E2E2E", "FG/A3": "#6B6B6B",
+    "unset": ["BG/A1","BG/A2","BG/A3","BG/A4","BG/Accent Dark","FG/1","FG/2","FG/A1","FG/A4","FG/B1"]
+  },
+  "effects": {"bg blur": "BACKGROUND_BLUR 50", "bg blur + shadow": "BACKGROUND_BLUR 50 + DROP_SHADOW 15"}
+}

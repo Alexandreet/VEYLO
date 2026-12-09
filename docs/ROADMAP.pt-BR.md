@@ -12,9 +12,9 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 
 ## Fase 2: tokens de design
 - [x] Arquivo único de cores (`style/veylotokens.hpp`, `patches/0002`)
-- [ ] Fontes, raios e espaçamentos (falta ler os valores no Figma)
+- [x] Tamanhos de fonte do Figma (10/12/14/16, `patches/0008`); raios e espaçamentos entram com os componentes da Fase 3
 - [x] Temas escuro e claro
-- [ ] Rampa de cores de destaque (laranja, roxo e rosa prontos; faltam as outras 6 do Figma)
+- [x] As 9 cores de destaque do Figma (`patches/0008`)
 
 ## Fase 3: tema e ícones
 - [x] Ícone do app (V de barras de áudio, `data/icons`)

@@ -12,9 +12,9 @@ Planned build order. Each phase delivers something usable before the next one.
 
 ## Phase 2: design tokens
 - [x] Single color token file (`style/veylotokens.hpp`, `patches/0002`)
-- [ ] Fonts, radii and spacing (values still to be read from Figma)
+- [x] Figma font sizes (10/12/14/16, `patches/0008`); radii and spacing come with the Phase 3 components
 - [x] Dark and light themes
-- [ ] Accent color ramp (orange, purple and pink done; the other 6 from Figma still missing)
+- [x] All 9 Figma accent colors (`patches/0008`)
 
 ## Phase 3: theme and icons
 - [x] App icon (V made of audio bars, `data/icons`)

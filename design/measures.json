@@ -1,0 +1,74 @@
+{
+  "source": "Frame 'Player' 187:328 (1920x1080) e component sets do arquivo. Unidades em px no tamanho do design (1920x1080).",
+  "typography": {
+    "family": "Inter (quase tudo); DM Mono em 9 textos",
+    "body": {"size": 14, "weight": 400, "line_height": 16.9, "use": "rótulos, itens de lista, opções, botões"},
+    "time_labels": {"size": 15, "weight": 400, "line_height": 18.2, "use": "tempo atual / duração na barra de controles"},
+    "section_title": {"size": 16, "weight": 400, "line_height": 19.4, "use": "'Playlists', título das Configurações"},
+    "small": {"size": 12, "weight": 400, "line_height": 14.5, "use": "ON/OFF do toggle"},
+    "other_sizes_seen": "16/500, 16/300, 14/600, 10/500, 24/300 (títulos de onboarding), 20/400"
+  },
+  "radii": {
+    "window_settings_miniplayer": 14,
+    "player_outer_frame": 19,
+    "track_containers (seek bar, dropdown, toggle, segmented, play button)": 6,
+    "inner_items (option, segment, seek fill, icon wrapper, slider fill/thumb)": 4,
+    "toggle_inner_rects": 3,
+    "setting_category_row / small inputs": 2,
+    "accent_swatch": 1,
+    "most_used": "4 > 6 > 2 > 3"
+  },
+  "spacing": {
+    "common_gaps": [10, 8, 20, 16, 12, 14, 4, 2],
+    "common_paddings": [4, 2, 10, 8, 14, 20, 6, 12],
+    "topbar": {"height": 40, "padding": 6, "gap": 10, "bg": "#1B1B1B", "title_text": "14/400 #8F8F8F centralizado"},
+    "sidebar_rail": {"width": 50, "padding": 8, "gap": 14, "bg": "#191919"},
+    "sidebar_panel": {"width": 377, "padding": 20, "gap": 17, "bg": "#0E0E0EF2", "list_row_height": 32, "list_gap": 10, "icon_text_gap": 10},
+    "settings_window": {"size": "1048x865", "header_height": 50, "category_column_width": 216, "category_row": "188x40, padding 4, gap 8, selected bg #222222, text #EAEAEA (sel) / #8F8F8F", "content_padding": "20 24 100 24", "section_gap": 20, "setting_row_height": 46, "control_width": 320}
+  },
+  "controls_bar": {
+    "height": 54, "padding": "11 20", "gap": 20,
+    "bg": "#191919F2 + background blur 50 (no Player montado aparece #1B1B1B)", "top_border": "1px #222222",
+    "groups": "[prev | play | next] gap 8 · [tempo | seek | duração] gap 8 · [volume] · [ícones] gap 12 · [fullscreen]"
+  },
+  "seek_bar": {
+    "track": {"height": 28, "radius": 6, "bg": "#090909"},
+    "played_fill": {"height": 24, "inset": 2, "radius": 4, "color": "#371F06 (accent selected bg)"},
+    "playhead": {"width": 8, "height": 24, "radius": 4, "color": "#D37918 (accent)"},
+    "time_labels": {"box": "76x28", "padding": "2 8", "radius": 6, "text": "15/400 #8F8F8F"}
+  },
+  "slider_range": {
+    "wrapper_height": 24, "track": {"height": 16, "padding": 2, "radius": 6, "bg": "#090909"},
+    "fill": {"height": 12, "radius": 4, "color": "#371F06"},
+    "thumb": {"width": 8, "height": 24, "radius": 4, "color": "#AB6314 (accent dim)"}
+  },
+  "volume": {
+    "size": "88x28", "track_bg": "#090909", "fill": "#262626 (barra cresce 0..88px de 0% a 200%; 100% = 63px)",
+    "note": "componente 'volume' 244:184 tem variantes 0,10..100,150,200%"
+  },
+  "buttons": {
+    "play": {"size": "54x28", "padding": "2 15 2 17", "radius": 6, "bg_play": "#D37918", "bg_pause": "#6B6B6B", "icon": 24},
+    "prev_next": {"size": "30x28", "padding": "2 3", "icon": 24},
+    "icon_wrapper": {"size": "30-32x32", "padding": 4, "radius": 4, "icon": 24, "hover_bg": "#FFFFFF0F"},
+    "text_button": {"size": "360x32", "radius": 4, "gap": 6, "icon": 20, "default": "bg #090909 text #6B6B6B", "hover": "bg #191919 text #8F8F8F", "text": "14/400"}
+  },
+  "toggle": {
+    "size": "68x32", "radius": 6, "bg": "#090909",
+    "on": {"label_rect": "33x26 r3 #371F06", "knob": "26x26 r3 #AB6314 (à direita)", "text": "ON 12/400 #D37918"},
+    "off": {"label_rect": "33x26 r3 #191919", "knob": "26x26 r3 #404040 (à esquerda)", "text": "OFF 12/400 #6B6B6B"},
+    "inset": 3
+  },
+  "dropdown": {
+    "settings_size": "320x36 (option 316x32 r4)", "component_size": "364x48 (option 360x44)",
+    "outer": {"radius": 6, "padding": 2, "bg": "#090909"},
+    "option": {"radius": 4, "padding": "2 14", "bg": "#191919", "hover_bg": "#1F1F1F", "text": "14/400 #8F8F8F", "chevron": 24},
+    "open_list": {"bg": "#191919", "radius": 6, "padding": 2, "gap": 2, "shadow": "drop shadow blur ~14"}
+  },
+  "segmented_values": {
+    "outer": {"radius": 6, "padding": 2, "gap": 2, "bg": "#090909", "height_settings": 36, "height_component": 44},
+    "segment": {"radius": 4, "selected": "bg #371F06 text #D37918", "unselected": "bg #191919 text #6B6B6B"}
+  },
+  "accent_swatch_picker": {"outer": "320x36 r6 #090909", "cell": "~31.6x32 r4 (selecionado bg #371F06)", "swatch": "~19.6x20 r1"},
+  "miniplayer": {"size": "391x339", "radius": 14, "padding": 8, "bg": "#1B1B1B", "shadow": "drop shadow ~12"},
+  "icons": {"size": 24, "stroke": "1.5", "default_color": "#8F8F8F"}
+}
