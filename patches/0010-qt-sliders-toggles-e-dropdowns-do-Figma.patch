@@ -1,0 +1,396 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 22:04:18 +0000
+Subject: [PATCH] qt: sliders, toggles e dropdowns do Figma
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Slider: trilho 16 px raio 6 em #090909, preenchimento com inset 2 na
+cor tint do destaque e cabeçote 8x24 na cor escura do destaque.
+Toggle 68x32 com rótulo ON/OFF e botão 26x26 raio 3. Dropdown com
+caixa #090909 raio 6 e opção interna #191919 raio 4, texto 14/400.
+---
+ .../qml/controlbarcontrols/VolumeWidget.qml   |  2 +-
+ modules/gui/qt/style/qml/VLCStyle.qml         |  4 +-
+ modules/gui/qt/style/systempalette.cpp        | 26 ++++++---
+ modules/gui/qt/widgets/qml/CheckButton.qml    | 56 +++++++++++++------
+ modules/gui/qt/widgets/qml/ComboBoxExt.qml    | 35 ++++++++----
+ modules/gui/qt/widgets/qml/SliderExt.qml      | 42 ++++++++------
+ 6 files changed, 112 insertions(+), 53 deletions(-)
+
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml b/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml
+index 836caa3..89578d8 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml
+@@ -32,7 +32,7 @@ T.Pane {
+ 
+     readonly property color sliderColor: {
+         const theme = volControl.colorContext
+-        return (volControl.position > _fullvolpos) ? theme.fg.negative : theme.fg.primary
++        return (volControl.position > _fullvolpos) ? theme.fg.negative : theme.fg.secondary
+     }
+ 
+     readonly property var _player: paintOnly ? ({ muted: false, volume: .5 }) : Player
+diff --git a/modules/gui/qt/style/qml/VLCStyle.qml b/modules/gui/qt/style/qml/VLCStyle.qml
+index d27cdd2..dc058b8 100644
+--- a/modules/gui/qt/style/qml/VLCStyle.qml
++++ b/modules/gui/qt/style/qml/VLCStyle.qml
+@@ -180,10 +180,10 @@ QtObject {
+     readonly property int contextButton_width: icon_normal
+     readonly property int contextButton_margin: margin_xxsmall
+ 
+-    readonly property int checkButton_width: MainCtx.dp(56, scale)
++    readonly property int checkButton_width: MainCtx.dp(68, scale)
+     readonly property int checkButton_height: MainCtx.dp(32, scale)
+ 
+-    readonly property int checkButton_margins: MainCtx.dp(4, scale)
++    readonly property int checkButton_margins: 0
+     readonly property int checkButton_handle_margins: MainCtx.dp(2, scale)
+ 
+     readonly property int navBoxButton_radius: MainCtx.dp(8, scale)
+diff --git a/modules/gui/qt/style/systempalette.cpp b/modules/gui/qt/style/systempalette.cpp
+index c12e8fc..8773e18 100644
+--- a/modules/gui/qt/style/systempalette.cpp
++++ b/modules/gui/qt/style/systempalette.cpp
+@@ -643,6 +643,7 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+         setColor(CS, C::Bg, C::Secondary, C::Normal, accent.tint);
+ 
+         setColor(CS, C::Fg, C::Primary, C::Normal, accent.main);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, accent.dim); // [figma] cabeçote do slider
+         setColor(CS, C::Fg, C::Positive, C::Normal, t.positive);
+         setColor(CS, C::Fg, C::Neutral, C::Normal, t.neutral);
+         setColor(CS, C::Fg, C::Negative, C::Normal, t.negative);
+@@ -650,10 +651,16 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+ 
+     //Combo box
+     {
++        // [figma] dropdown: caixa #090909, opção #191919 (hover #1F1F1F),
++        // lista aberta #191919, texto #8F8F8F
+         C::ColorSet CS = C::ComboBox;
+-        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgPrimary);
+-        setColor(CS, C::Bg, C::Primary, C::Normal, t.panel);
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, t.panelAlt);
++        const QColor optionHover = veylo::mix(t.panel, t.fgStrong, 0.97f);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgSecondary);
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgDeep);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.panel);
++        setColor(CS, C::Bg, C::Secondary, C::Hovered, optionHover);
++        setColor(CS, C::Bg, C::Secondary, C::Focused, optionHover);
++        setColor(CS, C::Bg, C::Highlight, C::Normal, t.panel);
+     }
+ 
+     setInputColors(C::TextField);
+@@ -661,12 +668,17 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+ 
+     //Switch
+     {
++        // [figma] toggle: trilho #090909; ligado = rótulo tint + botão
++        // destaque escuro + texto destaque; desligado = rótulo painel +
++        // botão #404040 + texto #6B6B6B (border)
+         C::ColorSet CS = C::Switch;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, t.panel);
+-        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgMuted);
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgDeep);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, accent.tint);
++        setColor(CS, C::Bg, C::Highlight, C::Normal, t.panel);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgDisabled);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, accent.dim);
++        setColor(CS, C::Fg, C::Highlight, C::Normal, accent.main);
+         setColor(CS, C::Decoration, C::Border, C::Normal, t.fgMuted);
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, accent.main);
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, t.onAccent);
+     }
+ }
+ 
+diff --git a/modules/gui/qt/widgets/qml/CheckButton.qml b/modules/gui/qt/widgets/qml/CheckButton.qml
+index f67ce18..e407a23 100644
+--- a/modules/gui/qt/widgets/qml/CheckButton.qml
++++ b/modules/gui/qt/widgets/qml/CheckButton.qml
+@@ -33,14 +33,13 @@ T.Switch {
+     property int animationDuration: VLCStyle.duration_long
+ 
+     property color color: (checked) ? theme.bg.secondary
+-                                    : theme.bg.primary
++                                    : theme.bg.highlight
+ 
+     property color colorHandle: (checked) ? theme.fg.secondary
+                                           : theme.fg.primary
+ 
+ 
+-    property color colorBorder:  (checked) ? "transparent"
+-                                           : theme.border
++    property color colorBorder: "transparent"
+ 
+     // Private
+ 
+@@ -76,7 +75,7 @@ T.Switch {
+         if (checked)
+             handle.x = handle.drag.maximumX
+         else
+-            handle.x = 0
++            handle.x = handle.drag.minimumX
+     }
+ 
+     onCheckedChanged: {
+@@ -89,7 +88,7 @@ T.Switch {
+         if (checked)
+             to = handle.drag.maximumX
+         else
+-            to = 0
++            to = handle.drag.minimumX
+ 
+         _animate(from, to)
+     }
+@@ -105,7 +104,7 @@ T.Switch {
+         _update = false
+ 
+         if (x < width / 2) {
+-            to = 0
++            to = handle.drag.minimumX
+ 
+             checked = false
+         } else {
+@@ -160,30 +159,57 @@ T.Switch {
+         border.color: root.visualFocus ? theme.visualFocus : Qt.alpha(theme.visualFocus, 0.0)
+     }
+ 
++    // VEYLO [figma] toggle 68x32: trilho raio 6, rótulo ON/OFF 33x26 raio 3
++    // e botão 26x26 raio 3, com inset 3.
++    readonly property int _inset: VLCStyle.dp(3, VLCStyle.scale)
++
+     indicator: Rectangle {
+         anchors.fill: parent
+ 
+         anchors.margins: VLCStyle.checkButton_margins
+ 
+-        radius: height / 2
++        radius: VLCStyle.dp(6, VLCStyle.scale)
+ 
+-        color: root.color
++        color: theme.bg.primary
+ 
+         border.color: root.colorBorder
+-        border.width: VLCStyle.border
+-        border.pixelAligned: (radius < Number.EPSILON)
++        border.width: (root.colorBorder.a > 0) ? VLCStyle.border : 0
++
++        Rectangle {
++            id: label
++
++            y: root._inset
++            height: parent.height - root._inset * 2
++            width: parent.width - handle.width - root._inset * 3
++            x: root.checked ? root._inset : handle.width + root._inset * 2
++
++            radius: VLCStyle.dp(3, VLCStyle.scale)
++            color: root.color
++
++            Text {
++                anchors.centerIn: parent
++                text: root.checked ? qsTr("ON") : qsTr("OFF")
++                font.pixelSize: VLCStyle.fontSize_small
++                color: root.checked ? theme.fg.highlight : theme.border
++            }
++        }
++
++        onWidthChanged: handle.x = root.checked ? handle.drag.maximumX : handle.drag.minimumX
+ 
+         MouseArea {
+             id: handle
+ 
+-            width: Math.round(root.height - VLCStyle.checkButton_margins * 2)
++            Component.onCompleted: x = root.checked ? drag.maximumX : drag.minimumX
++
++            y: root._inset
++            width: parent.height - root._inset * 2
+             height: width
+ 
+             drag.target: handle
+             drag.axis  : Drag.XAxis
+ 
+-            drag.minimumX: 0
+-            drag.maximumX: parent.width - width
++            drag.minimumX: root._inset
++            drag.maximumX: parent.width - width - root._inset
+ 
+             onClicked: root.toggle()
+ 
+@@ -193,9 +219,7 @@ T.Switch {
+             Rectangle {
+                 anchors.fill: parent
+ 
+-                anchors.margins: VLCStyle.checkButton_handle_margins
+-
+-                radius: height / 2
++                radius: VLCStyle.dp(3, VLCStyle.scale)
+ 
+                 color: root.colorHandle
+             }
+diff --git a/modules/gui/qt/widgets/qml/ComboBoxExt.qml b/modules/gui/qt/widgets/qml/ComboBoxExt.qml
+index 319f6ea..d8afa87 100644
+--- a/modules/gui/qt/widgets/qml/ComboBoxExt.qml
++++ b/modules/gui/qt/widgets/qml/ComboBoxExt.qml
+@@ -34,8 +34,12 @@ T.ComboBox {
+                              implicitContentHeight + topPadding + bottomPadding,
+                              implicitIndicatorHeight + topPadding + bottomPadding)
+ 
+-    padding: VLCStyle.margin_xxsmall
+-    font.pixelSize: VLCStyle.fontSize_large
++    // VEYLO [figma] dropdown: caixa raio 6 #090909 com padding 2, opção
++    // interna raio 4 #191919 (hover #1F1F1F), texto 14 #8F8F8F, padding 2 14
++    padding: VLCStyle.dp(6, VLCStyle.scale)
++    leftPadding: VLCStyle.dp(16, VLCStyle.scale)
++    rightPadding: VLCStyle.dp(8, VLCStyle.scale)
++    font.pixelSize: VLCStyle.fontSize_normal
+ 
+     readonly property ColorContext colorContext: ColorContext {
+         id: theme
+@@ -49,6 +53,7 @@ T.ComboBox {
+ 
+     property color color: theme.fg.primary
+     property color bgColor: theme.bg.primary
++    property color optionColor: theme.bg.secondary
+     property color borderColor: theme.border
+ 
+     Keys.priority: Keys.AfterItem
+@@ -84,6 +89,7 @@ T.ComboBox {
+ 
+         text: control.displayText
+         color: control.color
++        font.weight: Font.Normal
+         verticalAlignment: Text.AlignVCenter
+         elide: Text.ElideRight
+     }
+@@ -91,9 +97,17 @@ T.ComboBox {
+     background: Widgets.AnimatedBackground {
+         enabled: theme.initialized
+         color: control.bgColor
+-        border.color: theme.border
+-        border.width: VLCStyle.dp(2, VLCStyle.scale)
+-        radius: VLCStyle.dp(2, VLCStyle.scale)
++        border.color: control.visualFocus ? theme.visualFocus : Qt.alpha(theme.visualFocus, 0.0)
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++
++        implicitHeight: VLCStyle.dp(36, VLCStyle.scale)
++
++        Rectangle {
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(2, VLCStyle.scale)
++            radius: VLCStyle.dp(4, VLCStyle.scale)
++            color: control.optionColor
++        }
+     }
+ 
+     popup: Popup {
+@@ -103,7 +117,7 @@ T.ComboBox {
+         z: 100
+ 
+         width: control.width
+-        padding: 1
++        padding: VLCStyle.dp(2, VLCStyle.scale)
+ 
+         contentItem: ListView {
+             clip: true
+@@ -114,17 +128,16 @@ T.ComboBox {
+             highlight: Widgets.AnimatedBackground {
+                 enabled: theme.initialized
+                 border.color: visualFocus ? theme.visualFocus : Qt.alpha(theme.visualFocus, 0.0)
+-                color: theme.bg.secondary
++                color: Qt.tint(theme.bg.highlight, Qt.rgba(1, 1, 1, 0.03))
++                radius: VLCStyle.dp(4, VLCStyle.scale)
+             }
+ 
+             ScrollIndicator.vertical: ScrollIndicator { }
+         }
+ 
+         background: Rectangle {
+-            color: control.bgColor
+-            border.color: control.borderColor
+-            border.pixelAligned: (radius < Number.EPSILON)
+-            radius: 2
++            color: theme.bg.highlight
++            radius: VLCStyle.dp(6, VLCStyle.scale)
+         }
+     }
+ }
+diff --git a/modules/gui/qt/widgets/qml/SliderExt.qml b/modules/gui/qt/widgets/qml/SliderExt.qml
+index f75a659..8e46968 100644
+--- a/modules/gui/qt/widgets/qml/SliderExt.qml
++++ b/modules/gui/qt/widgets/qml/SliderExt.qml
+@@ -40,12 +40,19 @@ T.Slider {
+     }
+ 
+     // colors based on different parts and states
+-    property color color: theme.fg.primary
++    // VEYLO [figma] slider: trilho 16 (raio 6, #090909), preenchimento com
++    // inset 2 (raio 4, tint do destaque) e cabeçote 8x24 (raio 4, destaque escuro)
++    property color color: theme.fg.secondary
++    property color fillColor: theme.bg.secondary
+     property color bgColor: theme.bg.primary
+ 
+-    property real handleWidth: VLCStyle.icon_xsmall
++    property real handleWidth: VLCStyle.dp(8, VLCStyle.scale)
++    property real handleHeight: VLCStyle.dp(24, VLCStyle.scale)
++    property real trackThickness: VLCStyle.dp(16, VLCStyle.scale)
++    property real fillInset: VLCStyle.dp(2, VLCStyle.scale)
+ 
+-    property real radius: VLCStyle.dp(3, VLCStyle.scale)
++    property real radius: VLCStyle.dp(6, VLCStyle.scale)
++    property real innerRadius: VLCStyle.dp(4, VLCStyle.scale)
+ 
+     // when set the tooltip will follow the mouse when control is hoverred
+     // else tooltip will always be shown at current value.
+@@ -92,23 +99,23 @@ T.Slider {
+                                  ? (control.availableHeight - height) / 2
+                                  : control.visualPosition * (control.availableHeight - height))
+ 
+-        implicitWidth: control.handleWidth
+-        implicitHeight: implicitWidth
++        implicitWidth: control.horizontal ? control.handleWidth : control.handleHeight
++        implicitHeight: control.horizontal ? control.handleHeight : control.handleWidth
+ 
+-        width: control.handleWidth
+-        height: width
+-        radius: width / 2
++        width: implicitWidth
++        height: implicitHeight
++        radius: control.innerRadius
+ 
+         color: control.color
+-        visible: (control.visualFocus || control.pressed) && control.enabled
++        visible: control.enabled
+     }
+ 
+     background: Rectangle {
+         x: control.leftPadding + (control.horizontal ? 0 : (control.availableWidth - width) / 2)
+         y: control.topPadding + (control.horizontal ? (control.availableHeight - height) / 2 : 0)
+ 
+-        implicitWidth: control.horizontal ? VLCStyle.heightBar_xlarge : VLCStyle.heightBar_xxsmall
+-        implicitHeight: control.horizontal ? VLCStyle.heightBar_xxsmall : VLCStyle.heightBar_xlarge
++        implicitWidth: control.horizontal ? VLCStyle.heightBar_xlarge : control.trackThickness
++        implicitHeight: control.horizontal ? control.trackThickness : VLCStyle.heightBar_xlarge
+ 
+         width: control.horizontal ? control.availableWidth : implicitWidth
+         height: control.horizontal ? implicitHeight : control.availableHeight
+@@ -119,12 +126,15 @@ T.Slider {
+         scale: control.horizontal && control.mirrored ? -1 : 1
+ 
+         Rectangle {
+-            y: control.horizontal ? 0 : control.visualPosition * parent.height
+-            width: control.horizontal ? control.position * parent.width : parent.height
+-            height: control.horizontal ? parent.height : control.position * parent.height
++            readonly property real _inner: (control.horizontal ? parent.width : parent.height) - 2 * control.fillInset
+ 
+-            radius: control.radius
+-            color: control.color
++            x: control.fillInset
++            y: control.horizontal ? control.fillInset : control.fillInset + control.visualPosition * _inner
++            width: control.horizontal ? control.position * _inner : parent.width - 2 * control.fillInset
++            height: control.horizontal ? parent.height - 2 * control.fillInset : control.position * _inner
++
++            radius: control.innerRadius
++            color: control.fillColor
+         }
+     }
+ 

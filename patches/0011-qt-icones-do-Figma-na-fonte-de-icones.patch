@@ -1,0 +1,919 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 22:08:02 +0000
+Subject: [PATCH] qt: icones do Figma na fonte de icones
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+65 glifos da fonte VLCIcons agora usam os ícones do VEYLO Redesign
+(traço 1,5 convertido em preenchimento). Os demais continuam com o
+desenho do VLC até termos um equivalente no Figma. Os códigos dos
+glifos não mudam, então vlcicons.hpp/cpp ficam iguais.
+---
+ modules/gui/qt/pixmaps/VLCIcons.json          | 130 +++++++++---------
+ modules/gui/qt/pixmaps/VLCIcons.ttf           | Bin 19044 -> 17940 bytes
+ modules/gui/qt/pixmaps/icons/veylo/add.svg    |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/album.svg  |   1 +
+ .../gui/qt/pixmaps/icons/veylo/arrow-left.svg |   1 +
+ .../pixmaps/icons/veylo/backward-10-sec.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/bookmark.svg   |   1 +
+ .../qt/pixmaps/icons/veylo/check-selected.svg |   1 +
+ .../qt/pixmaps/icons/veylo/chevron-down.svg   |   1 +
+ .../qt/pixmaps/icons/veylo/chevron-left.svg   |   1 +
+ .../qt/pixmaps/icons/veylo/chevron-right.svg  |   1 +
+ .../gui/qt/pixmaps/icons/veylo/chevron-up.svg |   1 +
+ .../gui/qt/pixmaps/icons/veylo/close-low.svg  |   1 +
+ .../qt/pixmaps/icons/veylo/close-medium.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/close-none.svg |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/close.svg  |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/disc.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/folder.svg |   1 +
+ .../qt/pixmaps/icons/veylo/forward-10-sec.svg |   1 +
+ .../pixmaps/icons/veylo/fullscreen-active.svg |   1 +
+ .../gui/qt/pixmaps/icons/veylo/fullscreen.svg |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/grid.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/home.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/info.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/list.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/maximize.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/minimize.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/more.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/move.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/music.svg  |   1 +
+ .../gui/qt/pixmaps/icons/veylo/new-folder.svg |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/next.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/pause.svg  |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/play.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/playback.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/playlist.svg   |   1 +
+ .../qt/pixmaps/icons/veylo/preferences.svg    |   1 +
+ .../gui/qt/pixmaps/icons/veylo/previous.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/profile.svg    |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/recent.svg |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/record.svg |   1 +
+ .../gui/qt/pixmaps/icons/veylo/refresh.svg    |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/remove.svg |   1 +
+ .../qt/pixmaps/icons/veylo/repeat-right.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/search.svg |   1 +
+ .../gui/qt/pixmaps/icons/veylo/settings.svg   |   1 +
+ .../qt/pixmaps/icons/veylo/shuffle-right.svg  |   1 +
+ .../qt/pixmaps/icons/veylo/sidebar-left.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/snapshot.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/sort.svg   |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/stop.svg   |   1 +
+ .../gui/qt/pixmaps/icons/veylo/streaming.svg  |   1 +
+ .../gui/qt/pixmaps/icons/veylo/subtitles.svg  |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/tv.svg     |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/videos.svg |   1 +
+ .../qt/pixmaps/icons/veylo/volume-high.svg    |   1 +
+ modules/gui/qt/pixmaps/icons/veylo/window.svg |   1 +
+ 57 files changed, 120 insertions(+), 65 deletions(-)
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/add.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/album.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/arrow-left.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/backward-10-sec.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/bookmark.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/check-selected.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/chevron-down.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/chevron-left.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/chevron-right.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/chevron-up.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/close-low.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/close-medium.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/close-none.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/close.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/disc.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/folder.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/forward-10-sec.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/fullscreen-active.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/fullscreen.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/grid.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/home.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/info.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/list.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/maximize.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/minimize.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/more.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/move.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/music.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/new-folder.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/next.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/pause.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/play.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/playback.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/playlist.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/preferences.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/previous.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/profile.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/recent.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/record.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/refresh.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/remove.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/repeat-right.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/search.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/settings.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/shuffle-right.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/sidebar-left.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/snapshot.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/sort.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/stop.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/streaming.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/subtitles.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/tv.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/videos.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/volume-high.svg
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/window.svg
+
+diff --git a/modules/gui/qt/pixmaps/VLCIcons.json b/modules/gui/qt/pixmaps/VLCIcons.json
+index 60c7170..a716604 100644
+--- a/modules/gui/qt/pixmaps/VLCIcons.json
++++ b/modules/gui/qt/pixmaps/VLCIcons.json
+@@ -6,99 +6,99 @@
+     "font_name": "VLCIcons",
+     "glyphs" : [
+         {"key":"active_indicator", "path": "./icons/active_indicator.svg"},
+-        {"key":"add", "path": "./icons/add.svg"},
+-        {"key":"album_cover", "path": "./icons/ic_album_cover.svg"},
++        {"key":"add", "path": "./icons/veylo/add.svg"},
++        {"key":"album_cover", "path": "./icons/veylo/album.svg"},
+         {"key":"aspect_ratio", "path": "./icons/ic_aspect_ratio.svg"},
+         {"key":"atob", "path": "./icons/atob.svg"},
+-        {"key":"audiosub", "path": "./icons/ic_audiosub.svg"},
+-        {"key":"back", "path": "./icons/back.svg"},
+-        {"key":"breadcrumb_sep", "path": "./icons/breadcrumb_sep.svg"},
+-        {"key":"breadcrumb_prev", "path": "./icons/breadcrumb_prev.svg"},
+-        {"key":"bookmark", "path": "./icons/ic_fluent_bookmark.svg"},
+-        {"key":"check", "path": "./icons/check.svg"},
+-        {"key":"clear", "path": "./icons/clear.svg"},
+-        {"key":"close", "path": "./icons/close.svg"},
+-        {"key":"defullscreen", "path": "./icons/ic_fluent_full_screen_minimize.svg"},
++        {"key":"audiosub", "path": "./icons/veylo/subtitles.svg"},
++        {"key":"back", "path": "./icons/veylo/arrow-left.svg"},
++        {"key":"breadcrumb_sep", "path": "./icons/veylo/chevron-right.svg"},
++        {"key":"breadcrumb_prev", "path": "./icons/veylo/chevron-left.svg"},
++        {"key":"bookmark", "path": "./icons/veylo/bookmark.svg"},
++        {"key":"check", "path": "./icons/veylo/check-selected.svg"},
++        {"key":"clear", "path": "./icons/veylo/close.svg"},
++        {"key":"close", "path": "./icons/veylo/close.svg"},
++        {"key":"defullscreen", "path": "./icons/veylo/fullscreen-active.svg"},
+         {"key":"del", "path": "./icons/del.svg"},
+         {"key":"dropzone", "path": "./icons/dropzone.svg"},
+-        {"key":"dvd_menu", "path": "./icons/dvd_menu.svg"},
++        {"key":"dvd_menu", "path": "./icons/veylo/disc.svg"},
+         {"key":"dvd_next", "path": "./icons/dvd_next.svg"},
+         {"key":"dvd_prev", "path": "./icons/dvd_prev.svg"},
+-        {"key":"effect_filter", "path": "./icons/ic_fluent_options.svg"},
++        {"key":"effect_filter", "path": "./icons/veylo/preferences.svg"},
+         {"key":"eject", "path": "./icons/ic_fluent_arrow_eject.svg"},
+-        {"key":"ellipsis", "path": "./icons/ellipsis.svg"},
++        {"key":"ellipsis", "path": "./icons/veylo/more.svg"},
+         {"key":"enqueue", "path": "./icons/ic_playlist_add.svg"},
+-        {"key":"expand_inverted", "path": "./icons/expand_inverted.svg"},
+-        {"key":"expand", "path": "./icons/expand.svg"},
++        {"key":"expand_inverted", "path": "./icons/veylo/chevron-up.svg"},
++        {"key":"expand", "path": "./icons/veylo/chevron-down.svg"},
+         {"key":"faster", "path": "./icons/ic_fluent_fast_forward.svg"},
+         {"key":"next_frame", "path": "./icons/ic_fluent_next_frame.svg"},
+         {"key":"previous_frame", "path": "./icons/ic_fluent_previous_frame.svg"},
+-        {"key":"fullscreen", "path": "./icons/ic_fluent_full_screen_maximize.svg"},
+-        {"key":"grid", "path": "./icons/ic_fluent_grid.svg"},
+-        {"key":"history", "path": "./icons/history.svg"},
+-        {"key":"home", "path": "./icons/ic_fluent_home.svg" },
+-        {"key":"info", "path": "./icons/ic_fluent_info.svg"},
+-        {"key":"list", "path": "./icons/ic_fluent_apps_list.svg"},
+-        {"key":"more", "path": "./icons/ic_fluent_more_vertical.svg"},
+-        {"key":"next", "path": "./icons/ic_fluent_next.svg"},
+-        {"key": "ok", "path": "./icons/ok.svg"},
+-        {"key":"pause_filled", "path": "./icons/ic_pause_filled.svg"},
+-        {"key":"play_filled", "path": "./icons/ic_fluent_play_filled.svg"},
+-        {"key":"play", "path": "./icons/ic_fluent_play.svg"},
+-        {"key":"ic_fluent_arrow_move", "path": "./icons/ic_fluent_arrow_move.svg"},
+-        {"key":"ic_fluent_chevron_down_24", "path": "./icons/ic_fluent_chevron_down_24.svg"},
+-        {"key":"ic_fluent_chevron_left_24", "path": "./icons/ic_fluent_chevron_left_24.svg"},
+-        {"key":"ic_fluent_chevron_right_24", "path": "./icons/ic_fluent_chevron_right_24.svg"},
+-        {"key":"ic_fluent_chevron_up_24", "path": "./icons/ic_fluent_chevron_up_24.svg"},
+-        {"key":"panel_left", "path": "./icons/ic_fluent_panel_left_48_regular.svg"},
++        {"key":"fullscreen", "path": "./icons/veylo/fullscreen.svg"},
++        {"key":"grid", "path": "./icons/veylo/grid.svg"},
++        {"key":"history", "path": "./icons/veylo/recent.svg"},
++        {"key":"home", "path": "./icons/veylo/home.svg" },
++        {"key":"info", "path": "./icons/veylo/info.svg"},
++        {"key":"list", "path": "./icons/veylo/list.svg"},
++        {"key":"more", "path": "./icons/veylo/more.svg"},
++        {"key":"next", "path": "./icons/veylo/next.svg"},
++        {"key": "ok", "path": "./icons/veylo/check-selected.svg"},
++        {"key":"pause_filled", "path": "./icons/veylo/pause.svg"},
++        {"key":"play_filled", "path": "./icons/veylo/play.svg"},
++        {"key":"play", "path": "./icons/veylo/playback.svg"},
++        {"key":"ic_fluent_arrow_move", "path": "./icons/veylo/move.svg"},
++        {"key":"ic_fluent_chevron_down_24", "path": "./icons/veylo/chevron-down.svg"},
++        {"key":"ic_fluent_chevron_left_24", "path": "./icons/veylo/chevron-left.svg"},
++        {"key":"ic_fluent_chevron_right_24", "path": "./icons/veylo/chevron-right.svg"},
++        {"key":"ic_fluent_chevron_up_24", "path": "./icons/veylo/chevron-up.svg"},
++        {"key":"panel_left", "path": "./icons/veylo/sidebar-left.svg"},
+         {"key":"play_reverse", "path": "./icons/ic_fluent_play_reverse_filled.svg"},
+-        {"key":"playlist", "path": "./icons/ic_playlist.svg"},
++        {"key":"playlist", "path": "./icons/veylo/playlist.svg"},
+         {"key":"playlist_clear", "path": "./icons/ic_playlist_clear.svg"},
+-        {"key":"previous", "path": "./icons/ic_fluent_previous.svg"},
+-        {"key":"profile_new", "path": "./icons/profile_new.svg"},
+-        {"key":"record", "path": "./icons/ic_fluent_record.svg"},
+-        {"key":"remove", "path": "./icons/remove.svg"},
++        {"key":"previous", "path": "./icons/veylo/previous.svg"},
++        {"key":"profile_new", "path": "./icons/veylo/profile.svg"},
++        {"key":"record", "path": "./icons/veylo/record.svg"},
++        {"key":"remove", "path": "./icons/veylo/remove.svg"},
+         {"key":"renderer", "path": "./icons/ic_fluent_cast.svg"},
+-        {"key":"repeat_all", "path": "./icons/ic_fluent_arrow_repeat_all.svg"},
++        {"key":"repeat_all", "path": "./icons/veylo/repeat-right.svg"},
+         {"key":"repeat_one", "path": "./icons/ic_fluent_arrow_repeat_1.svg"},
+-        {"key":"search", "path": "./icons/ic_fluent_search.svg"},
+-        {"key":"settings", "path": "./icons/ic_fluent_settings_48_regular.svg"},
+-        {"key":"shuffle", "path": "./icons/ic_fluent_arrow_shuffle.svg"},
+-        {"key":"skip_back", "path": "./icons/ic_fluent_skip_back_10.svg"},
+-        {"key":"skip_for", "path": "./icons/ic_fluent_skip_forward_10.svg"},
++        {"key":"search", "path": "./icons/veylo/search.svg"},
++        {"key":"settings", "path": "./icons/veylo/settings.svg"},
++        {"key":"shuffle", "path": "./icons/veylo/shuffle-right.svg"},
++        {"key":"skip_back", "path": "./icons/veylo/backward-10-sec.svg"},
++        {"key":"skip_for", "path": "./icons/veylo/forward-10-sec.svg"},
+         {"key":"slower", "path": "./icons/ic_fluent_rewind.svg"},
+-        {"key":"snapshot", "path": "./icons/ic_fluent_camera.svg"},
++        {"key":"snapshot", "path": "./icons/veylo/snapshot.svg"},
+         {"key":"space", "path": "./icons/ic_fluent_spacebar.svg"},
+-        {"key":"stop", "path": "./icons/ic_fluent_stop.svg"},
+-        {"key":"stream", "path": "./icons/stream.svg"},
++        {"key":"stop", "path": "./icons/veylo/stop.svg"},
++        {"key":"stream", "path": "./icons/veylo/streaming.svg"},
+         {"key":"time", "path": "./icons/ic_fluent_clock.svg"},
+         {"key":"topbar_discover", "path": "./icons/ic_fluent_globe.svg"},
+-        {"key":"topbar_music", "path": "./icons/ic_fluent_music_note_2.svg"},
++        {"key":"topbar_music", "path": "./icons/veylo/music.svg"},
+         {"key":"topbar_network", "path": "./icons/ic_fluent_wifi_1.svg"},
+-        {"key":"topbar_sort", "path": "./icons/ic_fluent_arrow_sort.svg"},
+-        {"key":"topbar_video", "path": "./icons/ic_fluent_filmstrip.svg"},
+-        {"key":"chevron_up", "path": "./icons/ic_fluent_chevron_up.svg"},
+-        {"key":"chevron_down", "path": "./icons/ic_fluent_chevron_down.svg"},
+-        {"key":"tv", "path": "./icons/ic_fluent_tv.svg"},
++        {"key":"topbar_sort", "path": "./icons/veylo/sort.svg"},
++        {"key":"topbar_video", "path": "./icons/veylo/videos.svg"},
++        {"key":"chevron_up", "path": "./icons/veylo/chevron-up.svg"},
++        {"key":"chevron_down", "path": "./icons/veylo/chevron-down.svg"},
++        {"key":"tv", "path": "./icons/veylo/tv.svg"},
+         {"key":"tvtelx", "path": "./icons/ic_tvtelx.svg"},
+         {"key":"transparency", "path": "./icons/transparency.svg"},
+         {"key":"circle", "path": "./icons/circle.svg"},
+         {"key":"visualization", "path": "./icons/visualization.svg"},
+-        {"key":"volume_high", "path": "./icons/volume_high.svg"},
+-        {"key":"volume_low", "path": "./icons/volume_low.svg"},
+-        {"key":"volume_medium", "path": "./icons/volume_medium.svg"},
+-        {"key":"volume_muted", "path": "./icons/volume_muted.svg"},
++        {"key":"volume_high", "path": "./icons/veylo/volume-high.svg"},
++        {"key":"volume_low", "path": "./icons/veylo/close-low.svg"},
++        {"key":"volume_medium", "path": "./icons/veylo/close-medium.svg"},
++        {"key":"volume_muted", "path": "./icons/veylo/close-none.svg"},
+         {"key":"volume_zero", "path": "./icons/volume_zero.svg"},
+-        {"key":"window_close", "path": "./icons/window_close.svg" },
+-        {"key":"window_maximize", "path": "./icons/window_maximize.svg" },
+-        {"key":"window_minimize", "path": "./icons/window_minimize.svg" },
+-        {"key":"window_restore", "path": "./icons/window_restore.svg" },
++        {"key":"window_close", "path": "./icons/veylo/close.svg" },
++        {"key":"window_maximize", "path": "./icons/veylo/maximize.svg" },
++        {"key":"window_minimize", "path": "./icons/veylo/minimize.svg" },
++        {"key":"window_restore", "path": "./icons/veylo/window.svg" },
+         {"key":"ic_fluent_document_add_24_regular", "path": "./icons/ic_fluent_document_add_24_regular.svg"},
+         {"key":"ic_fluent_document_copy_24_regular", "path": "./icons/ic_fluent_document_copy_24_regular.svg"},
+         {"key":"ic_fluent_arrow_download_24_regular", "path": "./icons/ic_fluent_arrow_download_24_regular.svg"},
+-        {"key":"ic_fluent_arrow_sync_24_regular", "path": "./icons/ic_fluent_arrow_sync_24_regular.svg"},
+-        {"key":"ic_fluent_folder_open_24_regular", "path": "./icons/ic_fluent_folder_open_24_regular.svg"},
+-        {"key":"medialibrary_add", "path": "./icons/ic_medialibrary_add.svg"},
++        {"key":"ic_fluent_arrow_sync_24_regular", "path": "./icons/veylo/refresh.svg"},
++        {"key":"ic_fluent_folder_open_24_regular", "path": "./icons/veylo/folder.svg"},
++        {"key":"medialibrary_add", "path": "./icons/veylo/new-folder.svg"},
+         {"key":"medialibrary_remove", "path": "./icons/ic_medialibrary_remove.svg"},
+         {"key":"regex", "path": "./icons/regex.svg"},
+         {"key":"ic_fluent_text_change_case_24_regular", "path": "./icons/ic_fluent_text_change_case_24_regular.svg"}
+diff --git a/modules/gui/qt/pixmaps/VLCIcons.ttf b/modules/gui/qt/pixmaps/VLCIcons.ttf
+index 641ae7960256ced3c5b37eb791bf2efba1d2fb91..fcbf9e99cb96fb05fe17838affe405f6373fc320 100644
+GIT binary patch
+delta 9706
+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
+OFaGu45lygRru;8j$a4Mw
+
+delta 10321
+zcmbVS3vgT2nLg)U>0Vt~*S20)mSkHmOL8P7wq;AQV@GxjBq0wl5UFVcA)%qr7>L^v
+zLZKkHFtn4QY#Wno+vO43f$iD_(xyunwq-Nzw$l<ynSxw)=rXirIs=)ZyDeR4x4zl$
+zKYGLtY};K+KKDHTdmjJ){g0!2@8+-F%R3lnjJ2^@CbO9h8@6vdk-qCm#xC6P`Ho`c
+z!YQ=buDR~x9}0csIpnQ3GPdqNuDyEC-u@Gx8${cm@SndH6*k#oVT=!<+;i>qH{Lwh
+z*E@sqODI2k-Tn{mId$)Mkhgpd<sV$X=jIu9g1wIR9Vmxy*mM2WqkWJ6fU)!TGA5}r
+z`#*N$bC>o!#<s8vu47Do?Iygy`j`tZxDXRyJvZS6g@5n+9?D;!7l<Wb85in{hpucJ
+z`#ozxSN#3@M-PK&?Kv0bPggiYL)F6gJX>J&U*!+*br?C%Q#{2^;-9e+XS^G&Z;1L5
+zFR?}BDy)jSGa{Ym&)^xRF&I%2qj#efIq{*M^BC7C?M1H2o?+|hrN|OtQ8mwwh+M5B
+zQqdxY*XvK>nZo}`b_nGE<-`M$TdHhl-)2AMYxp;%s5C5XmOdnXL3&DhQF>GUfc$OC
+zH!bg2Q`XC^Ph0<_^eDG0pHsf9{9FyFW%Z<Ouk9(#&^}<d+57D`*nis+Xc=nR-SUQ`
+z)sc0S9k)2X;doY0>G$Z*wuW1$T6eYnYujYoo9zLo;XLY6TsOPE;r6(TlkShYU-5)J
+zk9gkl-t2wW_<(V{@nz#R-wxk%zF&82>Uhzg@E`X7Hn1;nci_8$=YxUZeZjXni=B^k
+zxw>Y%-s=8L_d9bRweD!eKBuHbnXw=^!8<qL_N~un4T+u991iWI!==|Uy2~M*K8bWi
+zJ)Nr+yIPggavJ;_Vr$t1+camW(TeO*qKTpWVAhu#%KNe*-apvQySPW`<2f(tl1fzZ
+z7}@*~FY$72%a)uuPiZWhjqx(2M>Fd(nUJ$h*JSA$?(#Y9*X+<g6Lh(PZaLlPPD9h#
+zm^t4VXC4b>GR2H7ctX=T4=Z6$wnevureZ;_ZvC=5;C2VtiI<fB<OM5O?<?~AFmW&I
+zWkZ<wR%}5eYj~X=CCybOk<7)SiJTMDk1D7%M!B~zIQRMfbcGvyF;gsN{_RH35TBr2
+zAdv`6&z`1-Il<>OUDwPqr7Q9&QNM^(PLF5IYNmLj$LK5<Gd!IcPsf91HISH{O$2y4
+z7%%Bg9pCBt!{Kt^3n>HVR%DJ7vthbEHR6r<RL-mZMgF?!TlAj+hIITay66WRb4XT6
+zx=LEWDKV}l3(11CXTIa`;SPx{_zxfU<NPGZUP=0%=+lB;1)u6u$3YlW*DX-rj)ji7
+zIT}Ha1xhO&VjyFGFEhE!+F2I{;;ieN*GHR|bJM03@*(aVO2jxTuI8!LMPJJ+ueA84
+zgYh5g`VZql=``)#QdM`@9(u^;(52}_VCl?ZO*<^{KmtS|jb3>|=6DBl`#4zBqjIH^
+z=;MhZH=e(bA6Hxs#hg%G%7Vgm7yrZKsB*ZdiYq5oR|^=N5JFm%78$M2rzXWl_zFI$
+z`&-@LYJ4Tu$f4>ljHxubt{h|mLY%~GCzzWh*(kdhuOqI(q`^?p#5(K|*ozM(s5F$P
+z7Lo`sS=>tx>d@@2@NB*|g8I}(3`z@rXIZ-*vI!Z1bei*2ZWehNBASiWYMg#^*6BZ6
+zAyt=`Ot!pKUPi>v_pcy&qD_B7s#t-^2jvCuiOO6oz+x<oBgtakY3_{p3}1en56Uq)
+zQm?Ycyo1?7J~t#Xcs@42YpTRA-fEE~>$dz2BiHeJQM28&r&r~>y7_B(j7kefH<tO}
+z>n&}L*4ND+^FdL}{JgtM&0oiVKANANyQBS?iUnX?mCF#_0E+^1Cb7|jwOt-6v~oyo
+zG9thyQp6T30GR~922;a9#3HTO{3QC&UN3K#Ubvoi@_Me0CX;Jz=F?Q-leV?nMn92D
+z;EY!DNvbj@pQbvs)>|Fjw)WOsJf2HPRR}2OiR?fenfSoKE%AIjo;Q!zN-HYo*0^Rb
+z0&7-fCZ(~XZOjLeqWRIh&Utcw%#ZJzJ$`?W|2HBprIB6vJ?#G0c_sdUv>;t2#9c6Y
+zUC!%Lk5_QO?b$xb0*OHl3;2Tq8BSz9*YipP)0>R!Ue1|yrtMkI!eCWmYpemSE1ABh
+z#^z0?C$_F;drGvKC6^y;%#R}1lLfE(T_w$&uGBKr-jkIIF8yq8soLy^=DU|SnMWG*
+z8r_>+v2q(}b1+R=D5^d-4*9&2?T1mp>T*aEB#9f0RL;&=RH(72QePHLJ`p*m{4N6j
+z*YQV!@py2a5-EkWQp+z2JwgdT*vy&-SN8ogU3s-mR8VdtDP3z4Yv%a;@~)LX+m}h~
+z42PP54$81~*ggmoZ4)iJSQA7NK|*L>H_8w{?3XGeG$wl0g;fmWYb;ox%h9uUc;C^Z
+z`}Q8zxTE51<?1b$?YQl>9fKd}o*=Ec&E=R745R5%N!RvKU1rsqqc0x4>w~Cr*e;#9
+z?f7l0d%;a<hc=CeuFYzsr|JeunMDLp<Y9}{b-Z{#aV;ILfLLhzLOjt{;dO;ygWx()
+z6IbWaBgw0-tm_Q}8b6Q#65I565IKX#T3b)6x@}r>Bm!k>LQa)0Xm5YP-DSQ&w!u+a
+z!cofc)m`ory8eP<H(#*nx=mCbr5s;vuPB%}?Buf?>#G5-u%Kvj1zTo~d>t?>9-!J9
+zK16tC5oT2)DtR56&A};Y6^0Mru=D<>?%zqt(#wy(^Z4WMNPU)*nr^otb=a>Gw$(+{
+zqaym<PF)_yM6_iS39*LgOtXXR4(NchC_n;~E36cinEd}}uhbw!$Xd)*vn&X@qssr1
+zUx)`uZYUAlk|Orl_g7Z}e)z1wc9HVR@<Jmod+TqA2Pbq*ya9>%#$R8{zePrz{<~!<
+zc2|Zc^M;g{jiw%mR?blZb(J6)nNX<l-6wL=f_R(}>8qj*a#>~1!XzJp!9#q*I4s(l
+zC7U&@FlVi>qO4@1B?Oxn;`yPZoQ4cya!d0g0bZHz=rE54N5+(v7KQJ#T4nDNS*@Bx
+z%U%`kcD~g<-2S$^JHmfwQB>1V70cVQ@c67O%);`k@~h(IV=$^O7d%o!M9d;z<Bw&=
+zjWG_`Fg$Hsfn>IF7<ZKf3Uw{x9BLTlIDcV|tFXmkYmz7?h$kMr{8Kx3e(LfkM|yil
+zdY|eESf$(ao}gpDB;Bm3p&t9RWNGJto`88wnw{LWYjTOw?%`f(ws&~AcL}L<{`#Fe
+z*MEBb<(IEN)!X^$u1arj*QYyY{qCz|NxDPl{<!`zNq(xW$E~(MVv(I(y44j3xcIeh
+z?yu9EB-+P_Se-B|>lCZPw@QnhAni_`g;)YKVl&UDgmHlf84+?C4n(RV5Mohy6RCQh
+zba#rKf(FY8L$-c~<etbwk%(CejgN<<Vb@mIX=l8LFZRTpU@n?OV+>3TY_m9d8pUzy
+z@j3?x3gz(lc$gn?ILu19#p`WZNz8mk2`FzUXiYgB3c#tvO7eod02b?G8=*=WQ=)ym
+zZpf-+$c)2a$C2Wt)KV+cIoILeLN#?mEJ+-XzG!XbMunI`453Omki<QOymZ7B)W(5j
+z<66+A9k2)N2Q>3KyE}+HvO%}Kc)#v;>-S3+G_%EK^RdQ|CK1{89^K5_wP59(t_PY!
+zn(y8H?za~0!eL3tW$73>EUtXkr!{<*Xp$!uK!%5Sh-Pn|!t~8kn)F$>X8r<oZc)^D
+z&Q5_2I_r7qnDDL`!>MUv7eQpG!1M1hNG^f6`3v(GL>xo{cAkU!;~YT|Fd=zq2oq&}
+z!~xh_kkNR8@5WovPt3-Rxna0`o=dAVX4jZ72*DNGjg>8mm5EshVoEfrapgN_-`SYP
+zd(kGe1K%70-%P^{^Ak9^VV09HESK)hqudFT0Znxwe_7f*e9=Y2OHUx}=!+aU5b66P
+zKNjihi<rCR>5GQVJT>!YhA+Cy%t!j9eSJ&c?~CwfB7Jk;?8+HdD6pI5eK1%E5#ub&
+zig@wd*ZX~)R(PladxQz&i;|fKz8wO;M&^Ff-Q)dgtNvmz_+lUz^4jf6RZ*(4xohr|
+z?vC&*S8r;aXuGL3)P36MUe$6MD0sl)kZ<BOpMCC*?q@3R0%PdQrt}jqLk3}U<PFHB
+z2gocIT&-cTR2~VMM>{(BbYNu6JZiP_eE?+HOGsSDW4mcYy4`OBjo)&1`+jF>k>3U&
+z^EXtoAYk%VVDtW?`~)^Ti117gA{`mlk7x%R;X$uY^~Tg>ESD_g2CWgV8gWLPg+XV;
+zJ?M=U27PFx3?dATr_6F&a*glOtGsGAuawI6@KSlURGQzCo1MplBSP1B%9SS?-7zi`
+zwlB@|hwNrrN|j2vaH(7_m+(hi(J*yXIM0YhvAQ3`vfaFH+vIEUA{aJP$7W`Z&6vNc
+z8#6n14hU<8PoQ?@7=O5F=G^{Hq;A5H-&2KeM6Y5zl8Z<S<~%R+YI^RU!_RljvnK(p
+z8?ia>M{_nL8Ne|$7Ma@}^|TNd4kZ(Sp~T#QXd*3pZC080-Bi}jFjd*;uuFQYJgwX1
+zX~m_Wv_Vlg+qgGjb^LVhm(kvYbdOcyqg%?iS~fb`WOSIO{)&Qh1K+!GtWU9NjtA$q
+z#zGc!kxvXocajJ8oQSHCuPt<kNA*E;l|D%!$n0rE&#wILp~7)h1>xiCOM4FSQL#62
+z`p}-zdIU!lOzU{z(08vCTLaYI3)H?3s7*fS4EqN`TNsf>-E5TC@IJn#!ePu22*Zv~
+zCg9r_;r5^&C|oE4!whonsTO6j@<W^~eF%<$P=KKjihB&IR23DbDWnMxs)b^}Fge8Y
+zg(M7C&`2azB^jlVPEw4Ep|?^|LDYk?;VX!k2<efh@7%TP&Rx0j9pmFWhIFT-N}X<Q
+z*T!tFHs!o7i>)Q6wX|rt7MrE(JT2fD)9miHR`hb}{rv-d^#Lu~m?NN_+g)jQ+QwQO
+zu7K#?cU9#!MGmI2#?YXDjmI!NYy5*l9&hicMM>aKv5fY5JuBOI5{+A>W0>KtI}MuR
+z_|kvLZhg`fumojQ*|bad+mfoc!>cB3etp*_O;G|C-Qk|pJ+hs1yX?^?-F{2ZYPE0L
+zRXL}#qFMr0&i$@Q-7PzcBOR;!vfa1#!f0D&Ak!M%JYoRHlOu=(sw2sqW{hl(wxXpi
+zdf{51ZK!t`=ua|s23*eB8aBqt1OWp0graVhaX1#Cj0dwtdA!1lmV!{q)~w;fA+D)u
+zYH&ajN8ZhS%QUu7C(<8Fic(Tsy4s)Fx+#<7;n?|wsT5h&i3_spVj&)mPUg3*8c=oD
+z(zBO-Vx7ZbD_p-3?Na&TkB_31+jm~SsykJpQ&F9|D*dqx4lYqVZ-5*9uxh$P{eBO?
+z(P^yiMmRat-{Iv02mzMHaxE=t{~!!lb6y%9LSfCIL@hKWrA#Eqp`y4(UY>+2NGf1+
+z(=yE$^58cgS)braEVt5hQFA_FwXH+#8V+{N8_=R8iBar8!SMJDNCMy?s#XE}W2IXT
+zj_eFttnE%q_W6C64<911p4aq6%sQmHG}$&`_uciePOrD~V?o34wj;XVPDu^ccb(sr
+z8tB+QT(LQAitXxBPk5^4%AR3F=q0b!(&n_LY`WH;s367^uOtRO9K_#;I|Bd;3vM_l
+z8c!=+%|>X2WRa0$Ms65HnZyxNOo9tZ6{ZzTl(P$h5~2lFXhq3$R}Lqk7BM(9eEGiT
+zvleH&)e_t}a`2YY814M&U}IgQVo8)d*jTqZ(c+W6*a=ijg?ma@V|`BB@b->@RM+{t
+zP;Gvrzp*A~XRxs-<J^TaHrLyGpcw-!3nc4h=f4}tk~qT<8Jo+^i&0v*N;@KapN1cS
+zG5`oEfAXHad+*ts-m-7YmVLp8Tp^o(Q)V2&`t<5zarGv@(;HIsQg9N^CP%bB5h%4P
+z-HQH@E-hf#-g{g$ZcEkOo-M967ic6etuAI``Jw~y{RMIsc_|oo6diLPUG=_7BRWyL
+zK7nRhIj#6P#*uW|6cWW3Avb1(pLG#rhR9^IO?VLvCjvVICleN&2-yT#fnC;Mi%N|z
+z&W1SzuP8MizR5Prn`7$PXo>LbMUc7{wT|&)@!*uIY3h{jzT=8^%C%3;Jilgg``B(O
+z?55l-<z{LfCTcz6!5ONQ!r@?CYt`I(_=-F5oN1q26CT@+T;sXB*)&z_dg529!yL?j
+z`#M~TT!x#72wTMlu)ciV#X`g&>&saMD~mjQpMo!*vr2Upns3BQe&mT2-;eu<o=$U-
+zbPO`Mg5fE1aZ0#oRm6bfIeDw%H_T1ohW8h}zq-QwNv0Sm?ily-ovnuD6T2?E!u%Wf
+zafw_>_;V+InbCRW2!wJPjv(zlbJtxXOv~^MLh{Jd5!1^#g|`5;8w0o`V|9qdgo%fr
+zB5b`^vBMje_`L*_A3<bU3KCMjyZR#pdH33|DMyqEz~DzrjR1tdZ9clJg&O$V)L_C{
+zfV~JNDZ@gdySy|edme(MJJ~gJ&xfNGwdRHi7uIOF^N2&$-7`^N5A}+`nwWOoi5CtW
+z^+5jxTz84vGc%Pb?rSh<B47X*2<w)mCPKfBa;4rV9U(z97b)ck@tBK3rdC9LPB!B+
+z2Wf2-w9wAhnPS1`RFaU8k23`y=cI6!YMu=Q1P&Kmor)os+6<fdlKGO&XjA#9&9L!N
+zmG5r1@m|!mqqx>)Gk-w$av(GTLdW0R4Fnn9%X^88`F)TvzpqNi+Cdt1AOjLaili1Q
+zn=U%&KxCW<&LMWmvJlupHYPE;`ZSRul<s#)j8YRJ&}KkOS`a;|;)=B7cbZk|!qd1P
+zs_pHG-TkMe$~<mEPs&%|HZ;z1>;fEnLxyU=DEuSH`8X6Ip(i;?D2BM(Xs_uM(t-%&
+z$VFa@{Tel0<L)LEB(x{gPHu=aY>`W?p20!SBZ_T59p8RiMfu(%F8_Wysr`P}BQKVr
+z`gN{s-AdPbmjyUfYMav%<{^u-&3fRXotws0r-Lga6PIjIWxGq>>^3@=7CL?IFDdaL
+zfLXcaOHPMY)pX|<rPe*>fA3Mb1E$4mCAt$dpU7O@XLD*+b?ql|HjB;0k5`5t-Mi!d
+z5qg`F{p`i>|GPn}vkmS7&Y+5&@iliwMAOdQ61Z<GH^u1^O18NXiZnaueOR&05WmmZ
+zl!v{8&%69HWF5`;T@T;gUa?sGJYccFZlFcV=@pClqT6_)xtx-@-R4r4uK;?Vj<4LD
+z<OMi9K+0d9rjduaPUlx4(;f#XojdQ+@>5bC@zA`R$MiUM>+DIz+N_r4C-r9+v89D8
+z%g&`zQq8ZQyR5nhoL$-azkXfd%mQEsk)%4r)<aTQ;(IOWea$tM0Gt~)km<N#13~46
+zjrIJWUCxhnW#dK#po~Fhhi*{k{weocIN|lHC)_}59I+h4Ob~zZN&P(DZ@z54jHgIY
+zl-P=*`7-LT4^oo`VKd_qn5%S45`jVPEb{tK6dLACj63-&sWHySQf4$&5t&vG9O+jm
+zmCLnyQBD2M_q3YPMmt`{@iUxP<q0Va?uP*x$;lH-vr>3sqJAK?do&lrbsyS`oYX%d
+zz1lwnfKSA%E6tX<r0U$pM_O``-)z4*(LFV6eukIQV`FJ^AvHFZ5-%>bc|2{hvpaF~
+z_TNNuEnnTfeR%5pMi1(JzNgJxXmmaCW?`FDImB}EP4X$0V4E;8Y(fob;3@)cqJ0wl
+zR*Co<JkS81Mv$?lgIj@2<h{0XU=s8gJRa%M_Mm;kwjX>hEUS_YVYCuGOBSs|)3mMw
+z4@|7J{{ca>lBSg^_JEtJMss%A8EBc<h(Vg%VaT@JeLD^>I>H!av)gH`tz4(pr5`_d
+z;U_b;r`#YB)XEh0>vSAHxZ$>pE#Q@Gxxd{`BkAG_dtYL+@=Nk8^B`ga1J~^YfDT3w
+zi6Be0uObXqMINHxs0b(~Ti2s@lP^d9JH81ZHS7ryFNg1vh#lE(Y)<p9Na@gN-M&N9
+zZw+N8E*-hGxAUS`MlO-!>q4^UQ{K(#S0w58BbV^*Kt}(hkxuiU`BzgWBmLf-|9m`c
+zRYGZda)*{#`n|;Y>uWFRy!et4#VV~D+ZcT{o}S_}0pr#979@$yY%Vso$=?P45dj?h
+zhK9_ob+v23G&X(i&au_5AJOd|pnn1uO)WF`qp@C3aCwbrV(dh0?1yq>E4vzZw>RMD
+zYWrtC{?QL#bM1}c-Vd${XZy4HOnB?n`)`;#Gto7-YGO(qfHeqLXl{0**D^4$dgR2{
+zCa$wMR{Sij=Ymx8XKC_0eozND5%x0u><lh*{by-75Y%+>F0`KE)cycII)3@~ELoqt
+z_Ion?WDVsoYEI!(qUbByQuvM8DYC%Pwi)qQ$~}os6(@X#J<Xox8+CMpvageQl>5XK
+fCis*XMno9<O7lbIS3w#vczkkf7Nn}|ZdUmpwF`|J
+
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/add.svg b/modules/gui/qt/pixmaps/icons/veylo/add.svg
+new file mode 100644
+index 0000000..618fc85
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/add.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.75,5 L12.75,11.25 L19,11.25 Q19.31100082397461,11.25 19.530000686645508,11.470000267028809 Q19.75,11.689000129699707 19.75,12 Q19.75,12.310999870300293 19.530000686645508,12.529999732971191 Q19.31100082397461,12.75 19,12.75 L12.75,12.75 L12.75,19 Q12.75,19.31100082397461 12.529999732971191,19.530000686645508 Q12.310999870300293,19.75 12,19.75 Q11.689000129699707,19.75 11.470000267028809,19.530000686645508 Q11.25,19.31100082397461 11.25,19 L11.25,12.75 L5,12.75 Q4.689000129699707,12.75 4.46999979019165,12.529999732971191 Q4.25,12.310999870300293 4.25,12 Q4.25,11.689000129699707 4.46999979019165,11.470000267028809 Q4.689000129699707,11.25 5,11.25 L11.25,11.25 L11.25,5 Q11.25,4.689000129699707 11.470000267028809,4.46999979019165 Q11.689000129699707,4.25 12,4.25 Q12.310999870300293,4.25 12.529999732971191,4.46999979019165 Q12.75,4.689000129699707 12.75,5 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/album.svg b/modules/gui/qt/pixmaps/icons/veylo/album.svg
+new file mode 100644
+index 0000000..614a7e8
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/album.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3,9 C3,7.3429999351501465 4.3429999351501465,6 6,6 L18,6 C19.656999588012695,6 21,7.3429999351501465 21,9 L21,18 C21,19.656999588012695 19.656999588012695,21 18,21 L6,21 C4.3429999351501465,21 3,19.656999588012695 3,18 Z M6,19.5 L18,19.5 Q19.5,19.5 19.5,18 L19.5,9 Q19.5,7.5 18,7.5 L6,7.5 Q4.5,7.5 4.5,9 L4.5,18 Q4.5,19.5 6,19.5 Z M16,10.75 L14.222999572753906,10.75 L14.222999572753906,14.375 Q14.222999572753906,15.208000183105469 13.815999984741211,16.023000717163086 Q12.95199966430664,17.75 10.847999572753906,17.75 Q9.430000305175781,17.75 8.668999671936035,16.64900016784668 Q7.8979997634887695,15.534000396728516 8.472999572753906,14.38599967956543 Q9.57699966430664,12.178000450134277 12.722999572753906,13.26099967956543 L12.722999572753906,10 Q12.722999572753906,9.689000129699707 12.942000389099121,9.470000267028809 Q13.161999702453613,9.25 13.472999572753906,9.25 L16,9.25 Q16.31100082397461,9.25 16.530000686645508,9.470000267028809 Q16.75,9.689000129699707 16.75,10 Q16.75,10.310999870300293 16.530000686645508,10.529999732971191 Q16.31100082397461,10.75 16,10.75 Z M5,2.25 L19,2.25 Q19.31100082397461,2.25 19.530000686645508,2.4700000286102295 Q19.75,2.688999891281128 19.75,3 Q19.75,3.311000108718872 19.530000686645508,3.5299999713897705 Q19.31100082397461,3.75 19,3.75 L5,3.75 Q4.689000129699707,3.75 4.46999979019165,3.5299999713897705 Q4.25,3.311000108718872 4.25,3 Q4.25,2.688999891281128 4.46999979019165,2.4700000286102295 Q4.689000129699707,2.25 5,2.25 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/arrow-left.svg b/modules/gui/qt/pixmaps/icons/veylo/arrow-left.svg
+new file mode 100644
+index 0000000..0c0f2b6
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/arrow-left.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.470000267028809,17.530000686645508 L4.46999979019165,12.529999732971191 Q4.263999938964844,12.324000358581543 4.250999927520752,12.038000106811523 Q4.25,12.019000053405762 4.25,12 Q4.25,11.689000129699707 4.46999979019165,11.470000267028809 L9.470000267028809,6.46999979019165 Q9.689000129699707,6.25 10,6.25 Q10.310999870300293,6.25 10.529999732971191,6.46999979019165 Q10.75,6.689000129699707 10.75,7 Q10.75,7.310999870300293 10.529999732971191,7.53000020980835 L6.810999870300293,11.25 L19,11.25 Q19.31100082397461,11.25 19.530000686645508,11.470000267028809 Q19.75,11.689000129699707 19.75,12 Q19.75,12.310999870300293 19.530000686645508,12.529999732971191 Q19.31100082397461,12.75 19,12.75 L6.810999870300293,12.75 L10.529999732971191,16.469999313354492 Q10.75,16.68899917602539 10.75,17 Q10.75,17.31100082397461 10.529999732971191,17.530000686645508 Q10.310999870300293,17.75 10,17.75 Q9.689000129699707,17.75 9.470000267028809,17.530000686645508 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/backward-10-sec.svg b/modules/gui/qt/pixmaps/icons/veylo/backward-10-sec.svg
+new file mode 100644
+index 0000000..628dab6
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/backward-10-sec.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19.267000198364258,10.156999588012695 Q18.865999221801758,8.286999702453613 17.37700080871582,6.776000022888184 Q15.378999710083008,4.75 12.28600025177002,4.75 Q8.312000274658203,4.75 5.999000072479248,8.803000450134277 L9.503999710083008,7.78000020980835 Q9.803000450134277,7.692999839782715 10.074999809265137,7.8420000076293945 Q10.347000122070312,7.992000102996826 10.434000015258789,8.289999961853027 Q10.520999908447266,8.588000297546387 10.371999740600586,8.861000061035156 Q10.222999572753906,9.133000373840332 9.923999786376953,9.220000267028809 L4.800000190734863,10.71500015258789 Q4.749000072479248,10.730999946594238 4.698999881744385,10.741000175476074 Q4.306000232696533,10.821000099182129 4.038000106811523,10.531000137329102 Q3.9839999675750732,10.47599983215332 3.940999984741211,10.409000396728516 L1.3960000276565552,6.943999767303467 Q1.2120000123977661,6.693999767303467 1.2589999437332153,6.38700008392334 Q1.305999994277954,6.079999923706055 1.555999994277954,5.895999908447266 Q1.805999994277954,5.711999893188477 2.11299991607666,5.758999824523926 Q2.4200000762939453,5.806000232696533 2.6040000915527344,6.056000232696533 L4.431000232696533,8.541999816894531 Q7.181000232696533,3.25 12.28600025177002,3.25 Q16.006999969482422,3.25 18.44499969482422,5.723999977111816 Q20.240999221801758,7.546000003814697 20.732999801635742,9.843000411987305 Q20.79800033569336,10.147000312805176 20.6299991607666,10.406999588012695 Q20.461000442504883,10.668000221252441 20.156999588012695,10.732999801635742 Q19.85300064086914,10.79800033569336 19.593000411987305,10.630000114440918 Q19.332000732421875,10.461000442504883 19.267000198364258,10.156999588012695 Z M14.958000183105469,19.121000289916992 C14.397000312805176,19.118000030517578 13.918000221252441,18.969999313354492 13.520000457763672,18.677000045776367 C13.121999740600586,18.382999420166016 12.817999839782715,17.95599937438965 12.607000350952148,17.395000457763672 C12.395999908447266,16.833999633789062 12.291000366210938,16.158000946044922 12.291000366210938,15.366999626159668 C12.291000366210938,14.579000473022461 12.395999908447266,13.904999732971191 12.607000350952148,13.347000122070312 C12.819999694824219,12.788000106811523 13.12600040435791,12.362000465393066 13.52299976348877,12.067999839782715 C13.923999786376953,11.774999618530273 14.402000427246094,11.628000259399414 14.958000183105469,11.628000259399414 C15.513999938964844,11.628000259399414 15.991999626159668,11.776000022888184 16.388999938964844,12.071999549865723 C16.78700065612793,12.364999771118164 17.090999603271484,12.791000366210938 17.302000045776367,13.350000381469727 C17.514999389648438,13.906000137329102 17.621000289916992,14.579000473022461 17.621000289916992,15.366999626159668 C17.621000289916992,16.15999984741211 17.516000747680664,16.836999893188477 17.30500030517578,17.398000717163086 C17.094999313354492,17.957000732421875 16.791000366210938,18.384000778198242 16.39299964904785,18.68000030517578 C15.994999885559082,18.974000930786133 15.517000198364258,19.121000289916992 14.958000183105469,19.121000289916992 Z M14.958000183105469,18.17300033569336 C15.449999809265137,18.17300033569336 15.835000038146973,17.93199920654297 16.11199951171875,17.45199966430664 C16.392000198364258,16.97100067138672 16.5310001373291,16.275999069213867 16.5310001373291,15.366999626159668 C16.5310001373291,14.763999938964844 16.466999053955078,14.253000259399414 16.34000015258789,13.836999893188477 C16.214000701904297,13.418000221252441 16.033000946044922,13.100000381469727 15.795999526977539,12.885000228881836 C15.562000274658203,12.666999816894531 15.281999588012695,12.557999610900879 14.958000183105469,12.557999610900879 C14.468000411987305,12.557999610900879 14.083000183105469,12.800000190734863 13.803999900817871,13.282999992370605 C13.524999618530273,13.765999794006348 13.383999824523926,14.460000038146973 13.380999565124512,15.366999626159668 C13.380999565124512,15.972999572753906 13.444000244140625,16.486000061035156 13.569999694824219,16.905000686645508 C13.696999549865723,17.32200050354004 13.878999710083008,17.636999130249023 14.11299991607666,17.85300064086914 C14.347000122070312,18.06599998474121 14.628999710083008,18.17300033569336 14.958000183105469,18.17300033569336 Z M10.458999633789062,11.72700023651123 L10.458999633789062,19 L9.357999801635742,19 L9.357999801635742,12.82800006866455 L9.3149995803833,12.82800006866455 L7.574999809265137,13.96399974822998 L7.574999809265137,12.913000106811523 L9.390000343322754,11.72700023651123 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/bookmark.svg b/modules/gui/qt/pixmaps/icons/veylo/bookmark.svg
+new file mode 100644
+index 0000000..010a58b
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/bookmark.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18.79400062561035,3.7679998874664307 L19.656999588012695,19.309999465942383 Q19.711000442504883,20.28499984741211 18.871000289916992,20.781999588012695 Q18.0310001373291,21.280000686645508 17.20199966430664,20.76300048828125 L12.057000160217285,17.55500030517578 Q12,17.520000457763672 11.942999839782715,17.55500030517578 L6.797999858856201,20.76300048828125 Q5.968999862670898,21.280000686645508 5.129000186920166,20.781999588012695 Q4.289000034332275,20.28499984741211 4.3429999351501465,19.309999465942383 L5.205999851226807,3.7679998874664307 Q5.290999889373779,2.25 6.810999870300293,2.25 L17.18899917602539,2.25 Q18.708999633789062,2.25 18.79400062561035,3.7679998874664307 Z M17.29599952697754,3.8510000705718994 Q17.290000915527344,3.75 17.18899917602539,3.75 L6.810999870300293,3.75 Q6.709000110626221,3.75 6.703999996185303,3.8510000705718994 L5.840000152587891,19.39299964904785 Q5.836999893188477,19.45800018310547 5.89300012588501,19.492000579833984 Q5.948999881744385,19.524999618530273 6.004000186920166,19.489999771118164 L11.149999618530273,16.283000946044922 Q12,15.753000259399414 12.850000381469727,16.283000946044922 L17.996000289916992,19.489999771118164 Q18.051000595092773,19.524999618530273 18.10700035095215,19.492000579833984 Q18.163000106811523,19.45800018310547 18.15999984741211,19.39299964904785 Z M12.75,7 L12.75,9.25 L15,9.25 Q15.310999870300293,9.25 15.529999732971191,9.470000267028809 Q15.75,9.689000129699707 15.75,10 Q15.75,10.310999870300293 15.529999732971191,10.529999732971191 Q15.310999870300293,10.75 15,10.75 L12.75,10.75 L12.75,13 Q12.75,13.310999870300293 12.529999732971191,13.529999732971191 Q12.310999870300293,13.75 12,13.75 Q11.689000129699707,13.75 11.470000267028809,13.529999732971191 Q11.25,13.310999870300293 11.25,13 L11.25,10.75 L9,10.75 Q8.689000129699707,10.75 8.470000267028809,10.529999732971191 Q8.25,10.310999870300293 8.25,10 Q8.25,9.689000129699707 8.470000267028809,9.470000267028809 Q8.689000129699707,9.25 9,9.25 L11.25,9.25 L11.25,7 Q11.25,6.689000129699707 11.470000267028809,6.46999979019165 Q11.689000129699707,6.25 12,6.25 Q12.310999870300293,6.25 12.529999732971191,6.46999979019165 Q12.75,6.689000129699707 12.75,7 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/check-selected.svg b/modules/gui/qt/pixmaps/icons/veylo/check-selected.svg
+new file mode 100644
+index 0000000..9f2fe62
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/check-selected.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.572000026702881,11.015000343322754 L9.666999816894531,15.840999603271484 L18.42799949645996,5.514999866485596 Q18.628999710083008,5.2779998779296875 18.93899917602539,5.252999782562256 Q19.24799919128418,5.2270002365112305 19.485000610351562,5.427999973297119 Q19.722000122070312,5.629000186920166 19.746999740600586,5.939000129699707 Q19.773000717163086,6.248000144958496 19.57200050354004,6.485000133514404 L10.23900032043457,17.485000610351562 Q10.199000358581543,17.531999588012695 10.152000427246094,17.57200050354004 Q9.914999961853027,17.773000717163086 9.604999542236328,17.746999740600586 Q9.295999526977539,17.722000122070312 9.095000267028809,17.485000610351562 L4.427999973297119,11.984999656677246 Q4.2270002365112305,11.748000144958496 4.252999782562256,11.439000129699707 Q4.2779998779296875,11.128999710083008 4.514999866485596,10.928000450134277 Q4.751999855041504,10.72700023651123 5.060999870300293,10.753000259399414 Q5.370999813079834,10.777999877929688 5.572000026702881,11.015000343322754 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/chevron-down.svg b/modules/gui/qt/pixmaps/icons/veylo/chevron-down.svg
+new file mode 100644
+index 0000000..28fb506
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/chevron-down.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.53000020980835,9.470000267028809 L12,13.939000129699707 L16.469999313354492,9.470000267028809 Q16.68899917602539,9.25 17,9.25 Q17.31100082397461,9.25 17.530000686645508,9.470000267028809 Q17.75,9.689000129699707 17.75,10 Q17.75,10.310999870300293 17.530000686645508,10.529999732971191 L12.529999732971191,15.529999732971191 Q12.310999870300293,15.75 12,15.75 Q11.689000129699707,15.75 11.470000267028809,15.529999732971191 L6.46999979019165,10.529999732971191 Q6.25,10.310999870300293 6.25,10 Q6.25,9.689000129699707 6.46999979019165,9.470000267028809 Q6.689000129699707,9.25 7,9.25 Q7.310999870300293,9.25 7.53000020980835,9.470000267028809 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/chevron-left.svg b/modules/gui/qt/pixmaps/icons/veylo/chevron-left.svg
+new file mode 100644
+index 0000000..95ca250
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/chevron-left.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M14.529999732971191,7.53000020980835 L10.060999870300293,12 L14.529999732971191,16.469999313354492 Q14.75,16.68899917602539 14.75,17 Q14.75,17.31100082397461 14.529999732971191,17.530000686645508 Q14.310999870300293,17.75 14,17.75 Q13.689000129699707,17.75 13.470000267028809,17.530000686645508 L8.470000267028809,12.529999732971191 Q8.25,12.310999870300293 8.25,12 Q8.25,11.689000129699707 8.470000267028809,11.470000267028809 L13.470000267028809,6.46999979019165 Q13.689000129699707,6.25 14,6.25 Q14.310999870300293,6.25 14.529999732971191,6.46999979019165 Q14.75,6.689000129699707 14.75,7 Q14.75,7.310999870300293 14.529999732971191,7.53000020980835 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/chevron-right.svg b/modules/gui/qt/pixmaps/icons/veylo/chevron-right.svg
+new file mode 100644
+index 0000000..ccc7783
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/chevron-right.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.529999732971191,6.46999979019165 L15.529999732971191,11.470000267028809 Q15.75,11.689000129699707 15.75,12 Q15.75,12.310999870300293 15.529999732971191,12.529999732971191 L10.529999732971191,17.530000686645508 Q10.310999870300293,17.75 10,17.75 Q9.689000129699707,17.75 9.470000267028809,17.530000686645508 Q9.25,17.31100082397461 9.25,17 Q9.25,16.68899917602539 9.470000267028809,16.469999313354492 L13.939000129699707,12 L9.470000267028809,7.53000020980835 Q9.25,7.310999870300293 9.25,7 Q9.25,6.689000129699707 9.470000267028809,6.46999979019165 Q9.689000129699707,6.25 10,6.25 Q10.310999870300293,6.25 10.529999732971191,6.46999979019165 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/chevron-up.svg b/modules/gui/qt/pixmaps/icons/veylo/chevron-up.svg
+new file mode 100644
+index 0000000..0617613
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/chevron-up.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6.46999979019165,13.470000267028809 L11.470000267028809,8.470000267028809 Q11.689000129699707,8.25 12,8.25 Q12.310999870300293,8.25 12.529999732971191,8.470000267028809 L17.530000686645508,13.470000267028809 Q17.75,13.689000129699707 17.75,14 Q17.75,14.310999870300293 17.530000686645508,14.529999732971191 Q17.31100082397461,14.75 17,14.75 Q16.68899917602539,14.75 16.469999313354492,14.529999732971191 L12,10.060999870300293 L7.53000020980835,14.529999732971191 Q7.310999870300293,14.75 7,14.75 Q6.689000129699707,14.75 6.46999979019165,14.529999732971191 Q6.25,14.310999870300293 6.25,14 Q6.25,13.689000129699707 6.46999979019165,13.470000267028809 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/close-low.svg b/modules/gui/qt/pixmaps/icons/veylo/close-low.svg
+new file mode 100644
+index 0000000..a4098db
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/close-low.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.75,18.371000289916992 Q13.75,19.350000381469727 12.914999961853027,19.86199951171875 Q12.081000328063965,20.374000549316406 11.206999778747559,19.930999755859375 L4.206999778747559,16.375 Q3.25,15.888999938964844 3.25,14.8149995803833 L3.25,9.1850004196167 Q3.25,8.111000061035156 4.206999778747559,7.625 L11.206999778747559,4.068999767303467 Q12.081000328063965,3.625999927520752 12.914999961853027,4.138000011444092 Q13.75,4.650000095367432 13.75,5.630000114440918 Z M12.25,5.630000114440918 Q12.25,5.489999771118164 12.130999565124512,5.415999889373779 Q12.01200008392334,5.3429999351501465 11.88700008392334,5.4070000648498535 L4.88700008392334,8.961999893188477 Q4.75,9.031999588012695 4.75,9.1850004196167 L4.75,14.8149995803833 Q4.75,14.968000411987305 4.88700008392334,15.038000106811523 L11.88700008392334,18.593000411987305 Q12.01200008392334,18.656999588012695 12.130999565124512,18.58300018310547 Q12.25,18.510000228881836 12.25,18.371000289916992 Z M16.75,11 L16.75,13 Q16.75,13.310999870300293 16.530000686645508,13.529999732971191 Q16.31100082397461,13.75 16,13.75 Q15.689000129699707,13.75 15.470000267028809,13.529999732971191 Q15.25,13.310999870300293 15.25,13 L15.25,11 Q15.25,10.689000129699707 15.470000267028809,10.470000267028809 Q15.689000129699707,10.25 16,10.25 Q16.31100082397461,10.25 16.530000686645508,10.470000267028809 Q16.75,10.689000129699707 16.75,11 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/close-medium.svg b/modules/gui/qt/pixmaps/icons/veylo/close-medium.svg
+new file mode 100644
+index 0000000..80d0549
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/close-medium.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.75,18.371000289916992 Q13.75,19.350000381469727 12.914999961853027,19.86199951171875 Q12.081000328063965,20.374000549316406 11.206999778747559,19.930999755859375 L4.206999778747559,16.375 Q3.25,15.888999938964844 3.25,14.8149995803833 L3.25,9.1850004196167 Q3.25,8.111000061035156 4.206999778747559,7.625 L11.206999778747559,4.068999767303467 Q12.081000328063965,3.625999927520752 12.914999961853027,4.138000011444092 Q13.75,4.650000095367432 13.75,5.630000114440918 Z M12.25,5.630000114440918 Q12.25,5.489999771118164 12.130999565124512,5.415999889373779 Q12.01200008392334,5.3429999351501465 11.88700008392334,5.4070000648498535 L4.88700008392334,8.961999893188477 Q4.75,9.031999588012695 4.75,9.1850004196167 L4.75,14.8149995803833 Q4.75,14.968000411987305 4.88700008392334,15.038000106811523 L11.88700008392334,18.593000411987305 Q12.01200008392334,18.656999588012695 12.130999565124512,18.58300018310547 Q12.25,18.510000228881836 12.25,18.371000289916992 Z M19.75,10 L19.75,14 Q19.75,14.310999870300293 19.530000686645508,14.529999732971191 Q19.31100082397461,14.75 19,14.75 Q18.68899917602539,14.75 18.469999313354492,14.529999732971191 Q18.25,14.310999870300293 18.25,14 L18.25,10 Q18.25,9.689000129699707 18.469999313354492,9.470000267028809 Q18.68899917602539,9.25 19,9.25 Q19.31100082397461,9.25 19.530000686645508,9.470000267028809 Q19.75,9.689000129699707 19.75,10 Z M16.75,11 L16.75,13 Q16.75,13.310999870300293 16.530000686645508,13.529999732971191 Q16.31100082397461,13.75 16,13.75 Q15.689000129699707,13.75 15.470000267028809,13.529999732971191 Q15.25,13.310999870300293 15.25,13 L15.25,11 Q15.25,10.689000129699707 15.470000267028809,10.470000267028809 Q15.689000129699707,10.25 16,10.25 Q16.31100082397461,10.25 16.530000686645508,10.470000267028809 Q16.75,10.689000129699707 16.75,11 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/close-none.svg b/modules/gui/qt/pixmaps/icons/veylo/close-none.svg
+new file mode 100644
+index 0000000..53f2aae
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/close-none.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.75,18.371000289916992 Q13.75,19.350000381469727 12.914999961853027,19.86199951171875 Q12.081000328063965,20.374000549316406 11.206999778747559,19.930999755859375 L4.206999778747559,16.375 Q3.25,15.888999938964844 3.25,14.8149995803833 L3.25,9.1850004196167 Q3.25,8.111000061035156 4.206999778747559,7.625 L11.206999778747559,4.068999767303467 Q12.081000328063965,3.625999927520752 12.914999961853027,4.138000011444092 Q13.75,4.650000095367432 13.75,5.630000114440918 Z M12.25,5.630000114440918 Q12.25,5.489999771118164 12.130999565124512,5.415999889373779 Q12.01200008392334,5.3429999351501465 11.88700008392334,5.4070000648498535 L4.88700008392334,8.961999893188477 Q4.75,9.031999588012695 4.75,9.1850004196167 L4.75,14.8149995803833 Q4.75,14.968000411987305 4.88700008392334,15.038000106811523 L11.88700008392334,18.593000411987305 Q12.01200008392334,18.656999588012695 12.130999565124512,18.58300018310547 Q12.25,18.510000228881836 12.25,18.371000289916992 Z M16.530000686645508,9.470000267028809 L18,10.939000129699707 L19.469999313354492,9.470000267028809 Q19.68899917602539,9.25 20,9.25 Q20.31100082397461,9.25 20.530000686645508,9.470000267028809 Q20.75,9.689000129699707 20.75,10 Q20.75,10.310999870300293 20.530000686645508,10.529999732971191 L19.06100082397461,12 L20.530000686645508,13.470000267028809 Q20.75,13.689000129699707 20.75,14 Q20.75,14.310999870300293 20.530000686645508,14.529999732971191 Q20.31100082397461,14.75 20,14.75 Q19.68899917602539,14.75 19.469999313354492,14.529999732971191 L18,13.060999870300293 L16.530000686645508,14.529999732971191 Q16.31100082397461,14.75 16,14.75 Q15.689000129699707,14.75 15.470000267028809,14.529999732971191 Q15.25,14.310999870300293 15.25,14 Q15.25,13.689000129699707 15.470000267028809,13.470000267028809 L16.93899917602539,12 L15.470000267028809,10.529999732971191 Q15.25,10.310999870300293 15.25,10 Q15.25,9.689000129699707 15.470000267028809,9.470000267028809 Q15.689000129699707,9.25 16,9.25 Q16.31100082397461,9.25 16.530000686645508,9.470000267028809 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/close.svg b/modules/gui/qt/pixmaps/icons/veylo/close.svg
+new file mode 100644
+index 0000000..d15c55a
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/close.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.53000020980835,6.46999979019165 L12,10.9399995803833 L16.469999313354492,6.46999979019165 Q16.68899917602539,6.25 17,6.25 Q17.31100082397461,6.25 17.530000686645508,6.46999979019165 Q17.75,6.689000129699707 17.75,7 Q17.75,7.310999870300293 17.530000686645508,7.53000020980835 L13.060001373291016,12 L17.530000686645508,16.469999313354492 Q17.75,16.68899917602539 17.75,17 Q17.75,17.31100082397461 17.530000686645508,17.530000686645508 Q17.31100082397461,17.75 17,17.75 Q16.68899917602539,17.75 16.469999313354492,17.530000686645508 L12,13.060001373291016 L7.53000020980835,17.530000686645508 Q7.310999870300293,17.75 7,17.75 Q6.689000129699707,17.75 6.46999979019165,17.530000686645508 Q6.25,17.31100082397461 6.25,17 Q6.25,16.68899917602539 6.46999979019165,16.469999313354492 L10.9399995803833,12 L6.46999979019165,7.53000020980835 Q6.25,7.310999870300293 6.25,7 Q6.25,6.689000129699707 6.46999979019165,6.46999979019165 Q6.689000129699707,6.25 7,6.25 Q7.310999870300293,6.25 7.53000020980835,6.46999979019165 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/disc.svg b/modules/gui/qt/pixmaps/icons/veylo/disc.svg
+new file mode 100644
+index 0000000..9c89bff
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/disc.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22,12 Q22,16.142000198364258 19.070999145507812,19.070999145507812 Q16.142000198364258,22 12,22 Q7.857999801635742,22 4.928999900817871,19.070999145507812 Q2,16.142000198364258 2,12 Q2,7.857999801635742 4.928999900817871,4.928999900817871 Q7.857999801635742,2 12,2 Q16.142000198364258,2 19.070999145507812,4.928999900817871 Q22,7.857999801635742 22,12 Z M20.5,12 Q20.5,8.479000091552734 18.010000228881836,5.989999771118164 Q15.520999908447266,3.5 12,3.5 Q8.479000091552734,3.5 5.989999771118164,5.989999771118164 Q3.5,8.479000091552734 3.5,12 Q3.5,15.520999908447266 5.989999771118164,18.010000228881836 Q8.479000091552734,20.5 12,20.5 Q15.520999908447266,20.5 18.010000228881836,18.010000228881836 Q20.5,15.520999908447266 20.5,12 Z M14.75,12 Q14.75,14.75 12,14.75 Q9.25,14.75 9.25,12 Q9.25,9.25 12,9.25 Q14.75,9.25 14.75,12 Z M6,10.5 Q5.793000221252441,10.5 5.645999908447266,10.354000091552734 Q5.5,10.206999778747559 5.5,10 Q5.5,8.460000038146973 6.980000019073486,6.980000019073486 Q8.460000038146973,5.5 10,5.5 Q10.206999778747559,5.5 10.354000091552734,5.645999908447266 Q10.5,5.793000221252441 10.5,6 L10.5,8 Q10.5,8.206999778747559 10.354000091552734,8.354000091552734 Q10.206999778747559,8.5 10,8.5 Q9.539999961853027,8.5 9.020000457763672,9.020000457763672 Q8.5,9.539999961853027 8.5,10 Q8.5,10.206999778747559 8.354000091552734,10.354000091552734 Q8.206999778747559,10.5 8,10.5 Z M18,13.5 Q18.207000732421875,13.5 18.354000091552734,13.645999908447266 Q18.5,13.793000221252441 18.5,14 Q18.5,15.539999961853027 17.020000457763672,17.020000457763672 Q15.539999961853027,18.5 14,18.5 Q13.793000221252441,18.5 13.645999908447266,18.354000091552734 Q13.5,18.207000732421875 13.5,18 L13.5,16 Q13.5,15.793000221252441 13.645999908447266,15.645999908447266 Q13.793000221252441,15.5 14,15.5 Q14.460000038146973,15.5 14.979999542236328,14.979999542236328 Q15.5,14.460000038146973 15.5,14 Q15.5,13.793000221252441 15.645999908447266,13.645999908447266 Q15.793000221252441,13.5 16,13.5 Z M13.25,12 Q13.25,10.75 12,10.75 Q10.75,10.75 10.75,12 Q10.75,13.25 12,13.25 Q13.25,13.25 13.25,12 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/folder.svg b/modules/gui/qt/pixmaps/icons/veylo/folder.svg
+new file mode 100644
+index 0000000..d6ed4e1
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/folder.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11.62399959564209,5.084000110626221 Q12.401000022888184,6.25 13.803000450134277,6.25 L18.458999633789062,6.25 Q21.75,6.25 21.75,9.541000366210938 L21.75,17 Q21.75,20.75 18,20.75 L6,20.75 Q2.25,20.75 2.25,17 L2.25,6.5980000495910645 Q2.25,3.25 5.5980000495910645,3.25 L8.196999549865723,3.25 Q10.401000022888184,3.25 11.62399959564209,5.084000110626221 Z M10.37600040435791,5.915999889373779 Q9.598999977111816,4.75 8.196999549865723,4.75 L5.5980000495910645,4.75 Q3.75,4.75 3.75,6.5980000495910645 L3.75,17 Q3.75,19.25 6,19.25 L18,19.25 Q20.25,19.25 20.25,17 L20.25,9.541000366210938 Q20.25,7.75 18.458999633789062,7.75 L13.803000450134277,7.75 Q11.598999977111816,7.75 10.37600040435791,5.915999889373779 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/forward-10-sec.svg b/modules/gui/qt/pixmaps/icons/veylo/forward-10-sec.svg
+new file mode 100644
+index 0000000..8081e04
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/forward-10-sec.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3.2669999599456787,9.843000411987305 Q3.759000062942505,7.546000003814697 5.554999828338623,5.7230000495910645 Q7.993000030517578,3.25 11.71399974822998,3.25 Q16.819000244140625,3.25 19.569000244140625,8.541999816894531 L21.395999908447266,6.056000232696533 Q21.579999923706055,5.806000232696533 21.886999130249023,5.758999824523926 Q22.194000244140625,5.711999893188477 22.444000244140625,5.895999908447266 Q22.694000244140625,6.079999923706055 22.740999221801758,6.38700008392334 Q22.788000106811523,6.693999767303467 22.604000091552734,6.943999767303467 L20.05900001525879,10.409000396728516 Q20.016000747680664,10.47599983215332 19.961999893188477,10.531000137329102 Q19.694000244140625,10.821000099182129 19.301000595092773,10.741000175476074 Q19.250999450683594,10.730999946594238 19.200000762939453,10.71500015258789 L14.076000213623047,9.220000267028809 Q13.777000427246094,9.133000373840332 13.628000259399414,8.861000061035156 Q13.479000091552734,8.588000297546387 13.565999984741211,8.289999961853027 Q13.652999877929688,7.992000102996826 13.925000190734863,7.8420000076293945 Q14.196999549865723,7.692999839782715 14.496000289916992,7.78000020980835 L18.000999450683594,8.803000450134277 Q15.687999725341797,4.75 11.71399974822998,4.75 Q8.621000289916992,4.75 6.623000144958496,6.7769999504089355 Q5.133999824523926,8.288000106811523 4.732999801635742,10.156999588012695 Q4.668000221252441,10.461000442504883 4.4070000648498535,10.630000114440918 Q4.146999835968018,10.79800033569336 3.8429999351501465,10.732999801635742 Q3.5390000343322754,10.668000221252441 3.369999885559082,10.406999588012695 Q3.2019999027252197,10.147000312805176 3.2669999599456787,9.843000411987305 Z M13.958000183105469,19.121000289916992 C13.397000312805176,19.118000030517578 12.918000221252441,18.969999313354492 12.520000457763672,18.677000045776367 C12.121999740600586,18.382999420166016 11.817999839782715,17.95599937438965 11.607000350952148,17.395000457763672 C11.395999908447266,16.833999633789062 11.291000366210938,16.158000946044922 11.291000366210938,15.366999626159668 C11.291000366210938,14.579000473022461 11.395999908447266,13.904999732971191 11.607000350952148,13.347000122070312 C11.819999694824219,12.788000106811523 12.12600040435791,12.362000465393066 12.52299976348877,12.067999839782715 C12.923999786376953,11.774999618530273 13.402000427246094,11.628000259399414 13.958000183105469,11.628000259399414 C14.513999938964844,11.628000259399414 14.991999626159668,11.776000022888184 15.388999938964844,12.071999549865723 C15.786999702453613,12.364999771118164 16.090999603271484,12.791000366210938 16.302000045776367,13.350000381469727 C16.514999389648438,13.906000137329102 16.621000289916992,14.579000473022461 16.621000289916992,15.366999626159668 C16.621000289916992,16.15999984741211 16.516000747680664,16.836999893188477 16.30500030517578,17.398000717163086 C16.094999313354492,17.957000732421875 15.789999961853027,18.384000778198242 15.392999649047852,18.68000030517578 C14.994999885559082,18.974000930786133 14.517000198364258,19.121000289916992 13.958000183105469,19.121000289916992 Z M13.958000183105469,18.17300033569336 C14.449999809265137,18.17300033569336 14.835000038146973,17.93199920654297 15.112000465393066,17.45199966430664 C15.392000198364258,16.97100067138672 15.531000137329102,16.275999069213867 15.531000137329102,15.366999626159668 C15.531000137329102,14.763999938964844 15.467000007629395,14.253000259399414 15.33899974822998,13.836999893188477 C15.21399974822998,13.418000221252441 15.032999992370605,13.100000381469727 14.795999526977539,12.885000228881836 C14.562000274658203,12.666999816894531 14.281999588012695,12.557999610900879 13.958000183105469,12.557999610900879 C13.468000411987305,12.557999610900879 13.083000183105469,12.800000190734863 12.803999900817871,13.282999992370605 C12.524999618530273,13.765999794006348 12.383999824523926,14.460000038146973 12.380999565124512,15.366999626159668 C12.380999565124512,15.972999572753906 12.444000244140625,16.486000061035156 12.569999694824219,16.905000686645508 C12.696999549865723,17.32200050354004 12.878999710083008,17.636999130249023 13.11299991607666,17.85300064086914 C13.347000122070312,18.06599998474121 13.628999710083008,18.17300033569336 13.958000183105469,18.17300033569336 Z M9.458999633789062,11.72700023651123 L9.458999633789062,19 L8.357999801635742,19 L8.357999801635742,12.82800006866455 L8.3149995803833,12.82800006866455 L6.574999809265137,13.96399974822998 L6.574999809265137,12.913000106811523 L8.390000343322754,11.72700023651123 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/fullscreen-active.svg b/modules/gui/qt/pixmaps/icons/veylo/fullscreen-active.svg
+new file mode 100644
+index 0000000..98653ca
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/fullscreen-active.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.5,14.25 L9.100000381469727,14.25 Q9.41100025177002,14.25 9.630000114440918,14.468999862670898 Q9.850000381469727,14.689000129699707 9.850000381469727,15 L9.850000381469727,18.600000381469727 Q9.850000381469727,18.90999984741211 9.630000114440918,19.1299991607666 Q9.41100025177002,19.350000381469727 9.100000381469727,19.350000381469727 Q8.788999557495117,19.350000381469727 8.569999694824219,19.1299991607666 Q8.350000381469727,18.90999984741211 8.350000381469727,18.600000381469727 L8.350000381469727,15.75 L5.5,15.75 Q5.189000129699707,15.75 4.96999979019165,15.529999732971191 Q4.75,15.3100004196167 4.75,15 Q4.75,14.689000129699707 4.96999979019165,14.468999862670898 Q5.189000129699707,14.25 5.5,14.25 Z M14.25,18.600000381469727 L14.25,15 Q14.25,14.689000129699707 14.470000267028809,14.468999862670898 Q14.689000129699707,14.25 15,14.25 L18.600000381469727,14.25 Q18.910999298095703,14.25 19.1299991607666,14.468999862670898 Q19.350000381469727,14.689000129699707 19.350000381469727,15 Q19.350000381469727,15.3100004196167 19.1299991607666,15.529999732971191 Q18.910999298095703,15.75 18.600000381469727,15.75 L15.75,15.75 L15.75,18.600000381469727 Q15.75,18.90999984741211 15.529999732971191,19.1299991607666 Q15.310999870300293,19.350000381469727 15,19.350000381469727 Q14.689000129699707,19.350000381469727 14.470000267028809,19.1299991607666 Q14.25,18.90999984741211 14.25,18.600000381469727 Z M5.5,8.25100040435791 L8.350000381469727,8.25100040435791 L8.350000381469727,5.401000022888184 Q8.350000381469727,5.090000152587891 8.569999694824219,4.870999813079834 Q8.788999557495117,4.651000022888184 9.100000381469727,4.651000022888184 Q9.41100025177002,4.651000022888184 9.630000114440918,4.870999813079834 Q9.850000381469727,5.090000152587891 9.850000381469727,5.401000022888184 L9.850000381469727,9.00100040435791 Q9.850000381469727,9.312000274658203 9.630000114440918,9.531000137329102 Q9.41100025177002,9.75100040435791 9.100000381469727,9.75100040435791 L5.5,9.75100040435791 Q5.189000129699707,9.75100040435791 4.96999979019165,9.531000137329102 Q4.75,9.312000274658203 4.75,9.00100040435791 Q4.75,8.6899995803833 4.96999979019165,8.470999717712402 Q5.189000129699707,8.25100040435791 5.5,8.25100040435791 Z M18.600000381469727,9.75 L15,9.75 Q14.689000129699707,9.75 14.470000267028809,9.529999732971191 Q14.25,9.310999870300293 14.25,9 L14.25,5.400000095367432 Q14.25,5.089000225067139 14.470000267028809,4.869999885559082 Q14.689000129699707,4.650000095367432 15,4.650000095367432 Q15.310999870300293,4.650000095367432 15.529999732971191,4.869999885559082 Q15.75,5.089000225067139 15.75,5.400000095367432 L15.75,8.25 L18.600000381469727,8.25 Q18.910999298095703,8.25 19.1299991607666,8.470000267028809 Q19.350000381469727,8.689000129699707 19.350000381469727,9 Q19.350000381469727,9.310999870300293 19.1299991607666,9.529999732971191 Q18.910999298095703,9.75 18.600000381469727,9.75 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/fullscreen.svg b/modules/gui/qt/pixmaps/icons/veylo/fullscreen.svg
+new file mode 100644
+index 0000000..fbd2db8
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/fullscreen.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M14.399999618530273,5.25 L18,5.25 Q18.31100082397461,5.25 18.530000686645508,5.46999979019165 Q18.75,5.689000129699707 18.75,6 L18.75,9.600000381469727 Q18.75,9.91100025177002 18.530000686645508,10.130000114440918 Q18.31100082397461,10.350000381469727 18,10.350000381469727 Q17.68899917602539,10.350000381469727 17.469999313354492,10.130000114440918 Q17.25,9.91100025177002 17.25,9.600000381469727 L17.25,6.75 L14.399999618530273,6.75 Q14.08899974822998,6.75 13.869999885559082,6.53000020980835 Q13.649999618530273,6.310999870300293 13.649999618530273,6 Q13.649999618530273,5.689000129699707 13.869999885559082,5.46999979019165 Q14.08899974822998,5.25 14.399999618530273,5.25 Z M9.600000381469727,6.75 L6.75,6.75 L6.75,9.600000381469727 Q6.75,9.91100025177002 6.53000020980835,10.130000114440918 Q6.310999870300293,10.350000381469727 6,10.350000381469727 Q5.689000129699707,10.350000381469727 5.46999979019165,10.130000114440918 Q5.25,9.91100025177002 5.25,9.600000381469727 L5.25,6 Q5.25,5.689000129699707 5.46999979019165,5.46999979019165 Q5.689000129699707,5.25 6,5.25 L9.600000381469727,5.25 Q9.91100025177002,5.25 10.130000114440918,5.46999979019165 Q10.350000381469727,5.689000129699707 10.350000381469727,6 Q10.350000381469727,6.310999870300293 10.130000114440918,6.53000020980835 Q9.91100025177002,6.75 9.600000381469727,6.75 Z M9.600000381469727,18.75 L6,18.75 Q5.689000129699707,18.75 5.46999979019165,18.530000686645508 Q5.25,18.31100082397461 5.25,18 L5.25,14.399999618530273 Q5.25,14.08899974822998 5.46999979019165,13.869999885559082 Q5.689000129699707,13.649999618530273 6,13.649999618530273 Q6.310999870300293,13.649999618530273 6.53000020980835,13.869999885559082 Q6.75,14.08899974822998 6.75,14.399999618530273 L6.75,17.25 L9.600000381469727,17.25 Q9.91100025177002,17.25 10.130000114440918,17.469999313354492 Q10.350000381469727,17.68899917602539 10.350000381469727,18 Q10.350000381469727,18.31100082397461 10.130000114440918,18.530000686645508 Q9.91100025177002,18.75 9.600000381469727,18.75 Z M18.75,14.399999618530273 L18.75,18 Q18.75,18.31100082397461 18.530000686645508,18.530000686645508 Q18.31100082397461,18.75 18,18.75 L14.399999618530273,18.75 Q14.08899974822998,18.75 13.869999885559082,18.530000686645508 Q13.649999618530273,18.31100082397461 13.649999618530273,18 Q13.649999618530273,17.68899917602539 13.869999885559082,17.469999313354492 Q14.08899974822998,17.25 14.399999618530273,17.25 L17.25,17.25 L17.25,14.399999618530273 Q17.25,14.08899974822998 17.469999313354492,13.869999885559082 Q17.68899917602539,13.649999618530273 18,13.649999618530273 Q18.31100082397461,13.649999618530273 18.530000686645508,13.869999885559082 Q18.75,14.08899974822998 18.75,14.399999618530273 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/grid.svg b/modules/gui/qt/pixmaps/icons/veylo/grid.svg
+new file mode 100644
+index 0000000..1d583c3
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/grid.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3,3 L9,3 Q11,3 11,5 L11,9 Q11,11 9,11 L3,11 Q1,11 1,9 L1,5 Q1,3 3,3 Z M15,3 L21,3 Q23,3 23,5 L23,9 Q23,11 21,11 L15,11 Q13,11 13,9 L13,5 Q13,3 15,3 Z M3,13 L9,13 Q11,13 11,15 L11,19 Q11,21 9,21 L3,21 Q1,21 1,19 L1,15 Q1,13 3,13 Z M15,13 L21,13 Q23,13 23,15 L23,19 Q23,21 21,21 L15,21 Q13,21 13,19 L13,15 Q13,13 15,13 Z M3,4.5 Q2.5,4.5 2.5,5 L2.5,9 Q2.5,9.5 3,9.5 L9,9.5 Q9.5,9.5 9.5,9 L9.5,5 Q9.5,4.5 9,4.5 Z M15,4.5 Q14.5,4.5 14.5,5 L14.5,9 Q14.5,9.5 15,9.5 L21,9.5 Q21.5,9.5 21.5,9 L21.5,5 Q21.5,4.5 21,4.5 Z M3,14.5 Q2.5,14.5 2.5,15 L2.5,19 Q2.5,19.5 3,19.5 L9,19.5 Q9.5,19.5 9.5,19 L9.5,15 Q9.5,14.5 9,14.5 Z M15,14.5 Q14.5,14.5 14.5,15 L14.5,19 Q14.5,19.5 15,19.5 L21,19.5 Q21.5,19.5 21.5,19 L21.5,15 Q21.5,14.5 21,14.5 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/home.svg b/modules/gui/qt/pixmaps/icons/veylo/home.svg
+new file mode 100644
+index 0000000..143036e
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/home.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3,10.605999946594238 C3,9.60200023651123 3.500999927520752,8.666000366210938 4.335999965667725,8.109000205993652 L10.336000442504883,4.109000205993652 C11.343999862670898,3.437999963760376 12.656000137329102,3.437999963760376 13.663999557495117,4.109000205993652 L19.663999557495117,8.109000205993652 C20.499000549316406,8.666000366210938 21,9.60200023651123 21,10.605999946594238 L21,18 C21,19.656999588012695 19.656999588012695,21 18,21 L6,21 C4.3429999351501465,21 3,19.656999588012695 3,18 Z M11.168000221252441,5.35699987411499 L5.168000221252441,9.357000350952148 Q4.5,9.803000450134277 4.5,10.605999946594238 L4.5,18 Q4.5,19.5 6,19.5 L18,19.5 Q19.5,19.5 19.5,18 L19.5,10.605999946594238 Q19.5,9.803000450134277 18.832000732421875,9.357000350952148 L12.831999778747559,5.35699987411499 Q12,4.802999973297119 11.168000221252441,5.35699987411499 Z M11,12 L13,12 C13.552285194396973,12 14,12.447714805603027 14,13 L14,17 C14,17.552284240722656 13.552285194396973,18 13,18 L11,18 C10.447714805603027,18 10,17.552284240722656 10,17 L10,13 C10,12.447714805603027 10.447714805603027,12 11,12 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/info.svg b/modules/gui/qt/pixmaps/icons/veylo/info.svg
+new file mode 100644
+index 0000000..1a1139e
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/info.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.75,12 Q22.75,16.452999114990234 19.60099983215332,19.60099983215332 Q16.452999114990234,22.75 12,22.75 Q7.546999931335449,22.75 4.39900016784668,19.60099983215332 Q1.25,16.452999114990234 1.25,12 Q1.25,7.546999931335449 4.39900016784668,4.39900016784668 Q7.546999931335449,1.25 12,1.25 Q16.452999114990234,1.25 19.60099983215332,4.39900016784668 Q22.75,7.546999931335449 22.75,12 Z M21.25,12 Q21.25,8.168999671936035 18.541000366210938,5.459000110626221 Q15.831000328063965,2.75 12,2.75 Q8.168999671936035,2.75 5.459000110626221,5.459000110626221 Q2.75,8.168999671936035 2.75,12 Q2.75,15.831000328063965 5.459000110626221,18.541000366210938 Q8.168999671936035,21.25 12,21.25 Q15.831000328063965,21.25 18.541000366210938,18.541000366210938 Q21.25,15.831000328063965 21.25,12 Z M13,11 L13,17 Q13,17.413999557495117 12.706999778747559,17.707000732421875 Q12.413999557495117,18 12,18 Q11.586000442504883,18 11.293000221252441,17.707000732421875 Q11,17.413999557495117 11,17 L11,11 Q11,10.586000442504883 11.293000221252441,10.293000221252441 Q11.586000442504883,10 12,10 Q12.413999557495117,10 12.706999778747559,10.293000221252441 Q13,10.586000442504883 13,11 Z M13,7 Q13,7.414000034332275 12.706999778747559,7.706999778747559 Q12.413999557495117,8 12,8 Q11.586000442504883,8 11.293000221252441,7.706999778747559 Q11,7.414000034332275 11,7 Q11,6.585999965667725 11.293000221252441,6.293000221252441 Q11.586000442504883,6 12,6 Q12.413999557495117,6 12.706999778747559,6.293000221252441 Q13,6.585999965667725 13,7 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/list.svg b/modules/gui/qt/pixmaps/icons/veylo/list.svg
+new file mode 100644
+index 0000000..1361147
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/list.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4,4 L6,4 Q8,4 8,6 L8,8 Q8,10 6,10 L4,10 Q3.171999931335449,10 2.5859999656677246,9.413999557495117 Q2,8.82800006866455 2,8 L2,6 Q2,4 4,4 Z M4,14 L6,14 Q8,14 8,16 L8,18 Q8,20 6,20 L4,20 Q3.171999931335449,20 2.5859999656677246,19.413999557495117 Q2,18.827999114990234 2,18 L2,16 Q2,15.17199993133545 2.5859999656677246,14.586000442504883 Q3.171999931335449,14 4,14 Z M10,16.35700035095215 L21,16.35700035095215 Q21.266000747680664,16.35700035095215 21.454999923706055,16.545000076293945 Q21.64299964904785,16.733999252319336 21.64299964904785,17 Q21.64299964904785,17.266000747680664 21.454999923706055,17.454999923706055 Q21.266000747680664,17.64299964904785 21,17.64299964904785 L10,17.64299964904785 Q9.734000205993652,17.64299964904785 9.545000076293945,17.454999923706055 Q9.357000350952148,17.266000747680664 9.357000350952148,17 Q9.357000350952148,16.733999252319336 9.545000076293945,16.545000076293945 Q9.734000205993652,16.35700035095215 10,16.35700035095215 Z M10,6.35699987411499 L21,6.35699987411499 Q21.266000747680664,6.35699987411499 21.454999923706055,6.545000076293945 Q21.64299964904785,6.734000205993652 21.64299964904785,7 Q21.64299964904785,7.265999794006348 21.454999923706055,7.454999923706055 Q21.266000747680664,7.64300012588501 21,7.64300012588501 L10,7.64300012588501 Q9.734000205993652,7.64300012588501 9.545000076293945,7.454999923706055 Q9.357000350952148,7.265999794006348 9.357000350952148,7 Q9.357000350952148,6.734000205993652 9.545000076293945,6.545000076293945 Q9.734000205993652,6.35699987411499 10,6.35699987411499 Z M4,5.5 Q3.5,5.5 3.5,6 L3.5,8 Q3.5,8.206999778747559 3.6459999084472656,8.354000091552734 Q3.7929999828338623,8.5 4,8.5 L6,8.5 Q6.5,8.5 6.5,8 L6.5,6 Q6.5,5.5 6,5.5 Z M4,15.5 Q3.7929999828338623,15.5 3.6459999084472656,15.645999908447266 Q3.5,15.793000221252441 3.5,16 L3.5,18 Q3.5,18.207000732421875 3.6459999084472656,18.354000091552734 Q3.7929999828338623,18.5 4,18.5 L6,18.5 Q6.5,18.5 6.5,18 L6.5,16 Q6.5,15.5 6,15.5 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/maximize.svg b/modules/gui/qt/pixmaps/icons/veylo/maximize.svg
+new file mode 100644
+index 0000000..c32ad2e
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/maximize.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.25,18 L5.25,6 Q5.25,5.689000129699707 5.46999979019165,5.46999979019165 Q5.689000129699707,5.25 6,5.25 L18,5.25 Q18.31100082397461,5.25 18.530000686645508,5.46999979019165 Q18.75,5.689000129699707 18.75,6 L18.75,18 Q18.75,18.31100082397461 18.530000686645508,18.530000686645508 Q18.31100082397461,18.75 18,18.75 L6,18.75 Q5.689000129699707,18.75 5.46999979019165,18.530000686645508 Q5.25,18.31100082397461 5.25,18 Z M6.75,6.75 L6.75,17.25 L17.25,17.25 L17.25,6.75 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/minimize.svg b/modules/gui/qt/pixmaps/icons/veylo/minimize.svg
+new file mode 100644
+index 0000000..d239949
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/minimize.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6,11.25 L18,11.25 Q18.31100082397461,11.25 18.530000686645508,11.470000267028809 Q18.75,11.689000129699707 18.75,12 Q18.75,12.310999870300293 18.530000686645508,12.529999732971191 Q18.31100082397461,12.75 18,12.75 L6,12.75 Q5.689000129699707,12.75 5.46999979019165,12.529999732971191 Q5.25,12.310999870300293 5.25,12 Q5.25,11.689000129699707 5.46999979019165,11.470000267028809 Q5.689000129699707,11.25 6,11.25 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/more.svg b/modules/gui/qt/pixmaps/icons/veylo/more.svg
+new file mode 100644
+index 0000000..010dab6
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/more.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6.006999969482422,13.494999885559082 Q5.385000228881836,13.494999885559082 4.946000099182129,13.055999755859375 Q4.50600004196167,12.616000175476074 4.50600004196167,11.994999885559082 Q4.50600004196167,11.37399959564209 4.946000099182129,10.934000015258789 Q5.385000228881836,10.494999885559082 6.00600004196167,10.494999885559082 L6.006999969482422,10.494999885559082 Q6.627999782562256,10.494999885559082 7.066999912261963,10.934000015258789 Q7.506999969482422,11.37399959564209 7.506999969482422,11.994999885559082 Q7.506999969482422,12.616000175476074 7.066999912261963,13.055999755859375 Q6.627999782562256,13.494999885559082 6.006999969482422,13.494999885559082 Z M18.006000518798828,13.494999885559082 Q17.385000228881836,13.494999885559082 16.94499969482422,13.055999755859375 Q16.506000518798828,12.616000175476074 16.506000518798828,11.994999885559082 Q16.506000518798828,11.37399959564209 16.94499969482422,10.934000015258789 Q17.385000228881836,10.494999885559082 18.006000518798828,10.494999885559082 Q18.62700080871582,10.494999885559082 19.066999435424805,10.934000015258789 Q19.506000518798828,11.37399959564209 19.506000518798828,11.994999885559082 Q19.506000518798828,12.616000175476074 19.066999435424805,13.055999755859375 Q18.62700080871582,13.494999885559082 18.006000518798828,13.494999885559082 Z M12.005999565124512,13.494999885559082 Q11.385000228881836,13.494999885559082 10.946000099182129,13.055999755859375 Q10.505999565124512,12.616000175476074 10.505999565124512,11.994999885559082 Q10.505999565124512,11.37399959564209 10.946000099182129,10.934000015258789 Q11.385000228881836,10.494999885559082 12.005999565124512,10.494999885559082 Q12.628000259399414,10.494999885559082 13.067000389099121,10.934000015258789 Q13.505999565124512,11.37399959564209 13.505999565124512,11.994999885559082 Q13.505999565124512,12.616000175476074 13.067000389099121,13.055999755859375 Q12.628000259399414,13.494999885559082 12.005999565124512,13.494999885559082 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/move.svg b/modules/gui/qt/pixmaps/icons/veylo/move.svg
+new file mode 100644
+index 0000000..fd67f66
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/move.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6,8.25 L18,8.25 Q18.31100082397461,8.25 18.530000686645508,8.470000267028809 Q18.75,8.689000129699707 18.75,9 Q18.75,9.310999870300293 18.530000686645508,9.529999732971191 Q18.31100082397461,9.75 18,9.75 L6,9.75 Q5.689000129699707,9.75 5.46999979019165,9.529999732971191 Q5.25,9.310999870300293 5.25,9 Q5.25,8.689000129699707 5.46999979019165,8.470000267028809 Q5.689000129699707,8.25 6,8.25 Z M6,14.25 L18,14.25 Q18.31100082397461,14.25 18.530000686645508,14.470000267028809 Q18.75,14.689000129699707 18.75,15 Q18.75,15.310999870300293 18.530000686645508,15.529999732971191 Q18.31100082397461,15.75 18,15.75 L6,15.75 Q5.689000129699707,15.75 5.46999979019165,15.529999732971191 Q5.25,15.310999870300293 5.25,15 Q5.25,14.689000129699707 5.46999979019165,14.470000267028809 Q5.689000129699707,14.25 6,14.25 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/music.svg b/modules/gui/qt/pixmaps/icons/veylo/music.svg
+new file mode 100644
+index 0000000..7e968b3
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/music.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18,6.75 L14.418000221252441,6.75 L14.418000221252441,13.5 Q14.418000221252441,14.802000045776367 13.776000022888184,16.084999084472656 Q12.444000244140625,18.75 9.168000221252441,18.75 Q7.01800012588501,18.75 5.874000072479248,17.0939998626709 Q4.73199987411499,15.444000244140625 5.574999809265137,13.758000373840332 Q6.84499979019165,11.220000267028809 10.687000274658203,11.82699966430664 Q11.848999977111816,12.01099967956543 12.918000221252441,12.38700008392334 L12.918000221252441,6 Q12.918000221252441,5.689000129699707 13.13700008392334,5.46999979019165 Q13.357000350952148,5.25 13.668000221252441,5.25 L18,5.25 Q18.31100082397461,5.25 18.530000686645508,5.46999979019165 Q18.75,5.689000129699707 18.75,6 Q18.75,6.310999870300293 18.530000686645508,6.53000020980835 Q18.31100082397461,6.75 18,6.75 Z M12.887999534606934,13.972000122070312 Q8.168999671936035,11.925000190734863 6.916999816894531,14.428999900817871 Q6.4710001945495605,15.321000099182129 7.10699987411499,16.240999221801758 Q7.804999828338623,17.25 9.168000221252441,17.25 Q11.517000198364258,17.25 12.434000015258789,15.414999961853027 Q12.79800033569336,14.687999725341797 12.887999534606934,13.972000122070312 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/new-folder.svg b/modules/gui/qt/pixmaps/icons/veylo/new-folder.svg
+new file mode 100644
+index 0000000..8fe9ad1
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/new-folder.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11.62399959564209,5.084000110626221 Q12.401000022888184,6.25 13.803000450134277,6.25 L18.458999633789062,6.25 Q21.75,6.25 21.75,9.541000366210938 L21.75,17 Q21.75,20.75 18,20.75 L6,20.75 Q2.25,20.75 2.25,17 L2.25,6.5980000495910645 Q2.25,3.25 5.5980000495910645,3.25 L8.196999549865723,3.25 Q10.401000022888184,3.25 11.62399959564209,5.084000110626221 Z M10.37600040435791,5.915999889373779 Q9.598999977111816,4.75 8.196999549865723,4.75 L5.5980000495910645,4.75 Q3.75,4.75 3.75,6.5980000495910645 L3.75,17 Q3.75,19.25 6,19.25 L18,19.25 Q20.25,19.25 20.25,17 L20.25,9.541000366210938 Q20.25,7.75 18.458999633789062,7.75 L13.803000450134277,7.75 Q11.598999977111816,7.75 10.37600040435791,5.915999889373779 Z M12.75,10 L12.75,12.25 L15,12.25 Q15.310999870300293,12.25 15.529999732971191,12.470000267028809 Q15.75,12.689000129699707 15.75,13 Q15.75,13.310999870300293 15.529999732971191,13.529999732971191 Q15.310999870300293,13.75 15,13.75 L12.75,13.75 L12.75,16 Q12.75,16.31100082397461 12.529999732971191,16.530000686645508 Q12.310999870300293,16.75 12,16.75 Q11.689000129699707,16.75 11.470000267028809,16.530000686645508 Q11.25,16.31100082397461 11.25,16 L11.25,13.75 L9,13.75 Q8.689000129699707,13.75 8.470000267028809,13.529999732971191 Q8.25,13.310999870300293 8.25,13 Q8.25,12.689000129699707 8.470000267028809,12.470000267028809 Q8.689000129699707,12.25 9,12.25 L11.25,12.25 L11.25,10 Q11.25,9.689000129699707 11.470000267028809,9.470000267028809 Q11.689000129699707,9.25 12,9.25 Q12.310999870300293,9.25 12.529999732971191,9.470000267028809 Q12.75,9.689000129699707 12.75,10 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/next.svg b/modules/gui/qt/pixmaps/icons/veylo/next.svg
+new file mode 100644
+index 0000000..3e3a2ff
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/next.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.25,17 L7.25,7 Q7.25,6.689000129699707 7.46999979019165,6.46999979019165 Q7.689000129699707,6.25 8,6.25 Q8.272000312805176,6.25 8.479999542236328,6.423999786376953 L14.25,11.232333183288574 L14.25,7 Q14.25,6.689000129699707 14.470000267028809,6.46999979019165 Q14.689000129699707,6.25 15,6.25 L17,6.25 Q17.31100082397461,6.25 17.530000686645508,6.46999979019165 Q17.75,6.689000129699707 17.75,7 L17.75,17 Q17.75,17.31100082397461 17.530000686645508,17.530000686645508 Q17.31100082397461,17.75 17,17.75 L15,17.75 Q14.689000129699707,17.75 14.470000267028809,17.530000686645508 Q14.25,17.31100082397461 14.25,17 L14.25,12.767666816711426 L8.479999542236328,17.576000213623047 Q8.241000175476074,17.774999618530273 7.932000160217285,17.746999740600586 Q7.623000144958496,17.7189998626709 7.423999786376953,17.479999542236328 Q7.25,17.27199935913086 7.25,17 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/pause.svg b/modules/gui/qt/pixmaps/icons/veylo/pause.svg
+new file mode 100644
+index 0000000..6637af0
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/pause.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.25,17 L13.25,7 Q13.25,6.689000129699707 13.470000267028809,6.46999979019165 Q13.689000129699707,6.25 14,6.25 L16,6.25 Q16.31100082397461,6.25 16.530000686645508,6.46999979019165 Q16.75,6.689000129699707 16.75,7 L16.75,17 Q16.75,17.31100082397461 16.530000686645508,17.530000686645508 Q16.31100082397461,17.75 16,17.75 L14,17.75 Q13.689000129699707,17.75 13.470000267028809,17.530000686645508 Q13.25,17.31100082397461 13.25,17 Z M7.25,17 L7.25,7 Q7.25,6.689000129699707 7.46999979019165,6.46999979019165 Q7.689000129699707,6.25 8,6.25 L10,6.25 Q10.310999870300293,6.25 10.529999732971191,6.46999979019165 Q10.75,6.689000129699707 10.75,7 L10.75,17 Q10.75,17.31100082397461 10.529999732971191,17.530000686645508 Q10.310999870300293,17.75 10,17.75 L8,17.75 Q7.689000129699707,17.75 7.46999979019165,17.530000686645508 Q7.25,17.31100082397461 7.25,17 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/play.svg b/modules/gui/qt/pixmaps/icons/veylo/play.svg
+new file mode 100644
+index 0000000..15264e5
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/play.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.25,16.954999923706055 L7.25,7.045000076293945 Q7.25,5.952000141143799 8.230999946594238,5.4730000495910645 Q9.211999893188477,4.993000030517578 10.074000358581543,5.663000106811523 L16.445999145507812,10.619000434875488 Q17.121000289916992,11.144000053405762 17.121000289916992,12 Q17.121000289916992,12.855999946594238 16.445999145507812,13.380999565124512 L10.074000358581543,18.336999893188477 Q9.211999893188477,19.006999969482422 8.230999946594238,18.527000427246094 Q7.25,18.04800033569336 7.25,16.954999923706055 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/playback.svg b/modules/gui/qt/pixmaps/icons/veylo/playback.svg
+new file mode 100644
+index 0000000..5cfc691
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/playback.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.25,6 Q7.25,5.75 7.400000095367432,5.550000190734863 Q7.585999965667725,5.301000118255615 7.894000053405762,5.257999897003174 Q8.201000213623047,5.214000225067139 8.449999809265137,5.400000095367432 L16.450000762939453,11.399999618530273 Q16.535999298095703,11.46399974822998 16.600000381469727,11.550000190734863 Q16.785999298095703,11.798999786376953 16.742000579833984,12.105999946594238 Q16.698999404907227,12.413999557495117 16.450000762939453,12.600000381469727 L8.449999809265137,18.600000381469727 Q8.25,18.75 8,18.75 Q7.689000129699707,18.75 7.46999979019165,18.530000686645508 Q7.25,18.31100082397461 7.25,18 Z M8.75,7.5 L8.75,16.5 L14.75,12 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/playlist.svg b/modules/gui/qt/pixmaps/icons/veylo/playlist.svg
+new file mode 100644
+index 0000000..cde67e3
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/playlist.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3,6.25 L21,6.25 Q21.31100082397461,6.25 21.530000686645508,6.46999979019165 Q21.75,6.689000129699707 21.75,7 Q21.75,7.310999870300293 21.530000686645508,7.53000020980835 Q21.31100082397461,7.75 21,7.75 L3,7.75 Q2.688999891281128,7.75 2.4700000286102295,7.53000020980835 Q2.25,7.310999870300293 2.25,7 Q2.25,6.689000129699707 2.4700000286102295,6.46999979019165 Q2.688999891281128,6.25 3,6.25 Z M16.680999755859375,19 L16.680999755859375,11 Q16.680999755859375,10.793000221252441 16.827999114990234,10.645999908447266 Q16.974000930786133,10.5 17.180999755859375,10.5 Q17.38800048828125,10.5 17.53499984741211,10.645999908447266 L21.53499984741211,14.645999908447266 Q21.680999755859375,14.793000221252441 21.680999755859375,15 Q21.680999755859375,15.206999778747559 21.53499984741211,15.354000091552734 L17.53499984741211,19.354000091552734 Q17.38800048828125,19.5 17.180999755859375,19.5 Q16.974000930786133,19.5 16.827999114990234,19.354000091552734 Q16.680999755859375,19.207000732421875 16.680999755859375,19 Z M3,16.25 L11.64799976348877,16.25 Q11.958000183105469,16.25 12.178000450134277,16.469999313354492 Q12.39799976348877,16.68899917602539 12.39799976348877,17 Q12.39799976348877,17.31100082397461 12.178000450134277,17.530000686645508 Q11.958000183105469,17.75 11.64799976348877,17.75 L3,17.75 Q2.688999891281128,17.75 2.4700000286102295,17.530000686645508 Q2.25,17.31100082397461 2.25,17 Q2.25,16.68899917602539 2.4700000286102295,16.469999313354492 Q2.688999891281128,16.25 3,16.25 Z M3,11.25 L11.64799976348877,11.25 Q11.958000183105469,11.25 12.178000450134277,11.470000267028809 Q12.39799976348877,11.689000129699707 12.39799976348877,12 Q12.39799976348877,12.310999870300293 12.178000450134277,12.529999732971191 Q11.958000183105469,12.75 11.64799976348877,12.75 L3,12.75 Q2.688999891281128,12.75 2.4700000286102295,12.529999732971191 Q2.25,12.310999870300293 2.25,12 Q2.25,11.689000129699707 2.4700000286102295,11.470000267028809 Q2.688999891281128,11.25 3,11.25 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/preferences.svg b/modules/gui/qt/pixmaps/icons/veylo/preferences.svg
+new file mode 100644
+index 0000000..287851d
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/preferences.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.75,4 L5.75,7.256870269775391 L7.001999855041504,7.260000228881836 Q7.313000202178955,7.261000156402588 7.5320000648498535,7.480999946594238 Q7.750999927520752,7.701000213623047 7.75,8.01200008392334 Q7.749000072479248,8.321999549865723 7.5289998054504395,8.541000366210938 Q7.309000015258789,8.76099967956543 6.998000144958496,8.760000228881836 L5.75,8.756879806518555 L5.75,20 Q5.75,20.31100082397461 5.53000020980835,20.530000686645508 Q5.310999870300293,20.75 5,20.75 Q4.689000129699707,20.75 4.46999979019165,20.530000686645508 Q4.25,20.31100082397461 4.25,20 L4.25,8.753129959106445 L2.997999906539917,8.75 Q2.687000036239624,8.74899959564209 2.4679999351501465,8.529000282287598 Q2.249000072479248,8.309000015258789 2.25,7.998000144958496 Q2.250999927520752,7.686999797821045 2.4709999561309814,7.4679999351501465 Q2.690999984741211,7.249000072479248 3.002000093460083,7.25 L4.25,7.253119945526123 L4.25,4 Q4.25,3.688999891281128 4.46999979019165,3.4700000286102295 Q4.689000129699707,3.25 5,3.25 Q5.310999870300293,3.25 5.53000020980835,3.4700000286102295 Q5.75,3.688999891281128 5.75,4 Z M20.99799919128418,12.760000228881836 L19.75,12.756879806518555 L19.75,20 Q19.75,20.31100082397461 19.530000686645508,20.530000686645508 Q19.31100082397461,20.75 19,20.75 Q18.68899917602539,20.75 18.469999313354492,20.530000686645508 Q18.25,20.31100082397461 18.25,20 L18.25,12.753129959106445 L16.99799919128418,12.75 Q16.687000274658203,12.74899959564209 16.468000411987305,12.529000282287598 Q16.249000549316406,12.307999610900879 16.25,11.998000144958496 Q16.250999450683594,11.687000274658203 16.47100067138672,11.468000411987305 Q16.69099998474121,11.24899959564209 17.00200080871582,11.25 L18.25,11.253120422363281 L18.25,4 Q18.25,3.688999891281128 18.469999313354492,3.4700000286102295 Q18.68899917602539,3.25 19,3.25 Q19.31100082397461,3.25 19.530000686645508,3.4700000286102295 Q19.75,3.688999891281128 19.75,4 L19.75,11.25687026977539 L21.00200080871582,11.260000228881836 Q21.312999725341797,11.26099967956543 21.531999588012695,11.480999946594238 Q21.750999450683594,11.701000213623047 21.75,12.01200008392334 Q21.749000549316406,12.321999549865723 21.52899932861328,12.541000366210938 Q21.30900001525879,12.76099967956543 20.99799919128418,12.760000228881836 Z M13.998000144958496,16.760000228881836 L12.75,16.756879806518555 L12.75,20 Q12.75,20.31100082397461 12.529999732971191,20.530000686645508 Q12.310999870300293,20.75 12,20.75 Q11.689000129699707,20.75 11.470000267028809,20.530000686645508 Q11.25,20.31100082397461 11.25,20 L11.25,16.753129959106445 L9.998000144958496,16.75 Q9.687000274658203,16.749000549316406 9.468000411987305,16.52899932861328 Q9.24899959564209,16.308000564575195 9.25,15.998000144958496 Q9.25100040435791,15.687000274658203 9.470999717712402,15.468000411987305 Q9.690999984741211,15.24899959564209 10.001999855041504,15.25 L11.25,15.253120422363281 L11.25,4 Q11.25,3.688999891281128 11.470000267028809,3.4700000286102295 Q11.689000129699707,3.25 12,3.25 Q12.310999870300293,3.25 12.529999732971191,3.4700000286102295 Q12.75,3.688999891281128 12.75,4 L12.75,15.25687026977539 L14.001999855041504,15.260000228881836 Q14.312999725341797,15.26099967956543 14.531999588012695,15.480999946594238 Q14.75100040435791,15.701000213623047 14.75,16.011999130249023 Q14.74899959564209,16.32200050354004 14.529000282287598,16.541000366210938 Q14.309000015258789,16.76099967956543 13.998000144958496,16.760000228881836 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/previous.svg b/modules/gui/qt/pixmaps/icons/veylo/previous.svg
+new file mode 100644
+index 0000000..2ff06e8
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/previous.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.25,7 Q7.25,6.689000129699707 7.46999979019165,6.46999979019165 Q7.689000129699707,6.25 8,6.25 L10,6.25 Q10.310999870300293,6.25 10.529999732971191,6.46999979019165 Q10.75,6.689000129699707 10.75,7 L10.75,11.232333183288574 L16.520000457763672,6.423999786376953 Q16.72800064086914,6.25 17,6.25 Q17.31100082397461,6.25 17.530000686645508,6.46999979019165 Q17.75,6.689000129699707 17.75,7 L17.75,17 Q17.75,17.27199935913086 17.576000213623047,17.479999542236328 Q17.37700080871582,17.7189998626709 17.06800079345703,17.746999740600586 Q16.759000778198242,17.774999618530273 16.520000457763672,17.576000213623047 L10.75,12.767666816711426 L10.75,17 Q10.75,17.31100082397461 10.529999732971191,17.530000686645508 Q10.310999870300293,17.75 10,17.75 L8,17.75 Q7.689000129699707,17.75 7.46999979019165,17.530000686645508 Q7.25,17.31100082397461 7.25,17 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/profile.svg b/modules/gui/qt/pixmaps/icons/veylo/profile.svg
+new file mode 100644
+index 0000000..c29b706
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/profile.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16,7 Q16,11 12,11 Q8,11 8,7 Q8,5.3429999351501465 9.17199993133545,4.171999931335449 Q10.343000411987305,3 12,3 Q14,3 15,4 Q16,5 16,7 Z M4.258999824523926,19.885000228881836 Q4.617000102996826,17.584999084472656 6.235000133514404,15.753000259399414 Q8.446999549865723,13.25 12,13.25 Q15.572999954223633,13.25 17.819000244140625,15.74899959564209 Q19.572999954223633,17.698999404907227 19.74799919128418,19.941999435424805 Q19.77199935913086,20.25200080871582 19.56999969482422,20.488000869750977 Q19.368000030517578,20.724000930786133 19.058000564575195,20.74799919128418 Q18.74799919128418,20.77199935913086 18.511999130249023,20.56999969482422 Q18.275999069213867,20.368000030517578 18.25200080871582,20.058000564575195 Q18.117000579833984,18.322999954223633 16.70400047302246,16.750999450683594 Q14.904000282287598,14.75 12,14.75 Q9.123000144958496,14.75 7.359000205993652,16.746999740600586 Q6.031000137329102,18.249000549316406 5.741000175476074,20.114999771118164 Q5.692999839782715,20.422000885009766 5.442999839782715,20.606000900268555 Q5.191999912261963,20.788999557495117 4.885000228881836,20.740999221801758 Q4.578000068664551,20.69300079345703 4.394000053405762,20.44300079345703 Q4.210999965667725,20.191999435424805 4.258999824523926,19.885000228881836 Z M14.5,7 Q14.5,5.75 13.875,5.125 Q13.25,4.5 12,4.5 Q10.96399974822998,4.5 10.232000350952148,5.23199987411499 Q9.5,5.964000225067139 9.5,7 Q9.5,9.5 12,9.5 Q14.5,9.5 14.5,7 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/recent.svg b/modules/gui/qt/pixmaps/icons/veylo/recent.svg
+new file mode 100644
+index 0000000..33c17cc
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/recent.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.142999649047852,4.25 Q16.29800033569336,4.25 18.527000427246094,6.525000095367432 Q20.75,8.793999671936035 20.75,12 Q20.75,15.206000328063965 18.527000427246094,17.475000381469727 Q16.29800033569336,19.75 13.142999649047852,19.75 Q9.987000465393066,19.75 7.757999897003174,17.475000381469727 Q5.623000144958496,15.295000076293945 5.539000034332275,12.251999855041504 L4.1020002365112305,13.689000129699707 Q3.881999969482422,13.909000396728516 3.571000099182129,13.909000396728516 Q3.260999917984009,13.909000396728516 3.0409998893737793,13.689000129699707 Q2.821000099182129,13.468999862670898 2.821000099182129,13.159000396728516 Q2.821000099182129,12.847999572753906 3.0409998893737793,12.628000259399414 L5.755000114440918,9.914999961853027 L5.755000114440918,9.913999557495117 Q5.960999965667725,9.708000183105469 6.247000217437744,9.694999694824219 Q6.265999794006348,9.694000244140625 6.285999774932861,9.694000244140625 Q6.557000160217285,9.694000244140625 6.760000228881836,9.86299991607666 Q6.789000034332275,9.88700008392334 6.815999984741211,9.913999557495117 L9.529999732971191,12.628000259399414 Q9.75,12.847999572753906 9.75,13.159000396728516 Q9.75,13.468999862670898 9.529999732971191,13.689000129699707 Q9.310999870300293,13.909000396728516 9,13.909000396728516 Q8.689000129699707,13.909000396728516 8.470000267028809,13.689000129699707 L7.039999961853027,12.260000228881836 Q7.125999927520752,14.685999870300293 8.829999923706055,16.424999237060547 Q10.618000030517578,18.25 13.142999649047852,18.25 Q15.668000221252441,18.25 17.45599937438965,16.424999237060547 Q19.25,14.593000411987305 19.25,12 Q19.25,9.406999588012695 17.45599937438965,7.574999809265137 Q15.668000221252441,5.75 13.142999649047852,5.75 Q12.831999778747559,5.75 12.612000465393066,5.53000020980835 Q12.392999649047852,5.310999870300293 12.392999649047852,5 Q12.392999649047852,4.689000129699707 12.612000465393066,4.46999979019165 Q12.831999778747559,4.25 13.142999649047852,4.25 Z M13.75,8 L13.75,11.142999649047852 Q13.75,11.25 13.857000350952148,11.25 L15.5,11.25 Q15.810999870300293,11.25 16.030000686645508,11.470000267028809 Q16.25,11.689000129699707 16.25,12 Q16.25,12.310999870300293 16.030000686645508,12.529999732971191 Q15.810999870300293,12.75 15.5,12.75 L13.857000350952148,12.75 Q12.25,12.75 12.25,11.142999649047852 L12.25,8 Q12.25,7.689000129699707 12.470000267028809,7.46999979019165 Q12.689000129699707,7.25 13,7.25 Q13.310999870300293,7.25 13.529999732971191,7.46999979019165 Q13.75,7.689000129699707 13.75,8 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/record.svg b/modules/gui/qt/pixmaps/icons/veylo/record.svg
+new file mode 100644
+index 0000000..d94263c
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/record.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21,12 Q21,15.727999687194824 18.36400032043457,18.36400032043457 Q15.727999687194824,21 12,21 Q8.272000312805176,21 5.636000156402588,18.36400032043457 Q3,15.727999687194824 3,12 Q3,8.272000312805176 5.636000156402588,5.636000156402588 Q8.272000312805176,3 12,3 Q15.727999687194824,3 18.36400032043457,5.636000156402588 Q21,8.272000312805176 21,12 Z M19.5,12 Q19.5,8.892999649047852 17.30299949645996,6.697000026702881 Q15.107000350952148,4.5 12,4.5 Q8.892999649047852,4.5 6.697000026702881,6.697000026702881 Q4.5,8.892999649047852 4.5,12 Q4.5,15.107000350952148 6.697000026702881,17.30299949645996 Q8.892999649047852,19.5 12,19.5 Q15.107000350952148,19.5 17.30299949645996,17.30299949645996 Q19.5,15.107000350952148 19.5,12 Z M16,12 Q16,16 12,16 Q8,16 8,12 Q8,8 12,8 Q16,8 16,12 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/refresh.svg b/modules/gui/qt/pixmaps/icons/veylo/refresh.svg
+new file mode 100644
+index 0000000..389c83f
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/refresh.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4.732999801635742,13.843000411987305 Q5.133999824523926,15.711999893188477 6.623000144958496,17.222999572753906 Q8.621000289916992,19.25 11.71399974822998,19.25 Q15.687999725341797,19.25 18.000999450683594,15.196999549865723 L14.496000289916992,16.219999313354492 Q14.196999549865723,16.30699920654297 13.925000190734863,16.158000946044922 Q13.652999877929688,16.007999420166016 13.565999984741211,15.710000038146973 Q13.479000091552734,15.411999702453613 13.628000259399414,15.138999938964844 Q13.777000427246094,14.866999626159668 14.076000213623047,14.779999732971191 L19.200000762939453,13.28499984741211 Q19.250999450683594,13.269000053405762 19.301000595092773,13.258999824523926 Q19.694000244140625,13.178999900817871 19.961999893188477,13.468999862670898 Q20.016000747680664,13.52400016784668 20.05900001525879,13.590999603271484 L22.604000091552734,17.055999755859375 Q22.788000106811523,17.305999755859375 22.740999221801758,17.613000869750977 Q22.694000244140625,17.920000076293945 22.444000244140625,18.104000091552734 Q22.194000244140625,18.288000106811523 21.886999130249023,18.240999221801758 Q21.579999923706055,18.194000244140625 21.395999908447266,17.944000244140625 L19.569000244140625,15.458000183105469 Q16.819000244140625,20.75 11.71399974822998,20.75 Q7.993000030517578,20.75 5.554999828338623,18.277000427246094 Q3.759000062942505,16.45400047302246 3.2669999599456787,14.156999588012695 Q3.2019999027252197,13.852999687194824 3.369999885559082,13.593000411987305 Q3.5390000343322754,13.331999778747559 3.8429999351501465,13.267000198364258 Q4.146999835968018,13.20199966430664 4.4070000648498535,13.369999885559082 Q4.668000221252441,13.538999557495117 4.732999801635742,13.843000411987305 Z M19.267000198364258,10.156999588012695 Q18.865999221801758,8.286999702453613 17.37700080871582,6.776000022888184 Q15.378999710083008,4.75 12.28600025177002,4.75 Q8.312000274658203,4.75 5.999000072479248,8.803000450134277 L9.503999710083008,7.78000020980835 Q9.803000450134277,7.692999839782715 10.074999809265137,7.8420000076293945 Q10.347000122070312,7.992000102996826 10.434000015258789,8.289999961853027 Q10.520999908447266,8.588000297546387 10.371999740600586,8.861000061035156 Q10.222999572753906,9.133000373840332 9.923999786376953,9.220000267028809 L4.800000190734863,10.71500015258789 Q4.749000072479248,10.730999946594238 4.698999881744385,10.741000175476074 Q4.306000232696533,10.821000099182129 4.038000106811523,10.531000137329102 Q3.9839999675750732,10.47599983215332 3.940999984741211,10.409000396728516 L1.3960000276565552,6.943999767303467 Q1.2120000123977661,6.693999767303467 1.2589999437332153,6.38700008392334 Q1.305999994277954,6.079999923706055 1.555999994277954,5.895999908447266 Q1.805999994277954,5.711999893188477 2.11299991607666,5.758999824523926 Q2.4200000762939453,5.806000232696533 2.6040000915527344,6.056000232696533 L4.431000232696533,8.541999816894531 Q7.181000232696533,3.25 12.28600025177002,3.25 Q16.006999969482422,3.25 18.44499969482422,5.723999977111816 Q20.240999221801758,7.546000003814697 20.732999801635742,9.843000411987305 Q20.79800033569336,10.147000312805176 20.6299991607666,10.406999588012695 Q20.461000442504883,10.668000221252441 20.156999588012695,10.732999801635742 Q19.85300064086914,10.79800033569336 19.593000411987305,10.630000114440918 Q19.332000732421875,10.461000442504883 19.267000198364258,10.156999588012695 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/remove.svg b/modules/gui/qt/pixmaps/icons/veylo/remove.svg
+new file mode 100644
+index 0000000..c750435
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/remove.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19,12.75 L5,12.75 Q4.689000129699707,12.75 4.46999979019165,12.529999732971191 Q4.25,12.310999870300293 4.25,12 Q4.25,11.689000129699707 4.46999979019165,11.470000267028809 Q4.689000129699707,11.25 5,11.25 L19,11.25 Q19.31100082397461,11.25 19.530000686645508,11.470000267028809 Q19.75,11.689000129699707 19.75,12 Q19.75,12.310999870300293 19.530000686645508,12.529999732971191 Q19.31100082397461,12.75 19,12.75 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/repeat-right.svg b/modules/gui/qt/pixmaps/icons/veylo/repeat-right.svg
+new file mode 100644
+index 0000000..72b8ccb
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/repeat-right.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.529999732971191,14.529999732971191 L6.810999870300293,16.25 L16,16.25 Q18.25,16.25 18.25,14 Q18.25,13.689000129699707 18.469999313354492,13.468999862670898 Q18.68899917602539,13.25 19,13.25 Q19.31100082397461,13.25 19.530000686645508,13.468999862670898 Q19.75,13.689000129699707 19.75,14 Q19.75,17.75 16,17.75 L6.810999870300293,17.75 L8.529999732971191,19.469999313354492 Q8.75,19.68899917602539 8.75,20 Q8.75,20.31100082397461 8.529999732971191,20.530000686645508 Q8.310999870300293,20.75 8,20.75 Q7.689000129699707,20.75 7.46999979019165,20.530000686645508 L4.4710001945495605,17.5310001373291 L4.46999979019165,17.530000686645508 Q4.25,17.31100082397461 4.25,17 Q4.25,16.68899917602539 4.46999979019165,16.469999313354492 L4.4710001945495605,16.468000411987305 L7.46999979019165,13.468999862670898 Q7.689000129699707,13.25 8,13.25 Q8.310999870300293,13.25 8.529999732971191,13.468999862670898 Q8.75,13.689000129699707 8.75,14 Q8.75,14.3100004196167 8.529999732971191,14.529999732971191 Z M15.470000267028809,9.470000267028809 L17.18899917602539,7.75 L8,7.75 Q5.75,7.75 5.75,10 Q5.75,10.310999870300293 5.53000020980835,10.531000137329102 Q5.310999870300293,10.75 5,10.75 Q4.689000129699707,10.75 4.46999979019165,10.531000137329102 Q4.25,10.310999870300293 4.25,10 Q4.25,6.25 8,6.25 L17.18899917602539,6.25 L15.470000267028809,4.53000020980835 Q15.25,4.310999870300293 15.25,4 Q15.25,3.688999891281128 15.470000267028809,3.4700000286102295 Q15.689000129699707,3.25 16,3.25 Q16.31100082397461,3.25 16.530000686645508,3.4700000286102295 L19.530000686645508,6.46999979019165 Q19.736000061035156,6.676000118255615 19.749000549316406,6.961999893188477 Q19.75,6.980999946594238 19.75,7 Q19.75,7.310999870300293 19.530000686645508,7.53000020980835 L19.530000686645508,7.531000137329102 L16.530000686645508,10.531000137329102 Q16.31100082397461,10.75 16,10.75 Q15.689000129699707,10.75 15.470000267028809,10.531000137329102 Q15.25,10.310999870300293 15.25,10 Q15.25,9.6899995803833 15.470000267028809,9.470000267028809 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/search.svg b/modules/gui/qt/pixmaps/icons/veylo/search.svg
+new file mode 100644
+index 0000000..1fcfc11
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/search.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15.880999565124512,14.819999694824219 L19.530000686645508,18.469999313354492 Q19.75,18.68899917602539 19.75,19 Q19.75,19.31100082397461 19.530000686645508,19.530000686645508 Q19.31100082397461,19.75 19,19.75 Q18.68899917602539,19.75 18.469999313354492,19.530000686645508 L14.819999694824219,15.880999565124512 Q12.913000106811523,17.45599937438965 10.352999687194824,17.45599937438965 Q7.410999774932861,17.45599937438965 5.329999923706055,15.375 Q3.25,13.295000076293945 3.25,10.352999687194824 Q3.25,7.410999774932861 5.329999923706055,5.329999923706055 Q7.410999774932861,3.25 10.352999687194824,3.25 Q13.295000076293945,3.25 15.375,5.329999923706055 Q17.45599937438965,7.410999774932861 17.45599937438965,10.352999687194824 Q17.45599937438965,12.913000106811523 15.880999565124512,14.819999694824219 Z M14.3149995803833,14.3149995803833 Q15.956000328063965,12.673999786376953 15.956000328063965,10.352999687194824 Q15.956000328063965,8.031999588012695 14.3149995803833,6.390999794006348 Q12.673999786376953,4.75 10.352999687194824,4.75 Q8.031999588012695,4.75 6.390999794006348,6.390999794006348 Q4.75,8.031999588012695 4.75,10.352999687194824 Q4.75,12.673999786376953 6.390999794006348,14.3149995803833 Q8.031999588012695,15.956000328063965 10.352999687194824,15.956000328063965 Q12.67300033569336,15.956000328063965 14.314000129699707,14.315999984741211 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/settings.svg b/modules/gui/qt/pixmaps/icons/veylo/settings.svg
+new file mode 100644
+index 0000000..94a80e3
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/settings.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6.936999797821045,18.091999053955078 Q6.073999881744385,18.60300064086914 5.1020002365112305,18.35300064086914 Q4.130000114440918,18.101999282836914 3.621999979019165,17.23699951171875 L3.2260000705718994,16.56599998474121 Q2.7279999256134033,15.718000411987305 2.9820001125335693,14.769000053405762 Q3.236999988555908,13.819999694824219 4.0920000076293945,13.335000038146973 Q4.5289998054504395,13.088000297546387 4.520999908447266,12.585000038146973 L4.501999855041504,11.503000259399414 Q4.49399995803833,11.006999969482422 4.061999797821045,10.76200008392334 Q3.197999954223633,10.27299976348877 2.940999984741211,9.314000129699707 Q2.684999942779541,8.355999946594238 3.187999963760376,7.5 L3.5980000495910645,6.802999973297119 Q4.793000221252441,4.770999908447266 6.843999862670898,5.933000087738037 Q7.294000148773193,6.188000202178955 7.739999771118164,5.926000118255615 L8.708999633789062,5.355000019073486 Q9.133999824523926,5.105000019073486 9.133999824523926,4.611999988555908 Q9.133999824523926,2.25 11.496000289916992,2.25 L12.425000190734863,2.25 Q14.765000343322754,2.25 14.765000343322754,4.590000152587891 Q14.765000343322754,5.0879998207092285 15.20300006866455,5.327000141143799 L16.191999435424805,5.866000175476074 Q16.639999389648438,6.110000133514404 17.084999084472656,5.857999801635742 Q19.1560001373291,4.684999942779541 20.363000869750977,6.736999988555908 L20.773000717163086,7.434000015258789 Q21.27199935913086,8.281000137329102 21.017000198364258,9.230999946594238 Q20.76300048828125,10.180000305175781 19.908000946044922,10.663999557495117 Q19.47100067138672,10.911999702453613 19.479000091552734,11.414999961853027 L19.49799919128418,12.496999740600586 Q19.506000518798828,12.993000030517578 19.937999725341797,13.23799991607666 Q20.802000045776367,13.72700023651123 21.05900001525879,14.6850004196167 Q21.315000534057617,15.644000053405762 20.812000274658203,16.5 L20.402000427246094,17.19700050354004 Q19.207000732421875,19.229000091552734 17.1560001373291,18.066999435424805 Q16.704999923706055,17.812000274658203 16.260000228881836,18.073999404907227 L15.291000366210938,18.645000457763672 Q14.866000175476074,18.895000457763672 14.866000175476074,19.38800048828125 Q14.866000175476074,21.75 12.503999710083008,21.75 L11.597000122070312,21.75 Q9.234999656677246,21.75 9.234999656677246,19.38800048828125 Q9.234999656677246,18.895000457763672 8.8100004196167,18.645000457763672 L7.870999813079834,18.090999603271484 Q7.4039998054504395,17.81599998474121 6.936999797821045,18.091999053955078 Z M8.631999969482422,16.798999786376953 L9.571000099182129,17.351999282836914 Q10.734999656677246,18.03700065612793 10.734999656677246,19.38800048828125 Q10.734999656677246,20.25 11.597000122070312,20.25 L12.503999710083008,20.25 Q13.366000175476074,20.25 13.366000175476074,19.38800048828125 Q13.366000175476074,18.03700065612793 14.529999732971191,17.351999282836914 L15.498000144958496,16.781999588012695 Q16.69099998474121,16.07900047302246 17.895000457763672,16.761999130249023 Q18.66200065612793,17.195999145507812 19.108999252319336,16.43600082397461 L19.518999099731445,15.73900032043457 Q19.70400047302246,15.425000190734863 19.610000610351562,15.074000358581543 Q19.514999389648438,14.722000122070312 19.198999404907227,14.543000221252441 Q18.020999908447266,13.87600040435791 17.99799919128418,12.522000312805176 L17.979999542236328,11.4399995803833 Q17.95599937438965,10.04699993133545 19.16900062561035,9.359000205993652 Q19.476999282836914,9.1850004196167 19.569000244140625,8.842000007629395 Q19.65999984741211,8.5 19.481000900268555,8.194999694824219 L19.06999969482422,7.497000217437744 Q18.611000061035156,6.7170000076293945 17.823999404907227,7.163000106811523 Q16.655000686645508,7.826000213623047 15.473999977111816,7.183000087738037 L14.484999656677246,6.644000053405762 Q13.265000343322754,5.979000091552734 13.265000343322754,4.590000152587891 Q13.265000343322754,3.75 12.425000190734863,3.75 L11.496000289916992,3.75 Q10.633999824523926,3.75 10.633999824523926,4.611999988555908 Q10.633999824523926,5.9629998207092285 9.470000267028809,6.6479997634887695 L8.50100040435791,7.2179999351501465 Q7.309000015258789,7.921000003814697 6.105000019073486,7.23799991607666 Q5.3379998207092285,6.803999900817871 4.890999794006348,7.563000202178955 L4.480999946594238,8.26099967956543 Q4.296000003814697,8.574999809265137 4.389999866485596,8.925999641418457 Q4.485000133514404,9.277999877929688 4.801000118255615,9.456999778747559 Q5.979000091552734,10.12399959564209 6.001999855041504,11.477999687194824 L6.019999980926514,12.559000015258789 Q6.044000148773193,13.95300006866455 4.830999851226807,14.640999794006348 Q4.5229997634887695,14.8149995803833 4.431000232696533,15.156999588012695 Q4.340000152587891,15.5 4.519000053405762,15.805000305175781 L4.914000034332275,16.476999282836914 Q5.107999801635742,16.80500030517578 5.4770002365112305,16.899999618530273 Q5.8460001945495605,16.996000289916992 6.172999858856201,16.802000045776367 Q7.4019999504089355,16.075000762939453 8.631999969482422,16.798999786376953 Z M15,12 Q15,15 12,15 Q9,15 9,12 Q9,9 12,9 Q15,9 15,12 Z M13.5,12 Q13.5,10.5 12,10.5 Q10.5,10.5 10.5,12 Q10.5,13.5 12,13.5 Q13.5,13.5 13.5,12 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/shuffle-right.svg b/modules/gui/qt/pixmaps/icons/veylo/shuffle-right.svg
+new file mode 100644
+index 0000000..3f51dd5
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/shuffle-right.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16.969999313354492,9.470000267028809 L18.18899917602539,8.25 L15.366000175476074,8.25 Q11.683403015136719,8.25 10.772589683532715,11.75000286102295 Q11.683403015136719,15.25 15.366000175476074,15.25 L18.18899917602539,15.25 L16.969999313354492,14.029999732971191 Q16.75,13.810999870300293 16.75,13.5 Q16.75,13.189000129699707 16.969999313354492,12.970000267028809 Q17.18899917602539,12.75 17.5,12.75 Q17.81100082397461,12.75 18.030000686645508,12.970000267028809 L20.530000686645508,15.470000267028809 Q20.75,15.689000129699707 20.75,16 Q20.75,16.31100082397461 20.530000686645508,16.530000686645508 L18.030000686645508,19.030000686645508 Q17.81100082397461,19.25 17.5,19.25 Q17.18899917602539,19.25 16.969999313354492,19.030000686645508 Q16.75,18.81100082397461 16.75,18.5 Q16.75,18.18899917602539 16.969999313354492,17.969999313354492 L18.18899917602539,16.75 L15.366000175476074,16.75 Q11.553129196166992,16.75 10,13.896957397460938 Q8.446870803833008,16.75 4.633999824523926,16.75 L3,16.75 Q2.688999891281128,16.75 2.4700000286102295,16.530000686645508 Q2.25,16.31100082397461 2.25,16 Q2.25,15.689000129699707 2.4700000286102295,15.470000267028809 Q2.688999891281128,15.25 3,15.25 L4.633999824523926,15.25 Q8.316596984863281,15.25 9.227410316467285,11.74999713897705 Q8.316596984863281,8.25 4.633999824523926,8.25 L3,8.25 Q2.688999891281128,8.25 2.4700000286102295,8.029999732971191 Q2.25,7.810999870300293 2.25,7.5 Q2.25,7.189000129699707 2.4700000286102295,6.96999979019165 Q2.688999891281128,6.75 3,6.75 L4.633999824523926,6.75 Q8.446870803833008,6.75 10,9.603042602539062 Q11.553129196166992,6.75 15.366000175476074,6.75 L18.18899917602539,6.75 L16.969999313354492,5.53000020980835 Q16.75,5.310999870300293 16.75,5 Q16.75,4.689000129699707 16.969999313354492,4.46999979019165 Q17.18899917602539,4.25 17.5,4.25 Q17.81100082397461,4.25 18.030000686645508,4.46999979019165 L20.530000686645508,6.96999979019165 Q20.736000061035156,7.176000118255615 20.749000549316406,7.461999893188477 Q20.75,7.480999946594238 20.75,7.5 Q20.75,7.771999835968018 20.582000732421875,7.973999977111816 Q20.558000564575195,8.003000259399414 20.530000686645508,8.029999732971191 L18.030000686645508,10.529999732971191 Q17.81100082397461,10.75 17.5,10.75 Q17.18899917602539,10.75 16.969999313354492,10.529999732971191 Q16.75,10.310999870300293 16.75,10 Q16.75,9.689000129699707 16.969999313354492,9.470000267028809 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/sidebar-left.svg b/modules/gui/qt/pixmaps/icons/veylo/sidebar-left.svg
+new file mode 100644
+index 0000000..aa070da
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/sidebar-left.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3,6 C3,4.3429999351501465 4.3429999351501465,3 6,3 L18,3 C19.656999588012695,3 21,4.3429999351501465 21,6 L21,18 C21,19.656999588012695 19.656999588012695,21 18,21 L6,21 C4.3429999351501465,21 3,19.656999588012695 3,18 Z M6,19.5 L18,19.5 Q19.5,19.5 19.5,18 L19.5,6 Q19.5,4.5 18,4.5 L6,4.5 Q4.5,4.5 4.5,6 L4.5,18 Q4.5,19.5 6,19.5 Z M6.5,6 L7.5,6 C7.776142597198486,6 8,6.223857402801514 8,6.5 L8,17.5 C8,17.776142120361328 7.776142597198486,18 7.5,18 L6.5,18 C6.223857402801514,18 6,17.776142120361328 6,17.5 L6,6.5 C6,6.223857402801514 6.223857402801514,6 6.5,6 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/snapshot.svg b/modules/gui/qt/pixmaps/icons/veylo/snapshot.svg
+new file mode 100644
+index 0000000..580c360
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/snapshot.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16,12 Q16,16 12,16 Q8,16 8,12 Q8,8 12,8 Q16,8 16,12 Z M14.5,12 Q14.5,9.5 12,9.5 Q9.5,9.5 9.5,12 Q9.5,14.5 12,14.5 Q14.5,14.5 14.5,12 Z M8.800000190734863,20.75 L4,20.75 Q3.688999891281128,20.75 3.4700000286102295,20.530000686645508 Q3.25,20.31100082397461 3.25,20 L3.25,15.199999809265137 Q3.25,14.888999938964844 3.4700000286102295,14.670000076293945 Q3.688999891281128,14.449999809265137 4,14.449999809265137 Q4.310999870300293,14.449999809265137 4.53000020980835,14.670000076293945 Q4.75,14.888999938964844 4.75,15.199999809265137 L4.75,19.25 L8.800000190734863,19.25 Q9.111000061035156,19.25 9.329999923706055,19.469999313354492 Q9.550000190734863,19.68899917602539 9.550000190734863,20 Q9.550000190734863,20.31100082397461 9.329999923706055,20.530000686645508 Q9.111000061035156,20.75 8.800000190734863,20.75 Z M20.75,15.199999809265137 L20.75,20 Q20.75,20.31100082397461 20.530000686645508,20.530000686645508 Q20.31100082397461,20.75 20,20.75 L15.199999809265137,20.75 Q14.888999938964844,20.75 14.670000076293945,20.530000686645508 Q14.449999809265137,20.31100082397461 14.449999809265137,20 Q14.449999809265137,19.68899917602539 14.670000076293945,19.469999313354492 Q14.888999938964844,19.25 15.199999809265137,19.25 L19.25,19.25 L19.25,15.199999809265137 Q19.25,14.888999938964844 19.469999313354492,14.670000076293945 Q19.68899917602539,14.449999809265137 20,14.449999809265137 Q20.31100082397461,14.449999809265137 20.530000686645508,14.670000076293945 Q20.75,14.888999938964844 20.75,15.199999809265137 Z M15.199999809265137,3.25 L20,3.25 Q20.31100082397461,3.25 20.530000686645508,3.4700000286102295 Q20.75,3.688999891281128 20.75,4 L20.75,8.800000190734863 Q20.75,9.111000061035156 20.530000686645508,9.329999923706055 Q20.31100082397461,9.550000190734863 20,9.550000190734863 Q19.68899917602539,9.550000190734863 19.469999313354492,9.329999923706055 Q19.25,9.111000061035156 19.25,8.800000190734863 L19.25,4.75 L15.199999809265137,4.75 Q14.888999938964844,4.75 14.670000076293945,4.53000020980835 Q14.449999809265137,4.310999870300293 14.449999809265137,4 Q14.449999809265137,3.688999891281128 14.670000076293945,3.4700000286102295 Q14.888999938964844,3.25 15.199999809265137,3.25 Z M8.800000190734863,4.75 L4.75,4.75 L4.75,8.800000190734863 Q4.75,9.111000061035156 4.53000020980835,9.329999923706055 Q4.310999870300293,9.550000190734863 4,9.550000190734863 Q3.688999891281128,9.550000190734863 3.4700000286102295,9.329999923706055 Q3.25,9.111000061035156 3.25,8.800000190734863 L3.25,4 Q3.25,3.688999891281128 3.4700000286102295,3.4700000286102295 Q3.688999891281128,3.25 4,3.25 L8.800000190734863,3.25 Q9.111000061035156,3.25 9.329999923706055,3.4700000286102295 Q9.550000190734863,3.688999891281128 9.550000190734863,4 Q9.550000190734863,4.310999870300293 9.329999923706055,4.53000020980835 Q9.111000061035156,4.75 8.800000190734863,4.75 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/sort.svg b/modules/gui/qt/pixmaps/icons/veylo/sort.svg
+new file mode 100644
+index 0000000..acef254
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/sort.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16.75,18 L16.75,6.810999870300293 L14.529999732971191,9.029999732971191 Q14.310999870300293,9.25 14,9.25 Q13.689000129699707,9.25 13.470000267028809,9.029999732971191 Q13.25,8.810999870300293 13.25,8.5 Q13.25,8.189000129699707 13.470000267028809,7.96999979019165 L16.969999313354492,4.46999979019165 Q17.18899917602539,4.25 17.5,4.25 Q17.77199935913086,4.25 17.974000930786133,4.418000221252441 Q18.003000259399414,4.441999912261963 18.030000686645508,4.46999979019165 L21.530000686645508,7.96999979019165 Q21.75,8.189000129699707 21.75,8.5 Q21.75,8.810999870300293 21.530000686645508,9.029999732971191 Q21.31100082397461,9.25 21,9.25 Q20.68899917602539,9.25 20.469999313354492,9.029999732971191 L18.25,6.810999870300293 L18.25,18 Q18.25,18.31100082397461 18.030000686645508,18.530000686645508 Q17.81100082397461,18.75 17.5,18.75 Q17.18899917602539,18.75 16.969999313354492,18.530000686645508 Q16.75,18.31100082397461 16.75,18 Z M7.25,6 L7.25,17.18899917602539 L9.470000267028809,14.970000267028809 Q9.689000129699707,14.75 10,14.75 Q10.310999870300293,14.75 10.529999732971191,14.970000267028809 Q10.75,15.189000129699707 10.75,15.5 Q10.75,15.810999870300293 10.529999732971191,16.030000686645508 L7.03000020980835,19.530000686645508 Q6.810999870300293,19.75 6.5,19.75 Q6.189000129699707,19.75 5.96999979019165,19.530000686645508 L2.4700000286102295,16.030000686645508 Q2.25,15.810999870300293 2.25,15.5 Q2.25,15.189000129699707 2.4700000286102295,14.970000267028809 Q2.688999891281128,14.75 3,14.75 Q3.311000108718872,14.75 3.5299999713897705,14.970000267028809 L5.75,17.18899917602539 L5.75,6 Q5.75,5.689000129699707 5.96999979019165,5.46999979019165 Q6.189000129699707,5.25 6.5,5.25 Q6.810999870300293,5.25 7.03000020980835,5.46999979019165 Q7.25,5.689000129699707 7.25,6 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/stop.svg b/modules/gui/qt/pixmaps/icons/veylo/stop.svg
+new file mode 100644
+index 0000000..42eafcd
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/stop.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.25,17 L7.25,7 Q7.25,6.689000129699707 7.46999979019165,6.46999979019165 Q7.689000129699707,6.25 8,6.25 L16,6.25 Q16.31100082397461,6.25 16.530000686645508,6.46999979019165 Q16.75,6.689000129699707 16.75,7 L16.75,17 Q16.75,17.31100082397461 16.530000686645508,17.530000686645508 Q16.31100082397461,17.75 16,17.75 L8,17.75 Q7.689000129699707,17.75 7.46999979019165,17.530000686645508 Q7.25,17.31100082397461 7.25,17 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/streaming.svg b/modules/gui/qt/pixmaps/icons/veylo/streaming.svg
+new file mode 100644
+index 0000000..2a4ea60
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/streaming.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19.60099983215332,4.3979997634887695 Q22.75,7.546999931335449 22.75,12 Q22.75,16.452999114990234 19.60099983215332,19.60099983215332 Q19.381999969482422,19.820999145507812 19.070999145507812,19.820999145507812 Q18.760000228881836,19.820999145507812 18.541000366210938,19.60099983215332 Q18.320999145507812,19.381000518798828 18.320999145507812,19.070999145507812 Q18.320999145507812,18.760000228881836 18.541000366210938,18.540000915527344 Q21.25,15.831000328063965 21.25,12 Q21.25,8.168000221252441 18.541000366210938,5.459000110626221 Q18.320999145507812,5.238999843597412 18.320999145507812,4.928999900817871 Q18.320999145507812,4.618000030517578 18.541000366210938,4.3979997634887695 Q18.760000228881836,4.178999900817871 19.070999145507812,4.178999900817871 Q19.381999969482422,4.178999900817871 19.60099983215332,4.3979997634887695 Z M4.39900016784668,19.60099983215332 Q1.25,16.452999114990234 1.25,12 Q1.25,7.546999931335449 4.39900016784668,4.3979997634887695 Q4.618000030517578,4.178999900817871 4.928999900817871,4.178999900817871 Q5.239999771118164,4.178999900817871 5.459000110626221,4.3979997634887695 Q5.678999900817871,4.618000030517578 5.678999900817871,4.928999900817871 Q5.678999900817871,5.238999843597412 5.459000110626221,5.459000110626221 Q2.75,8.168000221252441 2.75,12 Q2.75,15.831000328063965 5.459000110626221,18.540000915527344 Q5.678999900817871,18.760000228881836 5.678999900817871,19.070999145507812 Q5.678999900817871,19.381000518798828 5.459000110626221,19.60099983215332 Q5.239999771118164,19.820999145507812 4.928999900817871,19.820999145507812 Q4.618000030517578,19.820999145507812 4.39900016784668,19.60099983215332 Z M15.711999893188477,15.711999893188477 Q17.25,14.175000190734863 17.25,12 Q17.25,9.824999809265137 15.711999893188477,8.288000106811523 Q15.493000030517578,8.067999839782715 15.493000030517578,7.756999969482422 Q15.493000030517578,7.447000026702881 15.711999893188477,7.2270002365112305 Q15.932000160217285,7.006999969482422 16.243000030517578,7.006999969482422 Q16.55299949645996,7.006999969482422 16.773000717163086,7.2270002365112305 Q18.75,9.204000473022461 18.75,12 Q18.75,14.795999526977539 16.773000717163086,16.773000717163086 Q16.55299949645996,16.993000030517578 16.243000030517578,16.993000030517578 Q15.932000160217285,16.993000030517578 15.711999893188477,16.773000717163086 Q15.493000030517578,16.55299949645996 15.493000030517578,16.243000030517578 Q15.493000030517578,15.932000160217285 15.711999893188477,15.711999893188477 Z M8.288000106811523,8.288000106811523 Q6.75,9.824999809265137 6.75,12 Q6.75,14.175000190734863 8.288000106811523,15.711999893188477 Q8.506999969482422,15.932000160217285 8.506999969482422,16.243000030517578 Q8.506999969482422,16.55299949645996 8.288000106811523,16.773000717163086 Q8.067999839782715,16.993000030517578 7.756999969482422,16.993000030517578 Q7.447000026702881,16.993000030517578 7.2270002365112305,16.773000717163086 Q5.25,14.795999526977539 5.25,12 Q5.25,9.204000473022461 7.2270002365112305,7.2270002365112305 Q7.447000026702881,7.006999969482422 7.756999969482422,7.006999969482422 Q8.067999839782715,7.006999969482422 8.288000106811523,7.2270002365112305 Q8.506999969482422,7.447000026702881 8.506999969482422,7.756999969482422 Q8.506999969482422,8.067999839782715 8.288000106811523,8.288000106811523 Z M14,12 C14,13.104569435119629 13.104569435119629,14 12,14 C10.895430564880371,14 10,13.104569435119629 10,12 C10,10.895430564880371 10.895430564880371,10 12,10 C13.104569435119629,10 14,10.895430564880371 14,12 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/subtitles.svg b/modules/gui/qt/pixmaps/icons/veylo/subtitles.svg
+new file mode 100644
+index 0000000..de2112b
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/subtitles.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5,4 L19,4 Q23,4 23,8 L23,16 Q23,20 19,20 L5,20 Q3.3429999351501465,20 2.171999931335449,18.827999114990234 Q1,17.656999588012695 1,16 L1,8 Q1,6.3429999351501465 2.171999931335449,5.171999931335449 Q3.3429999351501465,4 5,4 Z M5,5.5 Q3.9639999866485596,5.5 3.2320001125335693,6.23199987411499 Q2.5,6.964000225067139 2.5,8 L2.5,16 Q2.5,17.035999298095703 3.2320001125335693,17.76799964904785 Q3.9639999866485596,18.5 5,18.5 L19,18.5 Q21.5,18.5 21.5,16 L21.5,8 Q21.5,5.5 19,5.5 Z M5,12.25 L13,12.25 Q13.310999870300293,12.25 13.529999732971191,12.470000267028809 Q13.75,12.689000129699707 13.75,13 Q13.75,13.310999870300293 13.529999732971191,13.529999732971191 Q13.310999870300293,13.75 13,13.75 L5,13.75 Q4.689000129699707,13.75 4.46999979019165,13.529999732971191 Q4.25,13.310999870300293 4.25,13 Q4.25,12.689000129699707 4.46999979019165,12.470000267028809 Q4.689000129699707,12.25 5,12.25 Z M14,15.25 L19,15.25 Q19.31100082397461,15.25 19.530000686645508,15.470000267028809 Q19.75,15.689000129699707 19.75,16 Q19.75,16.31100082397461 19.530000686645508,16.530000686645508 Q19.31100082397461,16.75 19,16.75 L14,16.75 Q13.689000129699707,16.75 13.470000267028809,16.530000686645508 Q13.25,16.31100082397461 13.25,16 Q13.25,15.689000129699707 13.470000267028809,15.470000267028809 Q13.689000129699707,15.25 14,15.25 Z M15.5,12.25 L19,12.25 Q19.31100082397461,12.25 19.530000686645508,12.470000267028809 Q19.75,12.689000129699707 19.75,13 Q19.75,13.310999870300293 19.530000686645508,13.529999732971191 Q19.31100082397461,13.75 19,13.75 L15.5,13.75 Q15.189000129699707,13.75 14.970000267028809,13.529999732971191 Q14.75,13.310999870300293 14.75,13 Q14.75,12.689000129699707 14.970000267028809,12.470000267028809 Q15.189000129699707,12.25 15.5,12.25 Z M5,15.25 L8,15.25 Q8.310999870300293,15.25 8.529999732971191,15.470000267028809 Q8.75,15.689000129699707 8.75,16 Q8.75,16.31100082397461 8.529999732971191,16.530000686645508 Q8.310999870300293,16.75 8,16.75 L5,16.75 Q4.689000129699707,16.75 4.46999979019165,16.530000686645508 Q4.25,16.31100082397461 4.25,16 Q4.25,15.689000129699707 4.46999979019165,15.470000267028809 Q4.689000129699707,15.25 5,15.25 Z M11.5,16.75 L10.5,16.75 Q10.189000129699707,16.75 9.970000267028809,16.530000686645508 Q9.75,16.31100082397461 9.75,16 Q9.75,15.689000129699707 9.970000267028809,15.470000267028809 Q10.189000129699707,15.25 10.5,15.25 L11.5,15.25 Q11.810999870300293,15.25 12.029999732971191,15.470000267028809 Q12.25,15.689000129699707 12.25,16 Q12.25,16.31100082397461 12.029999732971191,16.530000686645508 Q11.810999870300293,16.75 11.5,16.75 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/tv.svg b/modules/gui/qt/pixmaps/icons/veylo/tv.svg
+new file mode 100644
+index 0000000..c064947
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/tv.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3,10 C3,8.343000411987305 4.3429999351501465,7 6,7 L11.03908634185791,7 L8.413999557495117,3.7190001010894775 Q8.220000267028809,3.4760000705718994 8.255000114440918,3.1670000553131104 Q8.288999557495117,2.8580000400543213 8.531000137329102,2.6640000343322754 Q8.77400016784668,2.4700000286102295 9.083000183105469,2.505000114440918 Q9.392000198364258,2.5390000343322754 9.586000442504883,2.7809998989105225 L11.911999702453613,5.689000129699707 L14.357000350952148,1.6139999628067017 Q14.517000198364258,1.3480000495910645 14.817999839782715,1.2719999551773071 Q15.119000434875488,1.1970000267028809 15.38599967956543,1.3569999933242798 Q15.652000427246094,1.5169999599456787 15.727999687194824,1.8179999589920044 Q15.803000450134277,2.11899995803833 15.642999649047852,2.385999917984009 L12.874600410461426,7 L18,7 C19.656999588012695,7 21,8.343000411987305 21,10 L21,18 C21,19.656999588012695 19.656999588012695,21 18,21 L6,21 C4.3429999351501465,21 3,19.656999588012695 3,18 Z M6,19.5 L18,19.5 Q19.5,19.5 19.5,18 L19.5,10 Q19.5,8.5 18,8.5 L6,8.5 Q4.5,8.5 4.5,10 L4.5,18 Q4.5,19.5 6,19.5 Z M10.25,16 L10.25,12 Q10.25,11.689000129699707 10.470000267028809,11.470000267028809 Q10.689000129699707,11.25 11,11.25 Q11.22700023651123,11.25 11.416000366210938,11.37600040435791 L14.416000366210938,13.37600040435791 Q14.675000190734863,13.54800033569336 14.734999656677246,13.852999687194824 Q14.795999526977539,14.157999992370605 14.62399959564209,14.416000366210938 Q14.541000366210938,14.541000366210938 14.416000366210938,14.62399959564209 L11.416000366210938,16.624000549316406 Q11.157999992370605,16.79599952697754 10.852999687194824,16.735000610351562 Q10.54800033569336,16.674999237060547 10.37600040435791,16.416000366210938 Q10.25,16.226999282836914 10.25,16 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/videos.svg b/modules/gui/qt/pixmaps/icons/veylo/videos.svg
+new file mode 100644
+index 0000000..1f586c8
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/videos.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11.645000457763672,4.304999828338623 Q12.427000045776367,5.625 13.961999893188477,5.625 L18.57200050354004,5.625 Q21.75,5.625 21.75,8.803000450134277 L21.75,18 Q21.75,21.75 18,21.75 L6,21.75 Q2.25,21.75 2.25,18 L2.25,5.495999813079834 Q2.25,4.1519999504089355 3.2009999752044678,3.2009999752044678 Q4.1519999504089355,2.25 5.495999813079834,2.25 L8.038000106811523,2.25 Q10.427000045776367,2.25 11.645000457763672,4.304999828338623 Z M10.354999542236328,5.070000171661377 Q9.572999954223633,3.75 8.038000106811523,3.75 L5.495999813079834,3.75 Q3.75,3.75 3.75,5.495999813079834 L3.75,18 Q3.75,20.25 6,20.25 L18,20.25 Q20.25,20.25 20.25,18 L20.25,8.803000450134277 Q20.25,7.125 18.57200050354004,7.125 L13.961999893188477,7.125 Q11.572999954223633,7.125 10.354999542236328,5.070000171661377 Z M9.25,16 L9.25,10 Q9.25,9.689000129699707 9.470000267028809,9.470000267028809 Q9.689000129699707,9.25 10,9.25 Q10.208000183105469,9.25 10.38599967956543,9.357000350952148 L15.38599967956543,12.357000350952148 Q15.652000427246094,12.517000198364258 15.727999687194824,12.817999839782715 Q15.803000450134277,13.119000434875488 15.642999649047852,13.38599967956543 Q15.54699993133545,13.54699993133545 15.38599967956543,13.642999649047852 L10.38599967956543,16.64299964904785 Q10.119000434875488,16.80299949645996 9.817999839782715,16.72800064086914 Q9.517000198364258,16.652000427246094 9.357000350952148,16.38599967956543 Q9.25,16.20800018310547 9.25,16 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/volume-high.svg b/modules/gui/qt/pixmaps/icons/veylo/volume-high.svg
+new file mode 100644
+index 0000000..dd1d6a3
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/volume-high.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.75,18.371000289916992 Q13.75,19.350000381469727 12.914999961853027,19.86199951171875 Q12.081000328063965,20.374000549316406 11.206999778747559,19.930999755859375 L4.206999778747559,16.375 Q3.25,15.888999938964844 3.25,14.8149995803833 L3.25,9.1850004196167 Q3.25,8.111000061035156 4.206999778747559,7.625 L11.206999778747559,4.068999767303467 Q12.081000328063965,3.625999927520752 12.914999961853027,4.138000011444092 Q13.75,4.650000095367432 13.75,5.630000114440918 Z M12.25,5.630000114440918 Q12.25,5.489999771118164 12.130999565124512,5.415999889373779 Q12.01200008392334,5.3429999351501465 11.88700008392334,5.4070000648498535 L4.88700008392334,8.961999893188477 Q4.75,9.031999588012695 4.75,9.1850004196167 L4.75,14.8149995803833 Q4.75,14.968000411987305 4.88700008392334,15.038000106811523 L11.88700008392334,18.593000411987305 Q12.01200008392334,18.656999588012695 12.130999565124512,18.58300018310547 Q12.25,18.510000228881836 12.25,18.371000289916992 Z M22.75,8 L22.75,16 Q22.75,16.31100082397461 22.530000686645508,16.530000686645508 Q22.31100082397461,16.75 22,16.75 Q21.68899917602539,16.75 21.469999313354492,16.530000686645508 Q21.25,16.31100082397461 21.25,16 L21.25,8 Q21.25,7.689000129699707 21.469999313354492,7.46999979019165 Q21.68899917602539,7.25 22,7.25 Q22.31100082397461,7.25 22.530000686645508,7.46999979019165 Q22.75,7.689000129699707 22.75,8 Z M19.75,10 L19.75,14 Q19.75,14.310999870300293 19.530000686645508,14.529999732971191 Q19.31100082397461,14.75 19,14.75 Q18.68899917602539,14.75 18.469999313354492,14.529999732971191 Q18.25,14.310999870300293 18.25,14 L18.25,10 Q18.25,9.689000129699707 18.469999313354492,9.470000267028809 Q18.68899917602539,9.25 19,9.25 Q19.31100082397461,9.25 19.530000686645508,9.470000267028809 Q19.75,9.689000129699707 19.75,10 Z M16.75,11 L16.75,13 Q16.75,13.310999870300293 16.530000686645508,13.529999732971191 Q16.31100082397461,13.75 16,13.75 Q15.689000129699707,13.75 15.470000267028809,13.529999732971191 Q15.25,13.310999870300293 15.25,13 L15.25,11 Q15.25,10.689000129699707 15.470000267028809,10.470000267028809 Q15.689000129699707,10.25 16,10.25 Q16.31100082397461,10.25 16.530000686645508,10.470000267028809 Q16.75,10.689000129699707 16.75,11 Z"/></svg>
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/window.svg b/modules/gui/qt/pixmaps/icons/veylo/window.svg
+new file mode 100644
+index 0000000..f80ac11
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/window.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21,7 L21,17 C21,18.656999588012695 19.656999588012695,20 18,20 L6,20 C4.3429999351501465,20 3,18.656999588012695 3,17 L3,7 C3,5.3429999351501465 4.3429999351501465,4 6,4 L18,4 C19.656999588012695,4 21,5.3429999351501465 21,7 Z M19.5,9.25 L4.5,9.25 L4.5,17 C4.5,17.827999114990234 5.171999931335449,18.5 6,18.5 L18,18.5 C18.827999114990234,18.5 19.5,17.827999114990234 19.5,17 Z M6,5.5 C5.171999931335449,5.5 4.5,6.171999931335449 4.5,7 L4.5,7.75 L19.5,7.75 L19.5,7 C19.5,6.171999931335449 18.827999114990234,5.5 18,5.5 Z"/></svg>
