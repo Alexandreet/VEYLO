@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 23:31:49 +0000
+Subject: [PATCH] qt: VEYLO never reopens in fullscreen, one fullscreen to
+ leave
+
+The saved window geometry stored the fullscreen flag; on restore the
+window came back fullscreen held by the INTERFACE source, which F and Esc
+(video fullscreen) never release. Don't save geometry while fullscreen,
+ignore an old saved fullscreen state, and release the interface
+fullscreen when the video leaves fullscreen.
+---
+ .../gui/qt/maininterface/interface_window_handler.cpp |  7 +++++++
+ modules/gui/qt/widgets/native/qvlcframe.cpp           | 11 +++++++++++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/modules/gui/qt/maininterface/interface_window_handler.cpp b/modules/gui/qt/maininterface/interface_window_handler.cpp
+index dfc51e8..b2a9b9f 100644
+--- a/modules/gui/qt/maininterface/interface_window_handler.cpp
++++ b/modules/gui/qt/maininterface/interface_window_handler.cpp
+@@ -130,6 +130,13 @@ InterfaceWindowHandler::InterfaceWindowHandler(qt_intf_t *_p_intf, MainCtx* main
+     connect( m_mainCtx, &MainCtx::setInterfaceFullScreen,
+              this, &InterfaceWindowHandler::setInterfaceFullScreen);
+ 
++    // VEYLO: uma tela cheia só. Quando o vídeo sai da tela cheia (F, Esc,
++    // botão), a tela cheia da interface (F11) também sai.
++    connect( THEMIM, &PlayerController::fullscreenChanged, this, [this](bool fs) {
++        if (!fs && m_window->property("__windowFullScreen").toUInt() & WindowStateHolder::INTERFACE)
++            setInterfaceFullScreen(false);
++    });
++
+     connect( m_mainCtx, &MainCtx::toggleWindowVisibility,
+              this, &InterfaceWindowHandler::toggleWindowVisibility);
+ 
+diff --git a/modules/gui/qt/widgets/native/qvlcframe.cpp b/modules/gui/qt/widgets/native/qvlcframe.cpp
+index f3bdce6..2470a97 100644
+--- a/modules/gui/qt/widgets/native/qvlcframe.cpp
++++ b/modules/gui/qt/widgets/native/qvlcframe.cpp
+@@ -37,6 +37,13 @@ void QVLCTools::saveWidgetPosition(QSettings *settings, QWidget *widget)
+ void QVLCTools::saveWindowPosition(QSettings *settings, QWindow *window)
+ {
+     //no standard way to do it, mimic what qt is doing internally
++    // VEYLO: em tela cheia a geometria é a da tela inteira; guardar ela
++    // fazia o player abrir de novo em tela cheia, preso na fonte INTERFACE
++    // do WindowStateHolder (F e Esc não tiravam). Mantém a última geometria
++    // em janela.
++    if (window->windowStates() & Qt::WindowFullScreen)
++        return;
++
+     QByteArray array;
+     QDataStream serialized(&array, QIODevice::WriteOnly);
+     serialized.setVersion(QDataStream::Qt_4_0);
+@@ -102,6 +109,10 @@ static bool restoreWindowPositionImpl(QSettings *settings, QWindow *window)
+     if (geometry.isNull())
+         return false;
+ 
++    // VEYLO: nunca abrir em tela cheia por causa de um estado salvo antigo
++    if (fullscreen)
++        return false;
++
+     bool screenFound = false;
+     for (auto screen: QGuiApplication::screens())
+     {
