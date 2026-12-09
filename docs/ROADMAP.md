@@ -30,9 +30,9 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Right-click menu with shortcuts and theme colors (`patches/0014`)
 
 ## Phase 5: sidebar
-- [ ] Subtitles, Audio, Video and Playback tabs
-- [ ] Effect panels (equalizer, compressor, reverb, video adjustments)
-- [ ] Subtitle sync and appearance
+- [x] Subtitles, Audio, Video and Playback tabs (`patches/0015`)
+- [ ] Effect panels (equalizer, compressor, reverb, video adjustments); for now the buttons open VLC's effects dialog
+- [x] Subtitle and audio sync in the sidebar (`patches/0015`); subtitle appearance still pending
 
 ## Phase 6: library
 - [ ] Icon rail (Home, Videos, Music, Network, Playlists, Recent)

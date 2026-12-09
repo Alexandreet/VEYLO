@@ -30,9 +30,9 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Menu de clique direito com atalhos e cores do tema (`patches/0014`)
 
 ## Fase 5: barra lateral
-- [ ] Abas de Legendas, Áudio, Vídeo e Reprodução
-- [ ] Painéis de efeitos (equalizador, compressor, reverb, ajustes de vídeo)
-- [ ] Sincronização e aparência de legendas
+- [x] Abas de Legendas, Áudio, Vídeo e Reprodução (`patches/0015`)
+- [ ] Painéis de efeitos (equalizador, compressor, reverb, ajustes de vídeo); por enquanto os botões abrem o diálogo de efeitos do VLC
+- [x] Sincronização de legendas e áudio na barra lateral (`patches/0015`); aparência das legendas ainda pendente
 
 ## Fase 6: biblioteca
 - [ ] Trilho de ícones (Início, Vídeos, Música, Rede, Playlists, Recentes)
