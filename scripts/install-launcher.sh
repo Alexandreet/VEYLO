@@ -28,9 +28,9 @@ cat > "${BIN}" <<SCRIPT
 #!/usr/bin/env bash
 # Gerado por scripts/install-launcher.sh do VEYLO
 if [[ -f /run/.containerenv || -f /.dockerenv ]]; then
-    exec "${BUILD_DIR}/vlc" -I qt "\$@"
+    exec "${VEYLO_ROOT}/scripts/run.sh" "\$@"
 fi
-exec distrobox enter ${DISTROBOX_NAME} -- "${BUILD_DIR}/vlc" -I qt "\$@"
+exec distrobox enter ${DISTROBOX_NAME} -- "${VEYLO_ROOT}/scripts/run.sh" "\$@"
 SCRIPT
 chmod +x "${BIN}"
 ok "Comando criado: ${BIN}"

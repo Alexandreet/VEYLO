@@ -135,6 +135,10 @@ trocado pela marca do VEYLO no `patches/0006`.
 
 Erros comuns:
 
+- **Faixa transparente ao lado do vídeo**: no Wayland, o VLC 4 não pinta a
+  sobra ao lado do vídeo. O `run.sh` usa o XWayland por padrão para evitar
+  isso. Para testar o Wayland puro: `VEYLO_WAYLAND=1 ./scripts/run.sh`.
+
 - **`Codec not supported ... "hevc"` (o áudio toca, o vídeo não)**: o
   container estava com o ffmpeg "free" do Fedora, que não decodifica H.265.
   Rode `./scripts/install-deps-fedora.sh` de novo dentro do container: ele
