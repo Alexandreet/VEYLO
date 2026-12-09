@@ -1,0 +1,146 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 21:55:48 +0000
+Subject: [PATCH] qt: 9 cores de destaque e tamanhos de fonte do Figma
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Fecha a Fase 2 com os valores lidos do Figma (VLC Redesign, Juxtopposed,
+CC BY 4.0):
+
+- as 9 cores de destaque do seletor de Aparência (laranja, vermelho,
+  amarelo, verde, ciano, azul, roxo, rosa, cinza), também na lista da
+  opção qt-accent-color
+- tint das cores = a própria cor a 24% sobre o fundo, como no Figma
+- cor Dim do destaque (#AB6314 no laranja) para thumbs e toggles
+- texto em foco FG/1 #EAEAEA no lugar do valor inferido
+- fontes: 10/12/14/16 px (antes 8/10/12/14), conforme o Figma
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/qt.cpp                  |  4 ++--
+ modules/gui/qt/style/qml/VLCStyle.qml  |  8 +++----
+ modules/gui/qt/style/systempalette.cpp |  3 ++-
+ modules/gui/qt/style/veylotokens.hpp   | 32 ++++++++++++++++++--------
+ 4 files changed, 30 insertions(+), 17 deletions(-)
+
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index c42da5c..382c50d 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -300,8 +300,8 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
+ #define ACCENT_COLOR_LONGTEXT N_( "Adjusts the accent color: one of the VEYLO colors, 'system', or a color like #RRGGBB." )
+ 
+ /* VEYLO: cores de destaque. Manter igual a veylo::accentPresets (style/veylotokens.hpp) */
+-static const char *const accent_color_values[] = { "default", "orange", "purple", "pink", "system" };
+-static const char *const accent_color_texts[] = { N_("Default (Orange)"), N_("Orange"), N_("Purple"), N_("Pink"), N_("System") };
++static const char *const accent_color_values[] = { "default", "orange", "red", "yellow", "green", "cyan", "blue", "purple", "pink", "gray", "system" };
++static const char *const accent_color_texts[] = { N_("Default (Orange)"), N_("Orange"), N_("Red"), N_("Yellow"), N_("Green"), N_("Cyan"), N_("Blue"), N_("Purple"), N_("Pink"), N_("Gray"), N_("System") };
+ 
+ static const int initial_prefs_view_list[] = { 0, 1, 2 };
+ static const char *const initial_prefs_view_list_texts[] =
+diff --git a/modules/gui/qt/style/qml/VLCStyle.qml b/modules/gui/qt/style/qml/VLCStyle.qml
+index af716e7..d27cdd2 100644
+--- a/modules/gui/qt/style/qml/VLCStyle.qml
++++ b/modules/gui/qt/style/qml/VLCStyle.qml
+@@ -27,10 +27,10 @@ QtObject {
+     readonly property real scale: MainCtx.intfScaleFactor
+ 
+     readonly property FontMetrics fontMetrics_xxsmall  : FontMetrics { font.pixelSize: MainCtx.dp(6, scale);  }
+-    readonly property FontMetrics fontMetrics_xsmall   : FontMetrics { font.pixelSize: MainCtx.dp(8, scale);  }
+-    readonly property FontMetrics fontMetrics_small    : FontMetrics { font.pixelSize: MainCtx.dp(10, scale); }
+-    readonly property FontMetrics fontMetrics_normal   : FontMetrics { font.pixelSize: MainCtx.dp(12, scale); }
+-    readonly property FontMetrics fontMetrics_large    : FontMetrics { font.pixelSize: MainCtx.dp(14, scale); }
++    readonly property FontMetrics fontMetrics_xsmall   : FontMetrics { font.pixelSize: MainCtx.dp(10, scale); } // VEYLO [figma] 10
++    readonly property FontMetrics fontMetrics_small    : FontMetrics { font.pixelSize: MainCtx.dp(12, scale); } // VEYLO [figma] 12
++    readonly property FontMetrics fontMetrics_normal   : FontMetrics { font.pixelSize: MainCtx.dp(14, scale); } // VEYLO [figma] 14
++    readonly property FontMetrics fontMetrics_large    : FontMetrics { font.pixelSize: MainCtx.dp(16, scale); } // VEYLO [figma] 16
+     readonly property FontMetrics fontMetrics_xlarge   : FontMetrics { font.pixelSize: MainCtx.dp(16, scale); }
+     readonly property FontMetrics fontMetrics_xxlarge  : FontMetrics { font.pixelSize: MainCtx.dp(20, scale); }
+     readonly property FontMetrics fontMetrics_xxxlarge : FontMetrics { font.pixelSize: MainCtx.dp(24, scale); }
+diff --git a/modules/gui/qt/style/systempalette.cpp b/modules/gui/qt/style/systempalette.cpp
+index b0299e7..5971914 100644
+--- a/modules/gui/qt/style/systempalette.cpp
++++ b/modules/gui/qt/style/systempalette.cpp
+@@ -476,7 +476,8 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+     {
+         accent.main = qApp->palette().color(QPalette::Normal, QPalette::Accent);
+         accent.pressed = accent.main.darker(115);
+-        accent.tint = veylo::mix(accent.main, t.bgDeep, 0.22f);
++        accent.tint = veylo::mix(accent.main, t.bgDeep, 0.24f);
++        accent.dim = veylo::mix(accent.main, QColor(Qt::black), 0.81f);
+     }
+     else
+         accent = veylo::resolveAccent(m_accentOption.c_str(), t);
+diff --git a/modules/gui/qt/style/veylotokens.hpp b/modules/gui/qt/style/veylotokens.hpp
+index 3f0126a..6b0edfc 100644
+--- a/modules/gui/qt/style/veylotokens.hpp
++++ b/modules/gui/qt/style/veylotokens.hpp
+@@ -60,7 +60,7 @@ inline const ThemeTokens& darkTokens()
+         QColor("#0E0E0E"),  // bgBase        [figma] B1
+         QColor("#191919"),  // panel         [figma] A4
+         QColor("#1B1B1B"),  // panelAlt      [figma] A3
+-        QColor("#E6E6E6"),  // fgStrong      [inferido]
++        QColor("#EAEAEA"),  // fgStrong      [figma] FG/1
+         QColor("#969696"),  // fgPrimary     [figma] FG A1
+         QColor("#8F8F8F"),  // fgSecondary   [figma] FG A2
+         QColor("#6B6B6B"),  // fgMuted       [figma] FG A3
+@@ -99,8 +99,7 @@ inline const ThemeTokens& lightTokens()
+ }
+ 
+ /*
+- * Cores de destaque. O Figma tem 9 amostras na tela de Aparência; por
+- * enquanto só conhecemos estas. As que faltam entram quando lermos o Figma.
++ * Cores de destaque: as 9 amostras da tela de Aparência do Figma.
+  */
+ struct AccentPreset
+ {
+@@ -113,10 +112,18 @@ struct AccentPreset
+ };
+ 
+ inline constexpr AccentPreset accentPresets[] = {
+-    //  id        nome      escuro     claro      tint esc.  tint claro
+-    { "orange", "Laranja", "#D37918", "#E8851A", "#371F06", "#D8BA9A" }, // [figma]
+-    { "purple", "Roxo",    "#9244FF", "#9244FF", nullptr,   nullptr   }, // [png]
+-    { "pink",   "Rosa",    "#F854B9", "#F854B9", nullptr,   nullptr   }, // [png]
++    // Ordem do seletor do Figma (Settings > Appearance). [figma]
++    // O Figma só define o laranja no tema claro; as outras usam a cor escura.
++    //  id         nome        escuro     claro      tint esc.  tint claro
++    { "orange", "Laranja",  "#D37918", "#E8851A", "#371F06", "#D8BA9A" },
++    { "red",    "Vermelho", "#E15032", "#E15032", nullptr,   nullptr   },
++    { "yellow", "Amarelo",  "#C49E23", "#C49E23", nullptr,   nullptr   },
++    { "green",  "Verde",    "#19A234", "#19A234", nullptr,   nullptr   },
++    { "cyan",   "Ciano",    "#18AAD3", "#18AAD3", nullptr,   nullptr   },
++    { "blue",   "Azul",     "#185DD3", "#185DD3", nullptr,   nullptr   },
++    { "purple", "Roxo",     "#8E42FF", "#8E42FF", nullptr,   nullptr   },
++    { "pink",   "Rosa",     "#F052B3", "#F052B3", nullptr,   nullptr   },
++    { "gray",   "Cinza",    "#AFAFAF", "#AFAFAF", nullptr,   nullptr   },
+ };
+ 
+ inline constexpr const char* defaultAccentId = "orange";
+@@ -133,7 +140,8 @@ struct Accent
+ {
+     QColor main;
+     QColor pressed;
+-    QColor tint;
++    QColor tint;    // fundo do selecionado / preenchimento de slider
++    QColor dim;     // thumb do slider e botão do toggle ligado
+ };
+ 
+ inline const AccentPreset* findAccentPreset(const char* id)
+@@ -167,8 +175,12 @@ inline Accent resolveAccent(const char* option, const ThemeTokens& t)
+             a.main = QColor(findAccentPreset(nullptr)->dark);
+     }
+     a.pressed = t.isDark ? a.main.darker(115) : a.main.darker(110);
+-    // O tint do Figma (#371F06) é o laranja a ~22% sobre o fundo B2
+-    a.tint = tint ? QColor(tint) : mix(a.main, t.bgDeep, t.isDark ? 0.22f : 0.35f);
++    // No Figma, o tint das outras cores é a própria cor a 24% (alfa 0x3D)
++    // sobre o fundo; o laranja tem um valor próprio (#371F06).
++    a.tint = tint ? QColor(tint) : mix(a.main, t.bgDeep, t.isDark ? 0.24f : 0.35f);
++    // Dim [figma] só existe para o laranja (#AB6314 = laranja * 0.81)
++    a.dim = (findAccentPreset(option) == findAccentPreset(nullptr))
++            ? QColor("#AB6314") : mix(a.main, QColor(Qt::black), 0.81f);
+     return a;
+ }
+ 

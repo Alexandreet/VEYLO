@@ -1,0 +1,21 @@
+{
+  "source": "Figma obHOgsK72aMj3pgvjjmEMM 'VLC Redesign (Community)' by Juxtopposed, CC BY 4.0. Settings - global > Appearance > Accent color (nodes 3046:9873 / 3046:9329)",
+  "order": "como aparecem no seletor, da esquerda para a direita",
+  "accents": [
+    {"index": 1, "name": "orange (padrão)", "dark": "#D37918", "light": "#E8851A"},
+    {"index": 2, "name": "red",    "dark": "#E15032", "light": null},
+    {"index": 3, "name": "yellow", "dark": "#C49E23", "light": null},
+    {"index": 4, "name": "green",  "dark": "#19A234", "light": null},
+    {"index": 5, "name": "cyan",   "dark": "#18AAD3", "light": null},
+    {"index": 6, "name": "blue",   "dark": "#185DD3", "light": null},
+    {"index": 7, "name": "purple", "dark": "#8E42FF", "light": null},
+    {"index": 8, "name": "pink",   "dark": "#F052B3", "light": null},
+    {"index": 9, "name": "gray",   "dark": "#AFAFAF", "light": null}
+  ],
+  "derived_per_accent": {
+    "selected_bg_dark": "fundo do item selecionado. Laranja usa sólido #371F06 (estilo Dark/BG/Accent Bright). Nas telas de Onboarding as outras 8 cores usam a própria cor com alfa 0x3D (24%), ex. #E150323D; o azul usa 0x4D (30%).",
+    "dim_dark": "laranja #AB6314 (estilo Dark/Accent/DIm): botão do toggle ON e thumb dos sliders. Não há Dim para as outras cores no arquivo.",
+    "accent_dark_bg": "laranja #1A1611 (Dark/BG/Accent Dark)"
+  },
+  "light_theme_note": "O arquivo só define o laranja para o tema claro: Light/Accent/Main #E8851A, Light/Accent/Logo #C2711A, Light/BG/Accent Bright #D8BA9A. As outras 8 cores não têm variante clara no design; o seletor só aparece em telas escuras. Use a mesma cor escura ou derive."
+}

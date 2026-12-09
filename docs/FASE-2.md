@@ -21,8 +21,10 @@ Cada valor tem uma etiqueta dizendo de onde veio:
 
 ## Cor de destaque
 
-Por enquanto há três opções: **Laranja** (padrão), **Roxo** e **Rosa**, além de
-**Sistema** (usa a cor do KDE/GNOME) e qualquer cor no formato `#RRGGBB`.
+São as 9 cores do Figma: **Laranja** (padrão), **Vermelho** (`red`), **Amarelo**
+(`yellow`), **Verde** (`green`), **Ciano** (`cyan`), **Azul** (`blue`), **Roxo**
+(`purple`), **Rosa** (`pink`) e **Cinza** (`gray`). Também valem **Sistema** (a cor
+do KDE/GNOME) e qualquer cor no formato `#RRGGBB`.
 
 Para testar sem mexer em nada:
 
@@ -49,15 +51,19 @@ dentro do container. Para desfazer: `./scripts/install-launcher.sh --remove`.
 O ícone e o atalho vêm da pasta `data/`; se ela ainda não existir no seu
 repositório, o script cria só o comando `veylo` e avisa.
 
+Os valores do Figma usados aqui estão em `design/` (`accent-colors.json`,
+`theme-colors.json` e `measures.json`).
+
+![Laranja, verde e o player com as fontes do Figma](img/fase2-figma.png)
+
 ## O que ainda falta nesta fase
 
 Estes pontos dependem de ler o Figma de novo:
 
-- **As outras 6 cores de destaque.** A tela de Aparência tem 9; conhecemos 3.
-- **Fontes, cantos arredondados e espaçamentos.** O VLC guarda isso em
-  `VLCStyle.qml`. Os valores do Figma ainda não foram extraídos.
-- **Alguns tons do tema claro** e o texto em foco do tema escuro, marcados
-  como `[inferido]` no arquivo.
+- **Cantos e espaçamentos** entram junto com os componentes da Fase 3
+  (botões, toggles, sliders), já com as medidas de `design/measures.json`.
+- **Alguns tons do tema claro**, que o Figma não define, continuam marcados
+  como `[inferido]`.
 
 ## Como isto foi testado
 
