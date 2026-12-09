@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 20:21:20 +0000
+Subject: [PATCH] =?UTF-8?q?qt:=20aplicar=20as=20cores=20e=20o=20nome=20do?=
+ =?UTF-8?q?=20VEYLO=20(ol=C3=A1=20mundo=20da=20Fase=201)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Primeira mudança visível do VEYLO sobre a interface Qt/QML do VLC 4:
+
+- cor de destaque laranja do Figma (#D37918 no escuro, #E8851A no claro)
+- tons de fundo escuros do Figma (B2 #090909, B1 #0E0E0E, A4 #191919,
+  A3 #1B1B1B, divisores #222222 e #373737)
+- tema escuro como padrão na primeira abertura
+- nome da janela VEYLO
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/maininterface/mainctx.cpp |  2 +-
+ modules/gui/qt/qt.cpp                    |  2 +-
+ modules/gui/qt/style/systempalette.hpp   | 18 +++++++++---------
+ 3 files changed, 11 insertions(+), 11 deletions(-)
+
+diff --git a/modules/gui/qt/maininterface/mainctx.cpp b/modules/gui/qt/maininterface/mainctx.cpp
+index b304506..690cefd 100644
+--- a/modules/gui/qt/maininterface/mainctx.cpp
++++ b/modules/gui/qt/maininterface/mainctx.cpp
+@@ -500,7 +500,7 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
+ 
+     loadFromSettings(m_lyricsMode, "MainWindow/lyrics-mode", true, this, &MainCtx::lyricsModeChanged);
+ 
+-    const auto colorSchemeIndex = getSettings()->value( "MainWindow/color-scheme-index", 0 ).toInt();
++    const auto colorSchemeIndex = getSettings()->value( "MainWindow/color-scheme-index", 2 /* VEYLO: tema escuro por padrão */ ).toInt();
+     m_colorScheme->setCurrentIndex(colorSchemeIndex);
+ 
+     /* user interface scale factor */
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index b4460b1..e9f8b65 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -1279,7 +1279,7 @@ static void *Thread( void *obj )
+     }
+ #endif
+ 
+-    app.setApplicationDisplayName( qtr("VLC media player") );
++    app.setApplicationDisplayName( QStringLiteral("VEYLO") );
+     app.setApplicationVersion( QString::fromUtf8(VERSION_MESSAGE) );
+ 
+     if( QDate::currentDate().dayOfYear() >= QT_XMAS_JOKE_DAY && var_InheritBool( p_intf, "qt-icon-change" ) )
+diff --git a/modules/gui/qt/style/systempalette.hpp b/modules/gui/qt/style/systempalette.hpp
+index 07ca0ed..da3d348 100644
+--- a/modules/gui/qt/style/systempalette.hpp
++++ b/modules/gui/qt/style/systempalette.hpp
+@@ -113,20 +113,20 @@ public:
+     Q_PROPERTY(CSDMetrics* csdMetrics READ getCSDMetrics NOTIFY CSDMetricsChanged FINAL)
+ 
+     //standard color definitions used by light/dark themes
+-    COLOR_DEFINITION(orange500, "#FF8800");
+-    COLOR_DEFINITION(orange800, "#FF610A");
++    COLOR_DEFINITION(orange500, "#D37918"); // VEYLO: Accent main (escuro)
++    COLOR_DEFINITION(orange800, "#E8851A"); // VEYLO: Accent main (claro)
+ 
+     COLOR_DEFINITION(orange400, "#f89a06"); //FIXME name have been chosen randomly by me
+     COLOR_DEFINITION(orange200, "#e29a06"); //FIXME name have been chosen randomly by me
+ 
+-    COLOR_DEFINITION(darkGrey100, "#0F0F0F");
+-    COLOR_DEFINITION(darkGrey200, "#1E1E1E");
+-    COLOR_DEFINITION(darkGrey300, "#212121");
+-    COLOR_DEFINITION(darkGrey400, "#242424");
+-    COLOR_DEFINITION(darkGrey500, "#272727");
+-    COLOR_DEFINITION(darkGrey600, "#2A2A2A");
++    COLOR_DEFINITION(darkGrey100, "#090909"); // VEYLO: B2, fundo mais escuro
++    COLOR_DEFINITION(darkGrey200, "#0E0E0E"); // VEYLO: B1, fundo base
++    COLOR_DEFINITION(darkGrey300, "#0E0E0E"); // VEYLO: B1, fundo base
++    COLOR_DEFINITION(darkGrey400, "#191919"); // VEYLO: A4, painéis
++    COLOR_DEFINITION(darkGrey500, "#1B1B1B"); // VEYLO: A3, painéis
++    COLOR_DEFINITION(darkGrey600, "#222222"); // VEYLO: divisor apagado
+     COLOR_DEFINITION(darkGrey700, "#2D2D2D");
+-    COLOR_DEFINITION(darkGrey800, "#303030");
++    COLOR_DEFINITION(darkGrey800, "#373737"); // VEYLO: divisor claro
+ 
+     COLOR_DEFINITION(lightGrey100, "#FAFAFA");
+     COLOR_DEFINITION(lightGrey200, "#F6F6F6");
