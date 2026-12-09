@@ -31,7 +31,8 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 
 ## Fase 5: barra lateral
 - [x] Abas de Legendas, Áudio, Vídeo e Reprodução (`patches/0015`)
-- [ ] Painéis de efeitos (equalizador, compressor, reverb, ajustes de vídeo); por enquanto os botões abrem o diálogo de efeitos do VLC
+- [x] Equalizador de 10 bandas com presets no painel de Áudio (`patches/0016`)
+- [ ] Compressor, reverb e ajustes de vídeo no painel (por enquanto abrem o diálogo de efeitos do VLC)
 - [x] Sincronização de legendas e áudio na barra lateral (`patches/0015`); aparência das legendas ainda pendente
 
 ## Fase 6: biblioteca

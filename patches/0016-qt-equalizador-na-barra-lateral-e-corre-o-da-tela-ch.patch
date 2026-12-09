@@ -1,0 +1,552 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 23:07:42 +0000
+Subject: [PATCH] =?UTF-8?q?qt:=20equalizador=20na=20barra=20lateral=20e=20?=
+ =?UTF-8?q?corre=C3=A7=C3=A3o=20da=20tela=20cheia?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Equalizador de 10 bandas na aba Áudio, com liga/desliga, presets e
+pré-amplificação (classe VeyloEqualizer, mesma lógica do painel do
+VLC; as bandas ficam salvas na configuração).
+
+Os atalhos mostrados nos menus passam a ser só texto. Antes eram
+registrados como QShortcut e a tecla agia duas vezes (hotkey do VLC e
+ação do menu): F saía da tela cheia e voltava sozinho.
+
+O cabeçote dos sliders fica sempre visível e só esmaece quando
+desativado.
+---
+ modules/gui/qt/Makefile.am                 |   2 +
+ modules/gui/qt/maininterface/mainui.cpp    |   2 +
+ modules/gui/qt/menus/menus.cpp             |  11 +-
+ modules/gui/qt/meson.build                 |   3 +
+ modules/gui/qt/player/qml/VeyloSidebar.qml | 104 ++++++++++-
+ modules/gui/qt/player/veylo_equalizer.cpp  | 206 +++++++++++++++++++++
+ modules/gui/qt/player/veylo_equalizer.hpp  |  68 +++++++
+ modules/gui/qt/widgets/qml/SliderExt.qml   |   3 +-
+ 8 files changed, 393 insertions(+), 6 deletions(-)
+ create mode 100644 modules/gui/qt/player/veylo_equalizer.cpp
+ create mode 100644 modules/gui/qt/player/veylo_equalizer.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 55fcc8b..80591e2 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -291,6 +291,7 @@ libqt_plugin_la_SOURCES = \
+ 	player/delay_estimator.cpp \
+ 	player/delay_estimator.hpp \
+ 	player/player_controller.cpp player/player_controller.hpp player/player_controller_p.hpp \
++	player/veylo_equalizer.cpp player/veylo_equalizer.hpp \
+ 	player/player_controlbar_model.cpp player/player_controlbar_model.hpp \
+ 	player/control_list_model.cpp player/control_list_model.hpp \
+ 	player/control_list_filter.cpp \
+@@ -502,6 +503,7 @@ nodist_libqt_plugin_la_SOURCES = \
+ 	player/delay_estimator.moc.cpp \
+ 	player/input_models.moc.cpp \
+ 	player/player_controller.moc.cpp \
++	player/veylo_equalizer.moc.cpp \
+ 	player/player_controlbar_model.moc.cpp \
+ 	player/control_list_model.moc.cpp \
+ 	player/control_list_filter.moc.cpp \
+diff --git a/modules/gui/qt/maininterface/mainui.cpp b/modules/gui/qt/maininterface/mainui.cpp
+index da8c9ca..7e0cdcc 100644
+--- a/modules/gui/qt/maininterface/mainui.cpp
++++ b/modules/gui/qt/maininterface/mainui.cpp
+@@ -25,6 +25,7 @@
+ #include "medialibrary/mlbookmarkmodel.hpp"
+ 
+ #include "player/player_controller.hpp"
++#include "player/veylo_equalizer.hpp"
+ #include "player/player_controlbar_model.hpp"
+ #include "player/control_list_model.hpp"
+ #include "player/control_list_filter.hpp"
+@@ -323,6 +324,7 @@ void MainUI::registerQMLTypes()
+         qmlRegisterTypesAndRevisions<QmlSubtitleMenu>( uri, versionMajor );
+         qmlRegisterTypesAndRevisions<QmlAudioMenu>( uri, versionMajor );
+         qmlRegisterTypesAndRevisions<QmlAudioContextMenu>( uri, versionMajor );
++        qmlRegisterTypesAndRevisions<VeyloEqualizer>( uri, versionMajor ); // VEYLO
+ 
+         qmlRegisterModule(uri, versionMajor, versionMinor);
+         qmlProtectModule(uri, versionMajor);
+diff --git a/modules/gui/qt/menus/menus.cpp b/modules/gui/qt/menus/menus.cpp
+index a8b66c8..bd30a67 100644
+--- a/modules/gui/qt/menus/menus.cpp
++++ b/modules/gui/qt/menus/menus.cpp
+@@ -111,8 +111,8 @@ QAction *addDPStaticEntry( QMenu *menu,
+  * @brief Add static entries to MIM in menus
+  **/
+ /* VEYLO: mostra no menu o atalho de teclado configurado no VLC
+- * (ex.: "key-play-pause" -> "Space"). Só exibe: o atalho continua sendo
+- * tratado pelo módulo de hotkeys, então o contexto fica restrito ao menu. */
++ * (ex.: "key-play-pause" -> "Space"). Só exibe: quem trata a tecla
++ * continua sendo o módulo de hotkeys do VLC. */
+ static void setHotkeyText( QAction *action, const char *var )
+ {
+     if( !action )
+@@ -126,8 +126,11 @@ static void setHotkeyText( QAction *action, const char *var )
+     QKeySequence seq = QKeySequence::fromString( key, QKeySequence::PortableText );
+     if( seq.isEmpty() || seq.toString().isEmpty() )
+         return;
+-    action->setShortcut( seq );
+-    action->setShortcutContext( Qt::WidgetShortcut );
++    /* Só o texto: registrar um QShortcut de verdade fazia a tecla agir
++     * duas vezes (hotkey do VLC + ação do menu), por exemplo F saía e
++     * voltava para a tela cheia. O "\t" faz o QMenu mostrar o atalho na
++     * coluna da direita sem registrá-lo. */
++    action->setText( action->text() + QLatin1Char('\t') + seq.toString( QKeySequence::NativeText ) );
+ }
+ 
+ template<typename Fun>
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index e36c66f..0172bfa 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -120,6 +120,7 @@ moc_headers = files(
+     'player/input_models.hpp',
+     'player/delay_estimator.hpp',
+     'player/player_controller.hpp',
++    'player/veylo_equalizer.hpp',
+     'player/player_controlbar_model.hpp',
+     'player/control_list_model.hpp',
+     'player/control_list_filter.hpp',
+@@ -419,6 +420,8 @@ qt_plugin_sources = files(
+     'player/input_models.hpp',
+     'player/player_controller.cpp',
+     'player/player_controller.hpp',
++    'player/veylo_equalizer.cpp',
++    'player/veylo_equalizer.hpp',
+     'player/player_controller_p.hpp',
+     'player/player_controlbar_model.cpp',
+     'player/player_controlbar_model.hpp',
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index 7419791..7c2af4a 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -49,6 +49,13 @@ FocusScope {
+         colorSet: ColorContext.View
+     }
+ 
++    VeyloEqualizer {
++        id: equalizer
++        ctx: MainCtx
++    }
++
++    onCurrentTabChanged: if (currentTab === VeyloSidebar.Tab.Audio) equalizer.reload()
++
+     // usado pelas páginas de sincronia do VLC; aqui não há navegação
+     QtObject {
+         id: noNavigation
+@@ -148,8 +155,63 @@ FocusScope {
+                 Page {
+                     TrackList { model: Player.audioTracks }
+ 
++                    // equalizador de 10 bandas
++                    RowLayout {
++                        Layout.fillWidth: true
++                        Layout.topMargin: VLCStyle.dp(10, VLCStyle.scale)
++
++                        T.Label {
++                            Layout.fillWidth: true
++                            text: qsTr("Equalizer")
++                            color: viewTheme.fg.secondary
++                            font.pixelSize: VLCStyle.fontSize_normal
++                        }
++
++                        Widgets.CheckButton {
++                            checked: equalizer.enabled
++                            // o botão do CheckButton chama toggle(), que não emite toggled()
++                            onCheckedChanged: if (equalizer.enabled !== checked) equalizer.enabled = checked
++                        }
++                    }
++
++                    Widgets.ComboBoxExt {
++                        Layout.fillWidth: true
++                        enabled: equalizer.enabled
++                        model: equalizer.presets
++                        currentIndex: equalizer.presetIndex
++                        displayText: equalizer.presetIndex < 0 ? qsTr("Custom") : currentText
++                        onActivated: (index) => equalizer.applyPreset(index)
++                    }
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        Layout.preferredHeight: VLCStyle.dp(170, VLCStyle.scale)
++                        enabled: equalizer.enabled
++                        opacity: enabled ? 1.0 : 0.5
++                        spacing: 0
++
++                        EqSlider {
++                            label: qsTr("Pre")
++                            value: equalizer.preamp
++                            onMoved: (v) => equalizer.preamp = v
++                        }
++
++                        Repeater {
++                            model: equalizer.bandNames
++
++                            EqSlider {
++                                required property int index
++                                required property string modelData
++
++                                label: modelData
++                                value: equalizer.bands[index] ?? 0
++                                onMoved: (v) => equalizer.setBand(index, v)
++                            }
++                        }
++                    }
++
+                     ActionButton {
+-                        text: qsTr("Equalizer and effects...")
++                        text: qsTr("More audio effects...")
+                         onClicked: DialogsProvider.extendedDialog()
+                     }
+ 
+@@ -199,6 +261,46 @@ FocusScope {
+ 
+     // [figma] text button: 32 px, raio 4, fundo #090909 e texto #6B6B6B;
+     // no hover fundo #191919 e texto #8F8F8F
++    // uma banda do equalizador: slider vertical de -20 a +20 dB
++    component EqSlider: ColumnLayout {
++        id: eqSlider
++
++        property string label
++        property real value
++        signal moved(real v)
++
++        Layout.fillWidth: true
++        Layout.fillHeight: true
++        Layout.preferredWidth: 1 // colunas de mesma largura
++        spacing: VLCStyle.dp(4, VLCStyle.scale)
++
++        Widgets.SliderExt {
++            Layout.fillHeight: true
++            Layout.alignment: Qt.AlignHCenter
++
++            orientation: Qt.Vertical
++            from: -20
++            to: 20
++            stepSize: 0.5
++            value: eqSlider.value
++            trackThickness: VLCStyle.dp(12, VLCStyle.scale)
++            handleHeight: VLCStyle.dp(18, VLCStyle.scale)
++            handleWidth: VLCStyle.dp(6, VLCStyle.scale)
++
++            toolTipTextProvider: (v) => qsTr("%1 dB").arg(v.toFixed(1))
++
++            onMoved: eqSlider.moved(value)
++        }
++
++        T.Label {
++            Layout.fillWidth: true // senão a coluna não passa da largura do texto
++            horizontalAlignment: Text.AlignHCenter
++            text: eqSlider.label
++            color: viewTheme.fg.primary
++            font.pixelSize: VLCStyle.fontSize_xsmall
++        }
++    }
++
+     component ActionButton: T.Button {
+         id: actionButton
+ 
+diff --git a/modules/gui/qt/player/veylo_equalizer.cpp b/modules/gui/qt/player/veylo_equalizer.cpp
+new file mode 100644
+index 0000000..517be15
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_equalizer.cpp
+@@ -0,0 +1,206 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_equalizer.cpp: equalizador de 10 bandas exposto ao QML (VEYLO)
++ *
++ * Mesma lógica do painel de equalizador do VLC (extended_panels.cpp):
++ * as bandas e a pré-amplificação vão para as variáveis do aout e também
++ * para a configuração, para valerem na próxima vez que o VEYLO abrir.
++ *****************************************************************************/
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_equalizer.hpp"
++
++#include "qt.hpp"
++#include "maininterface/mainctx.hpp"
++#include "player/player_controller.hpp"
++
++#include <vlc_common.h>
++#include <vlc_aout.h>
++#include <vlc_player.h>
++#include <vlc_configuration.h>
++
++#include "../../../audio_filter/equalizer_presets.h"
++
++VeyloEqualizer::VeyloEqualizer(QObject *parent)
++    : QObject(parent)
++{
++}
++
++void VeyloEqualizer::setCtx(MainCtx *ctx)
++{
++    if (m_ctx == ctx)
++        return;
++    m_ctx = ctx;
++    emit ctxChanged();
++    reload();
++}
++
++static bool filterListHas(const char *list, const char *name)
++{
++    if (!list)
++        return false;
++    const QStringList filters = QString::fromUtf8(list).split(QLatin1Char(':'), Qt::SkipEmptyParts);
++    return filters.contains(QString::fromLatin1(name));
++}
++
++void VeyloEqualizer::reload()
++{
++    if (!m_ctx)
++        return;
++    SharedAOut aout = THEMIM->getAout();
++
++    char *bands = aout ? var_GetNonEmptyString(aout.get(), "equalizer-bands")
++                       : config_GetPsz("equalizer-bands");
++    for (float &b : m_bands)
++        b = 0.f;
++    if (bands)
++    {
++        const QStringList values = QString::fromUtf8(bands).split(QLatin1Char(' '), Qt::SkipEmptyParts);
++        for (int i = 0; i < values.size() && i < EQZ_BANDS_MAX; ++i)
++            m_bands[i] = QLocale::c().toFloat(values[i]);
++        free(bands);
++    }
++
++    m_preamp = aout ? var_GetFloat(aout.get(), "equalizer-preamp")
++                    : config_GetFloat("equalizer-preamp");
++
++    char *preset = aout ? var_GetNonEmptyString(aout.get(), "equalizer-preset")
++                        : config_GetPsz("equalizer-preset");
++    m_presetIndex = -1;
++    if (preset)
++    {
++        for (int i = 0; i < NB_PRESETS; ++i)
++            if (!strcmp(preset, preset_list[i]))
++                m_presetIndex = i;
++        free(preset);
++    }
++
++    char *filters = aout ? var_GetNonEmptyString(aout.get(), "audio-filter")
++                         : config_GetPsz("audio-filter");
++    m_enabled = filterListHas(filters, "equalizer");
++    free(filters);
++
++    emit bandsChanged();
++    emit preampChanged();
++    emit presetIndexChanged();
++    emit enabledChanged();
++}
++
++void VeyloEqualizer::setEnabled(bool enabled)
++{
++    if (!m_ctx || m_enabled == enabled)
++        return;
++    qt_intf_t *p_intf = m_ctx->getIntf();
++    vlc_player_aout_EnableFilter(p_intf->p_player, "equalizer", enabled);
++    m_enabled = enabled;
++    emit enabledChanged();
++    if (enabled)
++    {
++        pushBands();
++        pushPreamp();
++    }
++}
++
++QVariantList VeyloEqualizer::bands() const
++{
++    QVariantList list;
++    for (float b : m_bands)
++        list.append(double(b));
++    return list;
++}
++
++QStringList VeyloEqualizer::bandNames() const
++{
++    bool vlcFreqs = true;
++    if (m_ctx)
++        vlcFreqs = var_InheritBool(m_ctx->getIntf(), "equalizer-vlcfreqs");
++    const float *table = vlcFreqs ? f_vlc_frequency_table_10b : f_iso_frequency_table_10b;
++    QStringList names;
++    for (int i = 0; i < EQZ_BANDS_MAX; ++i)
++    {
++        const float f = table[i];
++        names.append(f >= 1000.f ? QStringLiteral("%1k").arg(f / 1000.f, 0, 'g', 3)
++                                 : QString::number(qRound(f)));
++    }
++    return names;
++}
++
++QStringList VeyloEqualizer::presets() const
++{
++    QStringList list;
++    for (int i = 0; i < NB_PRESETS; ++i)
++        list.append(qfut(preset_list_text[i]));
++    return list;
++}
++
++void VeyloEqualizer::setBand(int index, double value)
++{
++    if (index < 0 || index >= EQZ_BANDS_MAX)
++        return;
++    m_bands[index] = float(value);
++    emit bandsChanged();
++    if (m_presetIndex != -1)
++    {
++        m_presetIndex = -1;
++        emit presetIndexChanged();
++    }
++    pushBands();
++}
++
++void VeyloEqualizer::setPreamp(double preamp)
++{
++    if (qFuzzyCompare(m_preamp, preamp))
++        return;
++    m_preamp = preamp;
++    emit preampChanged();
++    pushPreamp();
++}
++
++void VeyloEqualizer::applyPreset(int index)
++{
++    if (index < 0 || index >= NB_PRESETS || !m_ctx)
++        return;
++    const eqz_preset_t &p = eqz_preset_10b[index];
++    for (int i = 0; i < EQZ_BANDS_MAX; ++i)
++        m_bands[i] = p.f_amp[i];
++    m_preamp = p.f_preamp;
++    m_presetIndex = index;
++
++    SharedAOut aout = THEMIM->getAout();
++    if (aout)
++        var_SetString(aout.get(), "equalizer-preset", preset_list[index]);
++    config_PutPsz("equalizer-preset", preset_list[index]);
++
++    emit bandsChanged();
++    emit preampChanged();
++    emit presetIndexChanged();
++    pushBands();
++    pushPreamp();
++}
++
++void VeyloEqualizer::pushBands()
++{
++    if (!m_ctx)
++        return;
++    QStringList values;
++    for (float b : m_bands)
++        values.append(QLocale::c().toString(b, 'f', 1));
++    const QByteArray str = values.join(QLatin1Char(' ')).toUtf8();
++
++    SharedAOut aout = THEMIM->getAout();
++    if (aout)
++        var_SetString(aout.get(), "equalizer-bands", str.constData());
++    config_PutPsz("equalizer-bands", str.constData());
++}
++
++void VeyloEqualizer::pushPreamp()
++{
++    if (!m_ctx)
++        return;
++    SharedAOut aout = THEMIM->getAout();
++    if (aout)
++        var_SetFloat(aout.get(), "equalizer-preamp", float(m_preamp));
++    config_PutFloat("equalizer-preamp", float(m_preamp));
++}
+diff --git a/modules/gui/qt/player/veylo_equalizer.hpp b/modules/gui/qt/player/veylo_equalizer.hpp
+new file mode 100644
+index 0000000..50a7dc7
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_equalizer.hpp
+@@ -0,0 +1,68 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_equalizer.hpp: equalizador de 10 bandas exposto ao QML (VEYLO)
++ *****************************************************************************/
++#ifndef VEYLO_EQUALIZER_HPP
++#define VEYLO_EQUALIZER_HPP
++
++#include <QObject>
++#include <QStringList>
++#include <QVariantList>
++#include <QQmlEngine>
++
++#include "maininterface/mainctx.hpp"
++
++class VeyloEqualizer : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    Q_PROPERTY(MainCtx* ctx READ ctx WRITE setCtx NOTIFY ctxChanged FINAL)
++    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged FINAL)
++    Q_PROPERTY(QVariantList bands READ bands NOTIFY bandsChanged FINAL)
++    Q_PROPERTY(QStringList bandNames READ bandNames NOTIFY ctxChanged FINAL)
++    Q_PROPERTY(double preamp READ preamp WRITE setPreamp NOTIFY preampChanged FINAL)
++    Q_PROPERTY(QStringList presets READ presets CONSTANT FINAL)
++    Q_PROPERTY(int presetIndex READ presetIndex NOTIFY presetIndexChanged FINAL)
++
++public:
++    explicit VeyloEqualizer(QObject *parent = nullptr);
++
++    MainCtx* ctx() const { return m_ctx; }
++    void setCtx(MainCtx *ctx);
++
++    bool enabled() const { return m_enabled; }
++    void setEnabled(bool enabled);
++
++    QVariantList bands() const;
++    QStringList bandNames() const;
++
++    double preamp() const { return m_preamp; }
++    void setPreamp(double preamp);
++
++    QStringList presets() const;
++    int presetIndex() const { return m_presetIndex; }
++
++    Q_INVOKABLE void setBand(int index, double value);
++    Q_INVOKABLE void applyPreset(int index);
++    Q_INVOKABLE void reload();
++
++signals:
++    void ctxChanged();
++    void enabledChanged();
++    void bandsChanged();
++    void preampChanged();
++    void presetIndexChanged();
++
++private:
++    void pushBands();
++    void pushPreamp();
++
++    MainCtx *m_ctx = nullptr;
++    bool m_enabled = false;
++    float m_bands[10] = {};
++    double m_preamp = 0.0;
++    int m_presetIndex = -1;
++};
++
++#endif
+diff --git a/modules/gui/qt/widgets/qml/SliderExt.qml b/modules/gui/qt/widgets/qml/SliderExt.qml
+index abc5892..0f2f0b6 100644
+--- a/modules/gui/qt/widgets/qml/SliderExt.qml
++++ b/modules/gui/qt/widgets/qml/SliderExt.qml
+@@ -107,7 +107,8 @@ T.Slider {
+         radius: control.innerRadius
+ 
+         color: control.color
+-        visible: control.enabled && control.handleWidth > 0
++        visible: control.handleWidth > 0
++        opacity: control.enabled ? 1.0 : 0.4
+     }
+ 
+     background: Rectangle {

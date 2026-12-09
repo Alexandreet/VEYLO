@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 23:11:25 +0000
+Subject: [PATCH] qt: VEYLO sidebar reaches the window bottom, Esc only closes
+ an open panel
+
+The sidebar rail now runs under the control bar (control bar z 2) so the
+bottom-left corner has no gap; the panel stops above the bar through
+bottomInset. Esc is only accepted by the sidebar when a panel is open, so
+it reaches the fullscreen hotkey otherwise.
+---
+ modules/gui/qt/player/qml/PlayerView.qml   |  7 ++++++-
+ modules/gui/qt/player/qml/VeyloSidebar.qml | 14 ++++++++++----
+ 2 files changed, 16 insertions(+), 5 deletions(-)
+
+diff --git a/modules/gui/qt/player/qml/PlayerView.qml b/modules/gui/qt/player/qml/PlayerView.qml
+index 5871f35..151fbf1 100644
+--- a/modules/gui/qt/player/qml/PlayerView.qml
++++ b/modules/gui/qt/player/qml/PlayerView.qml
+@@ -1266,7 +1266,10 @@ FocusScope {
+ 
+         anchors.left: parent.left
+         anchors.top: topBar.bottom
+-        anchors.bottom: controlBar.top
++        // vai até o fim da janela, por baixo da barra de controles, para
++        // não sobrar um vão entre o trilho e a barra
++        anchors.bottom: parent.bottom
++        bottomInset: controlBar.height
+ 
+         z: 1
+ 
+@@ -1295,6 +1298,8 @@ FocusScope {
+     ControlBar {
+         id: controlBar
+ 
++        z: 2
++
+         anchors {
+             bottom: parent.bottom
+             left: parent.left
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index 7c2af4a..41fae13 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -26,17 +26,23 @@ FocusScope {
+     property int currentTab: VeyloSidebar.Tab.None
+     readonly property bool panelOpen: currentTab !== VeyloSidebar.Tab.None
+ 
++    // altura coberta pela barra de controles: o trilho passa por baixo
++    // dela, o painel termina acima
++    property real bottomInset: 0
++
+     implicitWidth: rail.width + (panelOpen ? panel.width : 0)
+ 
+     function toggleTab(tab) {
+         currentTab = (currentTab === tab) ? VeyloSidebar.Tab.None : tab
+     }
+ 
++    // Esc só fecha o painel; sem painel aberto a tecla segue para o VLC
++    // (sair da tela cheia). Handlers de Keys aceitam o evento por padrão.
+     Keys.onEscapePressed: (event) => {
+-        if (panelOpen) {
++        if (panelOpen)
+             currentTab = VeyloSidebar.Tab.None
+-            event.accepted = true
+-        }
++        else
++            event.accepted = false
+     }
+ 
+     readonly property ColorContext colorContext: ColorContext {
+@@ -92,7 +98,7 @@ FocusScope {
+ 
+         x: rail.width
+         width: VLCStyle.dp(377, VLCStyle.scale)
+-        height: parent.height
++        height: parent.height - root.bottomInset
+         visible: root.panelOpen
+         color: viewTheme.bg.primary.alpha(0.95)
+ 
