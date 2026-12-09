@@ -1,0 +1,968 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 20:45:50 +0000
+Subject: [PATCH] qt: tokens de design do VEYLO e cores de destaque
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Fase 2 do roteiro. As cores dos temas escuro e claro passam a vir de um
+único arquivo, style/veylotokens.hpp, com os valores do Figma e uma
+etiqueta de origem em cada um ([figma], [png] ou [inferido]).
+
+- makeDarkPalette e makeLightPalette usam o mesmo mapeamento de papéis
+  (makeVeyloPalette); só os tokens mudam entre os temas
+- cores de destaque Laranja (padrão), Roxo e Rosa, escolhidas pela opção
+  qt-accent-color, que vira uma lista nas preferências
+- o preenchimento dos sliders (tint) segue a cor de destaque
+- os provedores de tema do sistema e do GTK usam as mesmas cores
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/Makefile.am                    |   1 +
+ modules/gui/qt/meson.build                    |   1 +
+ modules/gui/qt/qt.cpp                         |   7 +-
+ .../gtkthemeprovider/gtkthemeprovider.cpp     |  12 +-
+ modules/gui/qt/style/systempalette.cpp        | 488 +++++-------------
+ modules/gui/qt/style/systempalette.hpp        |   4 +
+ .../qt/style/systempalettethemeprovider.cpp   |  16 +-
+ modules/gui/qt/style/veylotokens.hpp          | 182 +++++++
+ 8 files changed, 336 insertions(+), 375 deletions(-)
+ create mode 100644 modules/gui/qt/style/veylotokens.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index f09cf79..1569d2a 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -283,6 +283,7 @@ libqt_plugin_la_SOURCES = \
+ 	style/colorcontext.hpp \
+ 	style/systempalette.cpp \
+ 	style/systempalette.hpp \
++	style/veylotokens.hpp \
+ 	style/vlcicons.cpp 	style/vlcicons.hpp \
+ 	style/defaultthemeproviders.hpp \
+ 	style/systempalettethemeprovider.cpp \
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index da5dd4a..6de08ea 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -409,6 +409,7 @@ qt_plugin_sources = files(
+     'style/colorcontext.hpp',
+     'style/systempalette.cpp',
+     'style/systempalette.hpp',
++    'style/veylotokens.hpp',
+     'style/vlcicons.cpp',
+     'style/vlcicons.hpp',
+     'style/defaultthemeproviders.hpp',
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index e9f8b65..7bbe23a 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -294,7 +294,11 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
+ #define PIP_MODE_LONGTEXT N_( "Picture-in-picture mode allows playing video contained in a smaller area so that the interface remains usable." )
+ 
+ #define ACCENT_COLOR_TEXT N_( "Accent color" )
+-#define ACCENT_COLOR_LONGTEXT N_( "Adjusts the accent color, special values are 'default' and 'system'." )
++#define ACCENT_COLOR_LONGTEXT N_( "Adjusts the accent color: one of the VEYLO colors, 'system', or a color like #RRGGBB." )
++
++/* VEYLO: cores de destaque. Manter igual a veylo::accentPresets (style/veylotokens.hpp) */
++static const char *const accent_color_values[] = { "default", "orange", "purple", "pink", "system" };
++static const char *const accent_color_texts[] = { N_("Default (Orange)"), N_("Orange"), N_("Purple"), N_("Pink"), N_("System") };
+ 
+ static const int initial_prefs_view_list[] = { 0, 1, 2 };
+ static const char *const initial_prefs_view_list_texts[] =
+@@ -478,6 +482,7 @@ vlc_module_begin ()
+     add_float_with_range( "qt-safe-area", 0, 0, 100.0, SAFE_AREA_TEXT, SAFE_AREA_LONGTEXT )
+ 
+     add_string( "qt-accent-color", "default", ACCENT_COLOR_TEXT, ACCENT_COLOR_LONGTEXT )
++        change_string_list( accent_color_values, accent_color_texts )
+ 
+     cannot_unload_broken_library()
+ 
+diff --git a/modules/gui/qt/style/gtkthemeprovider/gtkthemeprovider.cpp b/modules/gui/qt/style/gtkthemeprovider/gtkthemeprovider.cpp
+index e781cc2..caaf2b7 100644
+--- a/modules/gui/qt/style/gtkthemeprovider/gtkthemeprovider.cpp
++++ b/modules/gui/qt/style/gtkthemeprovider/gtkthemeprovider.cpp
+@@ -24,6 +24,8 @@
+ #include <QPalette>
+ #include <QApplication>
+ 
++#include "../veylotokens.hpp"
++
+ #undef signals
+ 
+ #include <vlc_common.h>
+@@ -201,11 +203,7 @@ static int updatePalette(vlc_qt_theme_provider_t* obj)
+         char* accentColor = var_InheritString(obj, "qt-accent-color");
+         assert(accentColor);
+ 
+-        if (!strcmp(accentColor, "default"))
+-        {
+-            qcAccent = QColor( isDark ? "#FF8800" : "#FF610A" );
+-        }
+-        else if (!strcmp(accentColor, "system"))
++        if (!strcmp(accentColor, "system"))
+         {
+             assert(qApp);
+             const auto palette = qApp->palette();
+@@ -213,7 +211,9 @@ static int updatePalette(vlc_qt_theme_provider_t* obj)
+         }
+         else
+         {
+-            qcAccent = QColor(accentColor);
++            // VEYLO: "default", ids de cor (orange, purple...) ou #RRGGBB
++            const auto& tokens = isDark ? veylo::darkTokens() : veylo::lightTokens();
++            qcAccent = veylo::resolveAccent(accentColor, tokens).main;
+         }
+ 
+         free(accentColor);
+diff --git a/modules/gui/qt/style/systempalette.cpp b/modules/gui/qt/style/systempalette.cpp
+index 5c57836..b0299e7 100644
+--- a/modules/gui/qt/style/systempalette.cpp
++++ b/modules/gui/qt/style/systempalette.cpp
+@@ -308,25 +308,7 @@ void SystemPalette::componentComplete()
+         assert(m_ctx);
+         char* accentColor = var_InheritString(m_ctx->getIntf(), "qt-accent-color");
+         assert(accentColor);
+-
+-        if (!strcmp(accentColor, "default"))
+-        {
+-            // Use default
+-        }
+-        else if (!strcmp(accentColor, "system"))
+-        {
+-            assert(qApp);
+-            const auto palette = qApp->palette();
+-
+-            orange500 = palette.color(QPalette::Normal, QPalette::Accent);
+-            orange800 = orange500.lighter(150);
+-        }
+-        else
+-        {
+-            orange500 = QColor(accentColor);
+-            orange800 = orange500.lighter(150);
+-        }
+-
++        m_accentOption = accentColor;
+         free(accentColor);
+     }
+ 
+@@ -469,434 +451,220 @@ QColor SystemPalette::getColor(ColorContext::ColorSet colorSet, ColorContext::Co
+ 
+ void SystemPalette::makeLightPalette()
+ {
+-    m_isDark = false;
++    makeVeyloPalette(veylo::lightTokens());
++}
++
++void SystemPalette::makeDarkPalette()
++{
++    makeVeyloPalette(veylo::darkTokens());
++}
+ 
++/*
++ * VEYLO: os temas claro e escuro usam o mesmo mapeamento de papéis; só os
++ * tokens (style/veylotokens.hpp) mudam. Nenhuma cor solta deve entrar aqui.
++ */
++void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
++{
++    using veylo::withAlpha;
+     typedef ColorContext C;
+ 
++    m_isDark = t.isDark;
+     m_colorMap.clear();
+ 
+-    //base set
+-    {
+-        C::ColorSet CS = C::View;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey100 );
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::white );
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, darkGrey300);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.3));
+-
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::black, 0.7));
+-
+-        setColor(CS, C::Bg, C::Negative, C::Normal, QColor("#fde7e9")); //FIXME
+-        setColor(CS, C::Fg, C::Negative, C::Normal, Qt::red);
+-
+-        setColor(CS, C::Bg, C::Neutral, C::Normal, QColor("#e4dab8")); //FIXME
+-        setColor(CS, C::Fg, C::Neutral, C::Normal, orange800);
+-
+-        setColor(CS, C::Bg, C::Positive, C::Normal, QColor("#dff6dd")); //FIXME
+-        setColor(CS, C::Fg, C::Positive, C::Normal, Qt::green);
+-
+-        setColor(CS, C::Decoration, C::VisualFocus, C::Normal, setColorAlpha(Qt::black, 0.0) );
+-        setColor(CS, C::Decoration, C::VisualFocus, C::Focused, Qt::black );
+-
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.4) );
+-        setColor(CS, C::Decoration, C::Border, C::Focused, setColorAlpha(Qt::black, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::black, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::black, 0.0) );
+-
+-        setColor(CS, C::Decoration, C::Separator, C::Normal, QColor("#E0E0E0")); //FIXME not a predef
+-
+-        setColor(CS, C::Decoration, C::Shadow, C::Normal, setColorAlpha(Qt::black, 0.22));
+-
+-        setColor(CS, C::Decoration, C::Accent, C::Normal, orange800);
+-        setColor(CS, C::Fg, C::Link, C::Normal, orange800 /* accent */);
+-    }
+-
+-    //window banner & miniplayer
+-    {
+-        C::ColorSet CS = C::Window;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey400); //looks not white in figma more like #FDFDFD
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, lightGrey400);
+-        setColor(CS, C::Decoration, C::Border, C::Normal, QColor{"#E0E0E0"}); //FIXME not a predef
+-    }
+-
+-    //badges
+-    {
+-        C::ColorSet CS = C::Badge;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+-    }
+-
+-    //tab button
+-    {
+-        C::ColorSet CS = C::TabButton;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(lightGrey300, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Focused, lightGrey300);
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, lightGrey300);
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::black);
+-    }
+-
+-    //tool button
++    veylo::Accent accent;
++    if (m_accentOption == "system" && qApp)
+     {
+-        C::ColorSet CS = C::ToolButton;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::transparent);
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha(Qt::black, 0.08));
+-        setColor(CS, C::Bg, C::Primary, C::Pressed, setColorAlpha(Qt::black, 0.15));
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, lightGrey400);
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Pressed, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::black);
+-
+-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
++        accent.main = qApp->palette().color(QPalette::Normal, QPalette::Accent);
++        accent.pressed = accent.main.darker(115);
++        accent.tint = veylo::mix(accent.main, t.bgDeep, 0.22f);
+     }
++    else
++        accent = veylo::resolveAccent(m_accentOption.c_str(), t);
+ 
+-    //menubar
+-    {
+-        C::ColorSet CS = C::MenuBar;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(lightGrey700, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Focused, lightGrey700);
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, lightGrey700);
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
+-    }
+-
+-    //Item
+-    {
+-        C::ColorSet CS = C::Item;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(lightGrey600, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Focused, setColorAlpha(lightGrey600, 0.5));
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha(lightGrey600, 0.5));
+-
+-        setColor(CS, C::Bg, C::Highlight, C::Normal, lightGrey600);
+-        setColor(CS, C::Bg, C::Highlight, C::Focused, setColorAlpha(lightGrey600, 0.8));
+-        setColor(CS, C::Bg, C::Highlight, C::Hovered, setColorAlpha(lightGrey600, 0.8));
+-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::black);
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::black, 0.6));
+-
+-        setColor(CS, C::Decoration, C::Indicator, C::Normal, QColor("#9e9e9e")); //FIXME not a predef
+-
+-    }
+-
+-    //Accent Buttons
+-    {
+-        C::ColorSet CS = C::ButtonAccent;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, orange800);
+-        setColor(CS, C::Bg, C::Primary, C::Pressed, QColor("#e65609"));  //FIXME not a predef
+-        setColor(CS, C::Bg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.3));
++    const QColor shadow = withAlpha(Qt::black, 0.22f);
+ 
+-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
++    // Campos de texto e spinbox têm o mesmo visual
++    auto setInputColors = [&](C::ColorSet CS) {
++        setColor(CS, C::Decoration, C::Border, C::Normal, t.dividerBright);
++        setColor(CS, C::Decoration, C::Border, C::Focused, accent.main);
++        setColor(CS, C::Decoration, C::Border, C::Hovered, t.fgMuted);
+         setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
+-    }
+-
+-    //Standard Buttons
+-    {
+-        C::ColorSet CS = C::ButtonStandard;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::transparent);
++        setColor(CS, C::Bg, C::Highlight, C::Normal, accent.main);
++        setColor(CS, C::Fg, C::Highlight, C::Normal, t.onAccent);
++    };
+ 
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::black);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.3));
++    // Botões "planos" (abas, botões de ferramenta, botões padrão)
++    auto setFlatButtonFg = [&](C::ColorSet CS) {
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgPrimary);
++        setColor(CS, C::Fg, C::Primary, C::Focused, t.fgStrong);
++        setColor(CS, C::Fg, C::Primary, C::Hovered, t.fgStrong);
++        setColor(CS, C::Fg, C::Primary, C::Pressed, t.fgStrong);
++        setColor(CS, C::Fg, C::Primary, C::Disabled, t.fgDisabled);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, t.fgStrong);
++    };
+ 
++    auto setNoBorder = [&](C::ColorSet CS) {
+         setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
+         setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
+         setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
+         setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
+-    }
+-
+-    //tooltip
+-    {
+-        C::ColorSet CS = C::Tooltip;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey200);
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
+-    }
+-
+-    //slider
+-    {
+-        C::ColorSet CS = C::Slider;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey400); //#EEEEEE on the designs
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, setColorAlpha("#lightGrey400", 0.2));
+-        setColor(CS, C::Fg, C::Primary, C::Normal, orange800);
+-        setColor(CS, C::Fg, C::Positive, C::Normal, "#0F7B0F");  //FIXME
+-        setColor(CS, C::Fg, C::Neutral, C::Normal, "#9D5D00");  //FIXME
+-        setColor(CS, C::Fg, C::Negative, C::Normal, "#C42B1C");  //FIXME
+-    }
+-
+-    //Combo box
+-    {
+-        C::ColorSet CS = C::ComboBox;
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.8));
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, lightGrey500);
+-    }
+-
+-    //TextField
+-    {
+-        C::ColorSet CS = C::TextField;
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.4) );
+-        setColor(CS, C::Decoration, C::Border, C::Focused, orange800);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::black, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::black, 0.0) );
+-
+-        setColor(CS, C::Bg, C::Highlight, C::Normal, darkGrey800); //FIXME
+-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::white); //FIXME
+-    }
+-
+-    //Switch
+-    {
+-        C::ColorSet CS = C::Switch;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.05));
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.55));
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.55));
+-
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, orange800);
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::white);
+-    }
+-
+-    //SpinBox
+-    {
+-        C::ColorSet CS = C::SpinBox;
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.4) );
+-        setColor(CS, C::Decoration, C::Border, C::Focused, orange800);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::black, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::black, 0.0) );
+-
+-        setColor(CS, C::Bg, C::Highlight, C::Normal, darkGrey800); //FIXME
+-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::white); //FIXME
+-    }
+-}
+-
+-void SystemPalette::makeDarkPalette()
+-{
+-    m_isDark = true;
+-
+-    m_colorMap.clear();
+-
+-    typedef ColorContext C;
++    };
+ 
++    //base set
+     {
+         C::ColorSet CS = C::View;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, darkGrey300 );
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::black );
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white );
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.3) );
+-
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::white, 0.6));
+-
+-        setColor(CS, C::Bg, C::Negative, C::Normal, QColor(Qt::darkRed));
+-        setColor(CS, C::Fg, C::Negative, C::Normal, Qt::red);
+-
+-        setColor(CS, C::Bg, C::Neutral, C::Normal, QColor(Qt::darkYellow));
+-        setColor(CS, C::Fg, C::Neutral, C::Normal, orange500);
+-
+-        setColor(CS, C::Bg, C::Positive, C::Normal, QColor(Qt::darkGreen));
+-        setColor(CS, C::Fg, C::Positive, C::Normal, Qt::green);
+-
+-        setColor(CS, C::Decoration, C::VisualFocus, C::Normal, setColorAlpha(Qt::white, 0.0) );
+-        setColor(CS, C::Decoration, C::VisualFocus, C::Focused, Qt::white );
+-
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.4) );
+-        setColor(CS, C::Decoration, C::Border, C::Focused, setColorAlpha(Qt::white, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::white, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::white, 0.0) );
+-
+-        setColor(CS, C::Decoration, C::Shadow, C::Normal, setColorAlpha(Qt::black, 0.22));
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgBase);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgDeep);
++
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgPrimary);
++        setColor(CS, C::Fg, C::Primary, C::Disabled, t.fgDisabled);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, t.fgSecondary);
++
++        setColor(CS, C::Bg, C::Negative, C::Normal, withAlpha(t.negative, 0.25f));
++        setColor(CS, C::Fg, C::Negative, C::Normal, t.negative);
++        setColor(CS, C::Bg, C::Neutral, C::Normal, withAlpha(t.neutral, 0.25f));
++        setColor(CS, C::Fg, C::Neutral, C::Normal, accent.main);
++        setColor(CS, C::Bg, C::Positive, C::Normal, withAlpha(t.positive, 0.25f));
++        setColor(CS, C::Fg, C::Positive, C::Normal, t.positive);
++
++        setColor(CS, C::Decoration, C::VisualFocus, C::Normal, withAlpha(t.fgStrong, 0.f));
++        setColor(CS, C::Decoration, C::VisualFocus, C::Focused, t.fgStrong);
++
++        setColor(CS, C::Decoration, C::Border, C::Normal, t.dividerBright);
++        setColor(CS, C::Decoration, C::Border, C::Focused, t.fgMuted);
++        setColor(CS, C::Decoration, C::Border, C::Hovered, t.fgMuted);
++        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
+ 
+-        setColor(CS, C::Decoration, C::Separator, C::Normal, darkGrey800);
++        setColor(CS, C::Decoration, C::Separator, C::Normal, t.dividerDim);
++        setColor(CS, C::Decoration, C::Shadow, C::Normal, shadow);
+ 
+-        setColor(CS, C::Decoration, C::Accent, C::Normal, orange500);
+-        setColor(CS, C::Fg, C::Link, C::Normal, orange500);
++        setColor(CS, C::Decoration, C::Accent, C::Normal, accent.main);
++        setColor(CS, C::Fg, C::Link, C::Normal, accent.main);
+     }
+ 
+     //window banner & miniplayer
+     {
+         C::ColorSet CS = C::Window;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::black); //FIXME
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::black);
+-        setColor(CS, C::Decoration, C::Border, C::Normal, darkGrey800); //FIXME not a predef
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgDeep);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgDeep);
++        setColor(CS, C::Decoration, C::Border, C::Normal, t.dividerDim);
+     }
+ 
+     //badges
+     {
+         C::ColorSet CS = C::Badge;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.8));
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
++        setColor(CS, C::Bg, C::Primary, C::Normal, withAlpha(t.fgStrong, 0.8f));
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.bgDeep);
+     }
+ 
+     //tab button
+     {
+         C::ColorSet CS = C::TabButton;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Focused, darkGrey800);
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, darkGrey800);
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::white);
++        setColor(CS, C::Bg, C::Primary, C::Normal, withAlpha(t.panel, 0.f));
++        setColor(CS, C::Bg, C::Primary, C::Focused, t.panel);
++        setColor(CS, C::Bg, C::Primary, C::Hovered, t.panel);
++        setFlatButtonFg(CS);
+     }
+ 
+     //tool button
+     {
+         C::ColorSet CS = C::ToolButton;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, darkGrey800);
+-        setColor(CS, C::Bg, C::Primary, C::Pressed, darkGrey100);
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::black);
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Pressed, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::white);
+-
+-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
++        setColor(CS, C::Bg, C::Primary, C::Normal, withAlpha(t.panel, 0.f));
++        setColor(CS, C::Bg, C::Primary, C::Hovered, t.panel);
++        setColor(CS, C::Bg, C::Primary, C::Pressed, t.bgDeep);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgDeep);
++        setFlatButtonFg(CS);
++        setNoBorder(CS);
+     }
+ 
+     //menubar
+     {
+         C::ColorSet CS = C::MenuBar;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Focused, darkGrey800);
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, darkGrey800);
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
++        setColor(CS, C::Bg, C::Primary, C::Normal, withAlpha(t.panel, 0.f));
++        setColor(CS, C::Bg, C::Primary, C::Focused, t.panel);
++        setColor(CS, C::Bg, C::Primary, C::Hovered, t.panel);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgPrimary);
++        setColor(CS, C::Fg, C::Primary, C::Disabled, t.fgDisabled);
+     }
+ 
+     //Item
+     {
+         C::ColorSet CS = C::Item;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
+-        setColor(CS, C::Bg, C::Primary, C::Focused, setColorAlpha(darkGrey800, 0.5));
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha(darkGrey800, 0.5));
++        setColor(CS, C::Bg, C::Primary, C::Normal, withAlpha(t.panel, 0.f));
++        setColor(CS, C::Bg, C::Primary, C::Focused, t.panel);
++        setColor(CS, C::Bg, C::Primary, C::Hovered, t.panel);
+ 
+-        setColor(CS, C::Bg, C::Highlight, C::Normal, darkGrey800);
+-        setColor(CS, C::Bg, C::Highlight, C::Focused, setColorAlpha(darkGrey800, 0.8));
+-        setColor(CS, C::Bg, C::Highlight, C::Hovered, setColorAlpha(darkGrey800, 0.8));
+-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::white);
++        setColor(CS, C::Bg, C::Highlight, C::Normal, t.panelAlt);
++        setColor(CS, C::Bg, C::Highlight, C::Focused, t.panelAlt);
++        setColor(CS, C::Bg, C::Highlight, C::Hovered, t.panelAlt);
++        setColor(CS, C::Fg, C::Highlight, C::Normal, t.fgStrong);
+ 
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::white, 0.6));
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgPrimary);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, t.fgMuted);
+ 
+-        setColor(CS, C::Decoration, C::Indicator, C::Normal, QColor("#666666"));  //FIXME not a predef
++        setColor(CS, C::Decoration, C::Indicator, C::Normal, t.fgMuted);
+     }
+ 
+     //Accent Buttons
+     {
+         C::ColorSet CS = C::ButtonAccent;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, orange500);
+-        setColor(CS, C::Bg, C::Primary, C::Pressed, QColor("#e67a30"));  //FIXME not a predef
+-        setColor(CS, C::Bg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.3));
++        setColor(CS, C::Bg, C::Primary, C::Normal, accent.main);
++        setColor(CS, C::Bg, C::Primary, C::Pressed, accent.pressed);
++        setColor(CS, C::Bg, C::Primary, C::Disabled, t.panelAlt);
+ 
+-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.onAccent);
++        setColor(CS, C::Fg, C::Primary, C::Disabled, t.fgDisabled);
++        setNoBorder(CS);
+     }
+ 
+     //Standard Buttons
+     {
+         C::ColorSet CS = C::ButtonStandard;
+         setColor(CS, C::Bg, C::Primary, C::Normal, Qt::transparent);
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.6));
+-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::white);
+-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.3));
+-
+-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
++        setFlatButtonFg(CS);
++        setNoBorder(CS);
+     }
+ 
+     //tooltip
+     {
+         C::ColorSet CS = C::Tooltip;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, darkGrey200);
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.panelAlt);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgStrong);
+     }
+ 
+     //slider
+     {
+         C::ColorSet CS = C::Slider;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha("#929292", 0.2)); //FIXME not in the palette
+-        setColor(CS, C::Bg, C::Primary, C::Focused, setColorAlpha("#929292", 0.4));
+-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha("#929292", 0.4));
+-
+-        setColor(CS, C::Fg, C::Primary, C::Normal, orange500);
+-        setColor(CS, C::Fg, C::Positive, C::Normal, "#0F7B0F");  //FIXME
+-        setColor(CS, C::Fg, C::Neutral, C::Normal, "#9D5D00");  //FIXME
+-        setColor(CS, C::Fg, C::Negative, C::Normal, "#C42B1C");  //FIXME
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.dividerDim);
++        setColor(CS, C::Bg, C::Primary, C::Focused, t.dividerBright);
++        setColor(CS, C::Bg, C::Primary, C::Hovered, t.dividerBright);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, accent.tint);
++
++        setColor(CS, C::Fg, C::Primary, C::Normal, accent.main);
++        setColor(CS, C::Fg, C::Positive, C::Normal, t.positive);
++        setColor(CS, C::Fg, C::Neutral, C::Normal, t.neutral);
++        setColor(CS, C::Fg, C::Negative, C::Normal, t.negative);
+     }
+ 
+     //Combo box
+     {
+         C::ColorSet CS = C::ComboBox;
+-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey300, 0.8));
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, darkGrey500);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgPrimary);
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.panel);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.panelAlt);
+     }
+ 
+-    //TextField
+-    {
+-        C::ColorSet CS = C::TextField;
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.4) );
+-        setColor(CS, C::Decoration, C::Border, C::Focused, orange500 );
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::white, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::white, 0.0) );
+-
+-        setColor(CS, C::Bg, C::Highlight, C::Normal, lightGrey600); //FIXME
+-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::black); //FIXME
+-    }
++    setInputColors(C::TextField);
++    setInputColors(C::SpinBox);
+ 
+     //Switch
+     {
+         C::ColorSet CS = C::Switch;
+-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.05));
+-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.55));
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.55));
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, orange500);
+-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::black);
+-    }
+-
+-    //Spinbox
+-    {
+-        C::ColorSet CS = C::SpinBox;
+-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.4) );
+-        setColor(CS, C::Decoration, C::Border, C::Focused, orange500 );
+-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::white, 0.7) );
+-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::white, 0.0) );
+-
+-        setColor(CS, C::Bg, C::Highlight, C::Normal, lightGrey600); //FIXME
+-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::black); //FIXME
++        setColor(CS, C::Bg, C::Primary, C::Normal, t.panel);
++        setColor(CS, C::Fg, C::Primary, C::Normal, t.fgMuted);
++        setColor(CS, C::Decoration, C::Border, C::Normal, t.fgMuted);
++        setColor(CS, C::Bg, C::Secondary, C::Normal, accent.main);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, t.onAccent);
+     }
+ }
+ 
+diff --git a/modules/gui/qt/style/systempalette.hpp b/modules/gui/qt/style/systempalette.hpp
+index da3d348..e5e4a25 100644
+--- a/modules/gui/qt/style/systempalette.hpp
++++ b/modules/gui/qt/style/systempalette.hpp
+@@ -20,6 +20,8 @@
+ 
+ #include <QObject>
+ #include <QColor>
++#include <string>
++#include "veylotokens.hpp"
+ #include <QPalette>
+ #include <QQuickImageProvider>
+ #include <QQuickItem>
+@@ -173,6 +175,7 @@ private:
+ 
+     void makeLightPalette();
+     void makeDarkPalette();
++    void makeVeyloPalette(const veylo::ThemeTokens& tokens);
+     void makeSystemPalette();
+ 
+ private:
+@@ -185,6 +188,7 @@ private:
+     std::unique_ptr<ExternalPaletteImpl> m_palettePriv;
+ 
+     QMap<quint64, QColor> m_colorMap;
++    std::string m_accentOption = "default"; // VEYLO: valor de qt-accent-color
+ 
+ };
+ 
+diff --git a/modules/gui/qt/style/systempalettethemeprovider.cpp b/modules/gui/qt/style/systempalettethemeprovider.cpp
+index 886df66..8356b7e 100644
+--- a/modules/gui/qt/style/systempalettethemeprovider.cpp
++++ b/modules/gui/qt/style/systempalettethemeprovider.cpp
+@@ -24,6 +24,8 @@
+ #include <QPalette>
+ #include <QColor>
+ 
++#include "veylotokens.hpp"
++
+ namespace {
+ 
+ QColor blendColors(QColor c1, QColor c2, float blend = 0.5)
+@@ -143,20 +145,18 @@ static int updatePalette(vlc_qt_theme_provider_t* obj)
+         char* accentColor = var_InheritString(obj, "qt-accent-color");
+         assert(accentColor);
+ 
+-        if (!strcmp(accentColor, "default"))
+-        {
+-            accent = QColor( sys->m_isDark ? "#FF8800" : "#FF610A" );
+-            accentPressed = QColor( sys->m_isDark ? "#e67a30" : "#e65609" );
+-        }
+-        else if (!strcmp(accentColor, "system"))
++        if (!strcmp(accentColor, "system"))
+         {
+             accent = palette.color(QPalette::Normal, QPalette::Accent);
+             accentPressed = accent.lighter(150);
+         }
+         else
+         {
+-            accent = QColor(accentColor);
+-            accentPressed = accent.lighter(150);
++            // VEYLO: "default", ids de cor (orange, purple...) ou #RRGGBB
++            const auto& tokens = sys->m_isDark ? veylo::darkTokens() : veylo::lightTokens();
++            const veylo::Accent a = veylo::resolveAccent(accentColor, tokens);
++            accent = a.main;
++            accentPressed = a.pressed;
+         }
+ 
+         free(accentColor);
+diff --git a/modules/gui/qt/style/veylotokens.hpp b/modules/gui/qt/style/veylotokens.hpp
+new file mode 100644
+index 0000000..4f14b51
+--- /dev/null
++++ b/modules/gui/qt/style/veylotokens.hpp
+@@ -0,0 +1,182 @@
++/*****************************************************************************
++ * veylotokens.hpp : VEYLO design tokens (colors)
++ *****************************************************************************
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ *
++ * Fonte única das cores do VEYLO. Os valores vêm das variáveis do arquivo
++ * Figma "VLC Redesign (Community)", de Juxtopposed. Cada valor tem uma
++ * etiqueta de origem:
++ *
++ *   [figma]    variável lida no Figma
++ *   [png]      amostrada de uma exportação PNG (provisória)
++ *   [inferido] escolhido por nós porque o Figma não mostrou (a confirmar)
++ *
++ * Para mudar uma cor do app inteiro, mude só aqui.
++ *****************************************************************************/
++#ifndef VEYLO_TOKENS_HPP
++#define VEYLO_TOKENS_HPP
++
++#include <QColor>
++#include <cstring>
++
++namespace veylo {
++
++struct ThemeTokens
++{
++    bool   isDark;
++
++    // Fundos
++    QColor bgDeep;        // B2: barra de título, campos, trilho dos sliders
++    QColor bgBase;        // B1: fundo das telas e diálogos
++    QColor panel;         // A4: painéis, hover
++    QColor panelAlt;      // A3: painéis elevados, item selecionado
++
++    // Textos e ícones
++    QColor fgStrong;      // texto em foco / hover
++    QColor fgPrimary;     // FG A1: texto principal
++    QColor fgSecondary;   // FG A2: texto secundário
++    QColor fgMuted;       // FG A3: rótulos apagados
++    QColor fgDisabled;    // FG A4: desativado
++
++    // Divisores
++    QColor dividerDim;
++    QColor dividerBright;
++
++    // Cor sobre o destaque (ex.: texto do botão laranja)
++    QColor onAccent;
++
++    // Estados de status
++    QColor negative;
++    QColor neutral;
++    QColor positive;
++};
++
++inline const ThemeTokens& darkTokens()
++{
++    static const ThemeTokens t {
++        true,
++        QColor("#090909"),  // bgDeep        [figma] B2
++        QColor("#0E0E0E"),  // bgBase        [figma] B1
++        QColor("#191919"),  // panel         [figma] A4
++        QColor("#1B1B1B"),  // panelAlt      [figma] A3
++        QColor("#E6E6E6"),  // fgStrong      [inferido]
++        QColor("#969696"),  // fgPrimary     [figma] FG A1
++        QColor("#8F8F8F"),  // fgSecondary   [figma] FG A2
++        QColor("#6B6B6B"),  // fgMuted       [figma] FG A3
++        QColor("#404040"),  // fgDisabled    [figma] FG A4
++        QColor("#222222"),  // dividerDim    [figma]
++        QColor("#373737"),  // dividerBright [figma]
++        QColor("#FFFFFF"),  // onAccent      [inferido]
++        QColor("#C42B1C"),  // negative      [inferido]
++        QColor("#9D5D00"),  // neutral       [inferido]
++        QColor("#0F7B0F"),  // positive      [inferido]
++    };
++    return t;
++}
++
++inline const ThemeTokens& lightTokens()
++{
++    static const ThemeTokens t {
++        false,
++        QColor("#DEDEDE"),  // bgDeep        [figma] B2
++        QColor("#E7E7E7"),  // bgBase        [figma] B1
++        QColor("#D5D5D5"),  // panel         [figma] A3 (A4 claro não lido)
++        QColor("#D5D5D5"),  // panelAlt      [figma] A3
++        QColor("#000000"),  // fgStrong      [inferido]
++        QColor("#1E1E1E"),  // fgPrimary     [inferido] (FG A1 claro não lido)
++        QColor("#2E2E2E"),  // fgSecondary   [figma] FG A2
++        QColor("#6B6B6B"),  // fgMuted       [figma] FG A3
++        QColor("#9B9B9B"),  // fgDisabled    [inferido]
++        QColor("#ACACAC"),  // dividerDim    [figma]
++        QColor("#9B9B9B"),  // dividerBright [figma]
++        QColor("#FFFFFF"),  // onAccent      [inferido]
++        QColor("#C42B1C"),  // negative      [inferido]
++        QColor("#9D5D00"),  // neutral       [inferido]
++        QColor("#0F7B0F"),  // positive      [inferido]
++    };
++    return t;
++}
++
++/*
++ * Cores de destaque. O Figma tem 9 amostras na tela de Aparência; por
++ * enquanto só conhecemos estas. As que faltam entram quando lermos o Figma.
++ */
++struct AccentPreset
++{
++    const char* id;       // valor salvo na opção qt-accent-color
++    const char* label;    // nome mostrado nas preferências
++    const char* dark;     // destaque no tema escuro
++    const char* light;    // destaque no tema claro
++    const char* tintDark; // preenchimento de slider no escuro (nullptr = calcular)
++    const char* tintLight;// preenchimento de slider no claro  (nullptr = calcular)
++};
++
++inline constexpr AccentPreset accentPresets[] = {
++    //  id        nome      escuro     claro      tint esc.  tint claro
++    { "orange", "Laranja", "#D37918", "#E8851A", "#371F06", "#D8BA9A" }, // [figma]
++    { "purple", "Roxo",    "#9244FF", "#9244FF", nullptr,   nullptr   }, // [png]
++    { "pink",   "Rosa",    "#F854B9", "#F854B9", nullptr,   nullptr   }, // [png]
++};
++
++inline constexpr const char* defaultAccentId = "orange";
++
++inline QColor mix(const QColor& a, const QColor& b, float amountOfA)
++{
++    return QColor::fromRgbF(
++        a.redF()   * amountOfA + b.redF()   * (1.f - amountOfA),
++        a.greenF() * amountOfA + b.greenF() * (1.f - amountOfA),
++        a.blueF()  * amountOfA + b.blueF()  * (1.f - amountOfA));
++}
++
++struct Accent
++{
++    QColor main;
++    QColor pressed;
++    QColor tint;
++};
++
++inline const AccentPreset* findAccentPreset(const char* id)
++{
++    if (!id || !strcmp(id, "default"))
++        id = defaultAccentId;
++    for (const auto& p : accentPresets)
++        if (!strcmp(p.id, id))
++            return &p;
++    return nullptr;
++}
++
++/*
++ * Resolve o valor da opção qt-accent-color ("default", um id da lista
++ * acima ou uma cor "#RRGGBB") para as cores usadas pela paleta.
++ * "system" é tratado por quem chama, pois depende da paleta do sistema.
++ */
++inline Accent resolveAccent(const char* option, const ThemeTokens& t)
++{
++    Accent a;
++    const char* tint = nullptr;
++    if (const AccentPreset* p = findAccentPreset(option))
++    {
++        a.main = QColor(t.isDark ? p->dark : p->light);
++        tint = t.isDark ? p->tintDark : p->tintLight;
++    }
++    else
++    {
++        a.main = QColor(option);
++        if (!a.main.isValid())
++            a.main = QColor(findAccentPreset(nullptr)->dark);
++    }
++    a.pressed = t.isDark ? a.main.darker(115) : a.main.darker(110);
++    // O tint do Figma (#371F06) é o laranja a ~22% sobre o fundo B2
++    a.tint = tint ? QColor(tint) : mix(a.main, t.bgDeep, t.isDark ? 0.22f : 0.35f);
++    return a;
++}
++
++inline QColor withAlpha(QColor c, float alpha)
++{
++    c.setAlphaF(alpha);
++    return c;
++}
++
++} // namespace veylo
++
++#endif // VEYLO_TOKENS_HPP

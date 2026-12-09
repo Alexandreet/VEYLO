@@ -18,7 +18,7 @@ fi
 info "Gerando patches a partir de veylo-base..."
 rm -f "${PATCH_DIR}"/*.patch
 mkdir -p "${PATCH_DIR}"
-git -C "${VLC_DIR}" format-patch --quiet --zero-commit --no-signature \
+git -C "${VLC_DIR}" format-patch --quiet --zero-commit --no-signature --no-numbered \
     -o "${PATCH_DIR}" veylo-base..veylo
 
 ok "$(ls "${PATCH_DIR}"/*.patch 2>/dev/null | wc -l) patch(es) em patches/."

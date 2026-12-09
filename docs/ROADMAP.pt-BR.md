@@ -5,15 +5,16 @@
 Ordem de construção planejada. Cada fase entrega algo utilizável antes da seguinte.
 
 ## Fase 1: ambiente de build
-- [ ] Container Distrobox com Fedora no Bazzite
-- [ ] Dependências de build do VLC 4 instaladas
-- [ ] VLC 4 compilando e abrindo a partir do container
-- [ ] Primeira mudança visível no QML ("olá mundo")
+- [x] Container Distrobox com Fedora no Bazzite (`scripts/setup-distrobox.sh`)
+- [ ] Dependências de build do VLC 4 instaladas (script pronto, falta testar num Fedora de verdade)
+- [x] VLC 4 compilando e abrindo (`scripts/build.sh` e `scripts/run.sh`)
+- [x] Primeira mudança visível ("olá mundo", `patches/0001`)
 
 ## Fase 2: tokens de design
-- [ ] Arquivo de tema único em QML com cores, fontes, raios e espaçamentos
-- [ ] Temas escuro e claro
-- [ ] Rampa de cores de destaque (laranja, roxo, rosa e demais)
+- [x] Arquivo único de cores (`style/veylotokens.hpp`, `patches/0002`)
+- [ ] Fontes, raios e espaçamentos (falta ler os valores no Figma)
+- [x] Temas escuro e claro
+- [ ] Rampa de cores de destaque (laranja, roxo e rosa prontos; faltam as outras 6 do Figma)
 
 ## Fase 3: tema e ícones
 - [ ] Fonte Inter
@@ -47,4 +48,12 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [ ] Onboarding
 - [ ] Linha do tempo de legendas e predefinições por série
 - [ ] Miniaturas na barra de progresso
-- [ ] Empacotamento (Flatpak / AppImage)
+
+## Fase 9: distribuição em Flatpak
+- [ ] Manifesto Flatpak (runtime KDE com Qt 6) compilando o VLC 4 com os patches do VEYLO
+- [ ] Ícone, atalho (`veylo.desktop`) e metainfo AppStream
+- [ ] Permissões mínimas (arquivos de mídia, áudio, aceleração de vídeo)
+- [ ] Build automático no GitHub Actions gerando o `.flatpak`
+- [ ] Repositório próprio para instalar e atualizar pelo Discover/GNOME Software
+- [ ] Publicação no Flathub, com nome e marca próprios do VEYLO
+- [ ] Mais adiante: versão AppImage
