@@ -23,9 +23,9 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Componentes base: barra de progresso, sliders, toggles e dropdowns (`patches/0009`, `0010`); botões entram com a barra de controles da Fase 4
 
 ## Fase 4: interface do player
-- [ ] Barra superior com título e controles da janela
-- [ ] Barra de controles com barra de progresso grossa (barra pronta em `patches/0009`; falta o resto da barra)
-- [ ] Controle de volume em cone
+- [x] Barra superior de 40 px com título centralizado (`patches/0013`); botões da janela ficam com a barra do sistema
+- [x] Barra de controles do Figma numa linha só, botão play 54x28 (`patches/0012`)
+- [x] Volume 88x28 do Figma (`patches/0012`)
 - [ ] Barras que aparecem ao passar o mouse
 - [ ] Menu de clique direito com atalhos
 

@@ -1,0 +1,515 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 22:21:15 +0000
+Subject: [PATCH] =?UTF-8?q?qt:=20barra=20de=20controles=20do=20Figma=20num?=
+ =?UTF-8?q?a=20linha=20s=C3=B3?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+[anterior | play | próximo] [tempo | barra | duração] [volume]
+[efeitos, legendas, velocidade] [tela cheia], com 54 px de altura,
+fundo #1B1B1B e borda superior. Botão play 54x28 raio 6 (destaque
+quando pausado, cinza quando tocando) e volume 88x28 sem cabeçote.
+Os perfis da barra passam a ser salvos em VeyloControlbarProfiles,
+para o layout novo valer mesmo com perfis antigos já salvos.
+---
+ .../toolbar/controlbar_profile_model.cpp      | 41 ++++++------
+ modules/gui/qt/player/qml/ControlBar.qml      | 28 ++++++--
+ .../gui/qt/player/qml/PlayerControlLayout.qml | 16 ++++-
+ modules/gui/qt/player/qml/PlayerView.qml      | 33 +++++-----
+ .../qml/controlbarcontrols/PlayButton.qml     | 65 +++++++------------
+ .../qml/controlbarcontrols/VolumeWidget.qml   | 18 +++--
+ modules/gui/qt/style/systempalette.cpp        |  8 ++-
+ modules/gui/qt/widgets/qml/SliderExt.qml      |  2 +-
+ 8 files changed, 116 insertions(+), 95 deletions(-)
+
+diff --git a/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp b/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp
+index cd2707e..a00f258 100644
+--- a/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp
++++ b/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp
+@@ -101,22 +101,21 @@ decltype (ControlbarProfileModel::m_defaults)
+                         PlayerControlbarModel::Videoplayer,
+                         {
+                             {
++                                // VEYLO [figma]: [anterior | play | próximo]
++                                // [tempo | barra | duração] [volume]
++                                // [efeitos, legendas, velocidade] [tela cheia]
+                                 {
+-                                    ControlListModel::LANG_BUTTON,
+-                                    ControlListModel::BOOKMARK_BUTTON,
+-                                    ControlListModel::EXTENDED_BUTTON,
+-                                    ControlListModel::NAVIGATION_BUTTONS
+-                                },
+-                                {
+-                                    ControlListModel::SKIP_BACK_BUTTON,
+                                     ControlListModel::PREVIOUS_BUTTON,
+                                     ControlListModel::PLAY_BUTTON,
+-                                    ControlListModel::NEXT_BUTTON,
+-                                    ControlListModel::SKIP_FW_BUTTON
++                                    ControlListModel::NEXT_BUTTON
++                                },
++                                {
+                                 },
+                                 {
+                                     ControlListModel::VOLUME,
+-                                    ControlListModel::RENDERER_BUTTON,
++                                    ControlListModel::EXTENDED_BUTTON,
++                                    ControlListModel::LANG_BUTTON,
++                                    ControlListModel::PLAYBACK_SPEED_BUTTON,
+                                     ControlListModel::FULLSCREEN_BUTTON
+                                 }
+                             }
+@@ -127,21 +126,18 @@ decltype (ControlbarProfileModel::m_defaults)
+                         {
+                             {
+                                 {
+-                                    ControlListModel::LANG_BUTTON,
+-                                    ControlListModel::BOOKMARK_BUTTON,
+-                                    ControlListModel::EXTENDED_BUTTON
+-                                },
+-                                {
+-                                    ControlListModel::RANDOM_BUTTON,
+                                     ControlListModel::PREVIOUS_BUTTON,
+                                     ControlListModel::PLAY_BUTTON,
+-                                    ControlListModel::NEXT_BUTTON,
+-                                    ControlListModel::LOOP_BUTTON
++                                    ControlListModel::NEXT_BUTTON
++                                },
++                                {
+                                 },
+                                 {
+                                     ControlListModel::VOLUME,
+-                                    ControlListModel::RENDERER_BUTTON,
+-                                    ControlListModel::FULLSCREEN_BUTTON
++                                    ControlListModel::RANDOM_BUTTON,
++                                    ControlListModel::LOOP_BUTTON,
++                                    ControlListModel::EXTENDED_BUTTON,
++                                    ControlListModel::LANG_BUTTON
+                                 }
+                             }
+                         }
+@@ -695,7 +691,8 @@ ControlbarProfile* ControlbarProfileModel::currentModel() const
+ 
+ void ControlbarProfileModel::save(bool clearDirty) const
+ {
+-    const auto groupName = metaObject()->className();
++    // VEYLO: grupo próprio, para o layout novo valer mesmo com perfis já salvos
++    const auto groupName = QStringLiteral("VeyloControlbarProfiles");
+ 
+     m_settings->beginGroup(groupName);
+     m_settings->remove(""); // clear the group before save
+@@ -751,7 +748,7 @@ void ControlbarProfileModel::save(bool clearDirty) const
+ 
+ bool ControlbarProfileModel::reload()
+ {
+-    const auto groupName = metaObject()->className();
++    const auto groupName = QStringLiteral("VeyloControlbarProfiles");
+ 
+     m_settings->beginGroup(groupName);
+ 
+diff --git a/modules/gui/qt/player/qml/ControlBar.qml b/modules/gui/qt/player/qml/ControlBar.qml
+index bae0673..e08b41d 100644
+--- a/modules/gui/qt/player/qml/ControlBar.qml
++++ b/modules/gui/qt/player/qml/ControlBar.qml
+@@ -50,6 +50,13 @@ T.Pane {
+     property int textPosition: ControlBar.TimeTextPosition.AboveSlider
+     property int identifier: -1
+     property real sliderHeight: VLCStyle.heightBar_xxsmall
++
++    // VEYLO [figma]: uma linha só, [botões] [tempo | barra | duração] [botões].
++    // Vale quando o grupo central do perfil está vazio.
++    property bool veyloInline: false
++    readonly property bool _inline: veyloInline
++                                    && (textPosition === ControlBar.TimeTextPosition.LeftRightSlider)
++                                    && !!playerControlLayout.middleSlot
+     property real bookmarksHeight: VLCStyle.controlBarBookmarksHeight
+     property bool showRemainingTime: true
+ 
+@@ -101,7 +108,8 @@ T.Pane {
+ 
+     TextMetrics {
+         id: timeTextMetrics
+-        font.pixelSize: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.fontSize_small
++        font.pixelSize: root._inline ? VLCStyle.dp(15, VLCStyle.scale)
++                      : (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.fontSize_small
+                                                                                        : VLCStyle.fontSize_normal
+         text: {
+             // This text metrics is used for both the time and length, as we want them to have the same width.
+@@ -117,6 +125,8 @@ T.Pane {
+     }
+ 
+     contentItem: ColumnLayout {
++        id: column
++
+         spacing: VLCStyle.margin_xsmall
+ 
+         readonly property real sliderY: row2.y
+@@ -285,6 +295,11 @@ T.Pane {
+         RowLayout {
+             id: row2
+ 
++            parent: root._inline ? playerControlLayout.middleSlot : column
++            anchors.left: root._inline ? parent.left : undefined
++            anchors.right: root._inline ? parent.right : undefined
++            anchors.verticalCenter: root._inline ? parent.verticalCenter : undefined
++
+             children: {
+                 switch (textPosition) {
+                 case ControlBar.TimeTextPosition.Hide:
+@@ -299,7 +314,7 @@ T.Pane {
+ 
+             visible: children.length > 0
+ 
+-            spacing: VLCStyle.margin_xsmall
++            spacing: root._inline ? VLCStyle.dp(8, VLCStyle.scale) : VLCStyle.margin_xsmall
+ 
+             Layout.fillWidth: true
+             Layout.fillHeight: false
+@@ -314,12 +329,15 @@ T.Pane {
+ 
+             Layout.fillWidth: true
+             Layout.fillHeight: true
+-            Layout.leftMargin: VLCStyle.margin_large
+-            Layout.rightMargin: VLCStyle.margin_large
++            Layout.leftMargin: root.veyloInline ? 0 : VLCStyle.margin_large
++            Layout.rightMargin: Layout.leftMargin
+ 
+             identifier: root.identifier
+ 
+-            implicitHeight: MainCtx.pinVideoControls ? VLCStyle.controlLayoutHeightPinned
++            spacing: root.veyloInline ? VLCStyle.dp(10, VLCStyle.scale) : VLCStyle.margin_normal
++
++            implicitHeight: root.veyloInline ? VLCStyle.dp(32, VLCStyle.scale)
++                          : MainCtx.pinVideoControls ? VLCStyle.controlLayoutHeightPinned
+                                                      : VLCStyle.controlLayoutHeight
+ 
+             visible: !model?.empty ?? false
+diff --git a/modules/gui/qt/player/qml/PlayerControlLayout.qml b/modules/gui/qt/player/qml/PlayerControlLayout.qml
+index 9bdca5f..9393f8b 100644
+--- a/modules/gui/qt/player/qml/PlayerControlLayout.qml
++++ b/modules/gui/qt/player/qml/PlayerControlLayout.qml
+@@ -33,10 +33,16 @@ FocusScope {
+ 
+     property real spacing: VLCStyle.margin_normal // spacing between controls
+ 
+-    property real layoutSpacing: VLCStyle.margin_xxlarge // spacing between layouts (left, center, and right)
++    property real layoutSpacing: VLCStyle.margin_xxlarge
++    property real inlineSpacing: VLCStyle.dp(20, VLCStyle.scale) // [figma] gap da barra de controles // spacing between layouts (left, center, and right)
+ 
+     property int identifier: -1
+ 
++    // VEYLO: espaço entre os grupos da esquerda e da direita, onde a
++    // ControlBar coloca [tempo | barra | duração] numa linha só (Figma).
++    // Só existe quando o grupo central do perfil está vazio.
++    readonly property Item middleSlot: loaderLeftRight.item?.middleSlot ?? null
++
+     readonly property PlayerControlbarModel model: {
+         if (!!MainCtx.controlbarProfileModel.currentModel)
+             return MainCtx.controlbarProfileModel.currentModel.getModel(identifier)
+@@ -83,6 +89,8 @@ FocusScope {
+         focus: active
+ 
+         sourceComponent: RowLayout {
++            property alias middleSlot: middleItem
++
+             spacing: playerControlLayout.spacing
+ 
+             focus: true
+@@ -119,6 +127,12 @@ FocusScope {
+             }
+ 
+             Item {
++                id: middleItem
++
++                Layout.fillHeight: true
++                Layout.leftMargin: (children.length > 0) ? playerControlLayout.inlineSpacing - parent.spacing : 0
++                Layout.rightMargin: Layout.leftMargin
++
+                 function containsVisibleItem(repeater) {
+                     for (let i = 0; i < repeater.count; ++i) {
+                         const item = repeater.itemAt(i)
+diff --git a/modules/gui/qt/player/qml/PlayerView.qml b/modules/gui/qt/player/qml/PlayerView.qml
+index 3b824f2..cf08771 100644
+--- a/modules/gui/qt/player/qml/PlayerView.qml
++++ b/modules/gui/qt/player/qml/PlayerView.qml
+@@ -1291,11 +1291,13 @@ FocusScope {
+ 
+         focus: true
+ 
+-        rightPadding: VLCStyle.applicationHorizontalMargin
+-        leftPadding: VLCStyle.applicationHorizontalMargin
+-        bottomPadding: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
++        // VEYLO [figma] barra de controles: 54 px, padding 11 20, uma linha só
++        rightPadding: VLCStyle.applicationHorizontalMargin + VLCStyle.dp(20, VLCStyle.scale)
++        leftPadding: VLCStyle.applicationHorizontalMargin + VLCStyle.dp(20, VLCStyle.scale)
++        topPadding: VLCStyle.dp(11, VLCStyle.scale)
++        bottomPadding: VLCStyle.applicationVerticalMargin + VLCStyle.dp(11, VLCStyle.scale)
+ 
+-        // VEYLO: [tempo | barra | duração] e barra grossa, como no Figma
++        veyloInline: true
+         textPosition: ControlBar.TimeTextPosition.LeftRightSlider
+         sliderHeight: VLCStyle.dp(28, VLCStyle.scale)
+ 
+@@ -1335,21 +1337,18 @@ FocusScope {
+         background: Rectangle {
+             id: controlBarBackground
+ 
+-            visible: !MainCtx.hasEmbededVideo || MainCtx.pinVideoControls || !rootPlayer.displayFadeRectangles
++            // VEYLO [figma]: fundo sólido #1B1B1B com borda superior #222222
++            visible: true
+ 
+-            opacity: {
+-                if (MainCtx.hasEmbededVideo && !MainCtx.pinVideoControls && !rootPlayer.displayFadeRectangles) {
+-                    return 0.6
+-                } else if ((Window.visibility === Window.FullScreen) && MainCtx.hasEmbededVideo) {
+-                    return MainCtx.pinOpacity
+-                } else if (AcrylicController.enabled || !MainCtx.hasEmbededVideo) {
+-                    return 0.7
+-                } else {
+-                    return 1.0
+-                }
+-            }
++            opacity: 0.95
+ 
+-            color: windowTheme.bg.primary
++            color: windowTheme.bg.secondary
++
++            Rectangle {
++                anchors { left: parent.left; right: parent.right; top: parent.top }
++                height: VLCStyle.border
++                color: windowTheme.border
++            }
+         }
+ 
+         FadeControllerStateGroup {
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/PlayButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/PlayButton.qml
+index a743dbf..2f6aa69 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/PlayButton.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/PlayButton.qml
+@@ -37,7 +37,7 @@ T.Control {
+     readonly property ColorContext colorContext: ColorContext {
+         id: theme
+ 
+-        colorSet: ColorContext.ToolButton
++        colorSet: ColorContext.ButtonAccent
+ 
+         enabled: root.enabled || root.paintOnly
+         focused: root.activeFocus
+@@ -47,6 +47,12 @@ T.Control {
+ 
+     property bool _keyOkPressed: false
+ 
++    // VEYLO [figma]: botão 54x28 raio 6, destaque quando pausado e cinza
++    // quando tocando, ícone escuro
++    readonly property bool _playing: !paintOnly
++                                     && Player.playingState !== Player.PLAYING_STATE_PAUSED
++                                     && Player.playingState !== Player.PLAYING_STATE_STOPPED
++
+     // Aliases
+ 
+     property alias cursorInside: mouseArea.cursorInside
+@@ -151,19 +157,7 @@ T.Control {
+ 
+         hoverEnabled: true
+ 
+-        readonly property bool cursorInside: {
+-            if (!containsMouse)
+-                return false
+-
+-            const center = (width / 2)
+-            if (Helpers.pointInRadius( center - mouseX,
+-                                       center - mouseY,
+-                                       center )) {
+-                return true
+-            } else {
+-                return false
+-            }
+-        }
++        readonly property bool cursorInside: containsMouse
+ 
+         onCursorInsideChanged: {
+             if (pressed && !cursorInside) {
+@@ -216,10 +210,9 @@ T.Control {
+                 return VLCIcons.play_filled
+         }
+ 
+-        color: cursorInside ? theme.accent
+-                            : "black"  //foreground is always black
++        color: theme.fg.secondary
+ 
+-        font.pixelSize: Math.round(parent.height / 1.7)
++        font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
+ 
+         font.family: VLCIcons.fontFamily
+ 
+@@ -239,29 +232,25 @@ T.Control {
+     }
+ 
+     background: Item {
+-        implicitWidth: height
+-        implicitHeight: VLCStyle.icon_medium
++        implicitWidth: VLCStyle.dp(54, VLCStyle.scale)
++        implicitHeight: VLCStyle.dp(28, VLCStyle.scale)
+ 
+         Widgets.AnimatedBackground {
+             anchors.fill: parent
+-            anchors.margins: -border.width * 4
+-
+-            radius: width / 2
++            anchors.margins: -border.width * 2
++            radius: VLCStyle.dp(8, VLCStyle.scale)
+             border.pixelAligned: false
+-
+             enabled: theme.initialized
+-
+             border.color: root.visualFocus ? theme.visualFocus : Qt.alpha(theme.visualFocus, 0.0)
+         }
+ 
+         Rectangle {
+             anchors.fill: parent
++            radius: VLCStyle.dp(6, VLCStyle.scale)
++            color: root._playing ? theme.bg.secondary : theme.bg.primary
+ 
+-            radius: width / 2
+-
+-            gradient: Gradient {
+-                GradientStop { position: 0.0; color: "#e25b01" }
+-                GradientStop { position: 1.0; color: "#f89a06" }
++            Behavior on color {
++                ColorAnimation { duration: VLCStyle.duration_veryShort }
+             }
+ 
+             Widgets.RoundedRectangleShadow {
+@@ -276,16 +265,15 @@ T.Control {
+                 color: theme.accent.alpha(0.29)
+             }
+ 
++            // escurece enquanto o botão é segurado (segurar = parar)
+             Rectangle {
+                 id: innerRectangle
+ 
+-                color: "white"
+-
++                color: Qt.rgba(0, 0, 0, 0.3)
++                visible: state === "diminished"
+                 anchors.fill: parent
+-                anchors.margins: _diminished ? (parent.width / 2)
+-                                             : VLCStyle.dp(2, VLCStyle.scale)
+-
+-                radius: width / 2
++                anchors.margins: _diminished ? 0 : (parent.height / 2)
++                radius: VLCStyle.dp(4, VLCStyle.scale)
+ 
+                 property bool _diminished: false
+ 
+@@ -301,9 +289,6 @@ T.Control {
+                 }
+ 
+                 Timer {
+-                    // Do not immediately start the animation.
+-                    // Give some time if the intention is not
+-                    // to hold the button.
+                     id: bindingTimer
+                     interval: mouseArea.pressAndHoldInterval / 3
+                     onTriggered: innerRectangle._diminished = true
+@@ -312,10 +297,6 @@ T.Control {
+                 Behavior on anchors.margins {
+                     id: marginBehavior
+                     NumberAnimation {
+-                        // Press and hold action must be triggered
+-                        // as soon as the inner rectangle diminishes.
+-                        // Subtract the interval here so that we satisfy
+-                        // that condition.
+                         duration: mouseArea.pressAndHoldInterval - bindingTimer.interval
+                     }
+                 }
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml b/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml
+index 89578d8..6d8b8b7 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VolumeWidget.qml
+@@ -106,8 +106,15 @@ T.Pane {
+         Widgets.SliderExt {
+             id: volControl
+ 
+-            // FIXME: use VLCStyle
+-            implicitWidth: VLCStyle.dp(100, VLCStyle.scale)
++            // VEYLO [figma] volume 88x28: caixa #090909 e preenchimento #262626
++            // que cresce de 0 a 200%, sem cabeçote
++            implicitWidth: VLCStyle.dp(88, VLCStyle.scale)
++            trackThickness: VLCStyle.dp(28, VLCStyle.scale)
++            fillInset: 0
++            handleWidth: 0
++            innerRadius: radius
++            fillColor: (position > root._fullvolpos) ? colorContext.fg.negative.alpha(0.6)
++                                                    : colorContext.bg.highlight
+ 
+             // WARNING: Directly setting the insets break handle and background positioning.
+             Binding on topInset {
+@@ -119,8 +126,8 @@ T.Pane {
+                 value: VLCStyle.touchHandlerMargin
+             }
+ 
+-            Layout.fillHeight: true
+-            Layout.margins: VLCStyle.margin_xsmall
++            Layout.alignment: Qt.AlignVCenter
++            Layout.leftMargin: VLCStyle.dp(8, VLCStyle.scale)
+ 
+             property bool _inhibitPlayerVolumeUpdate: false
+ 
+@@ -259,8 +266,7 @@ T.Pane {
+                 // NOTE: This shouldn't be visible when the volume stops before a 100.
+                 visible: (root._maxvol > 100)
+ 
+-                // FIXME: tick mark is not visible when it's over slider
+-                color: root.sliderColor
++                color: volControl.colorContext.fg.secondary
+ 
+                 // NOTE: This is a helper to select the default volume when clicking on the
+                 //       tickmark. We apply a higher clamp value to achieve that behavior on
+diff --git a/modules/gui/qt/style/systempalette.cpp b/modules/gui/qt/style/systempalette.cpp
+index 8773e18..43d0ebe 100644
+--- a/modules/gui/qt/style/systempalette.cpp
++++ b/modules/gui/qt/style/systempalette.cpp
+@@ -547,7 +547,8 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+     {
+         C::ColorSet CS = C::Window;
+         setColor(CS, C::Bg, C::Primary, C::Normal, t.bgDeep);
+-        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgDeep);
++        // [figma] barras do player (topo e controles) #1B1B1B
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.panelAlt);
+         setColor(CS, C::Decoration, C::Border, C::Normal, t.dividerDim);
+     }
+ 
+@@ -615,6 +616,10 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+ 
+         setColor(CS, C::Fg, C::Primary, C::Normal, t.onAccent);
+         setColor(CS, C::Fg, C::Primary, C::Disabled, t.fgDisabled);
++        // [figma] botão play: fundo cinza (#6B6B6B) quando tocando e ícone
++        // escuro (~#161616) sobre o destaque
++        setColor(CS, C::Bg, C::Secondary, C::Normal, t.fgMuted);
++        setColor(CS, C::Fg, C::Secondary, C::Normal, veylo::mix(t.bgDeep, t.panel, 0.3f));
+         setNoBorder(CS);
+     }
+ 
+@@ -644,6 +649,7 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+ 
+         setColor(CS, C::Fg, C::Primary, C::Normal, accent.main);
+         setColor(CS, C::Fg, C::Secondary, C::Normal, accent.dim); // [figma] cabeçote do slider
++        setColor(CS, C::Bg, C::Highlight, C::Normal, veylo::mix(t.panel, t.fgStrong, 0.938f)); // [figma] volume #262626
+         setColor(CS, C::Fg, C::Positive, C::Normal, t.positive);
+         setColor(CS, C::Fg, C::Neutral, C::Normal, t.neutral);
+         setColor(CS, C::Fg, C::Negative, C::Normal, t.negative);
+diff --git a/modules/gui/qt/widgets/qml/SliderExt.qml b/modules/gui/qt/widgets/qml/SliderExt.qml
+index 8e46968..abc5892 100644
+--- a/modules/gui/qt/widgets/qml/SliderExt.qml
++++ b/modules/gui/qt/widgets/qml/SliderExt.qml
+@@ -107,7 +107,7 @@ T.Slider {
+         radius: control.innerRadius
+ 
+         color: control.color
+-        visible: control.enabled
++        visible: control.enabled && control.handleWidth > 0
+     }
+ 
+     background: Rectangle {

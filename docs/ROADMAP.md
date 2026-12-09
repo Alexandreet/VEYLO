@@ -23,9 +23,9 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Base components: seek bar, sliders, toggles, dropdowns (`patches/0009`, `0010`); buttons come with the Phase 4 control bar
 
 ## Phase 4: player interface
-- [ ] Top bar with title and window controls
-- [ ] Control bar with a thick seek bar (seek bar done in `patches/0009`; rest of the bar pending)
-- [ ] Cone volume control
+- [x] 40 px top bar with centered title (`patches/0013`); window buttons stay with the system title bar
+- [x] Figma control bar on a single row, 54x28 play button (`patches/0012`)
+- [x] Figma 88x28 volume (`patches/0012`)
 - [ ] Bars that appear on hover
 - [ ] Right-click menu with shortcuts
 
