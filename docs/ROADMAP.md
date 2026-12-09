@@ -32,8 +32,8 @@ Planned build order. Each phase delivers something usable before the next one.
 ## Phase 5: sidebar
 - [x] Subtitles, Audio, Video and Playback tabs (`patches/0015`)
 - [x] 10-band equalizer with presets in the Audio panel (`patches/0016`)
-- [ ] Compressor, reverb and video adjustments in the panel (for now they open VLC's effects dialog)
-- [x] Subtitle and audio sync in the sidebar (`patches/0015`); subtitle appearance still pending
+- [x] Compressor, reverb and image adjustments in the panel (`patches/0019`)
+- [x] Subtitle and audio sync in the sidebar (`patches/0015`) and subtitle appearance: size, color, outline and background (`patches/0019`)
 
 ## Phase 6: library
 - [ ] Icon rail (Home, Videos, Music, Network, Playlists, Recent)
