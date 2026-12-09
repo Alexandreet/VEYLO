@@ -25,8 +25,25 @@ if [[ ! -x "${VLC_DIR}/configure" ]]; then
     (cd "${VLC_DIR}" && ./bootstrap)
 fi
 
+# libmedialibrary compilada por ./scripts/build-medialibrary.sh (Fase 6)
+if [[ -f "${DEPS_DIR}/lib/pkgconfig/medialibrary.pc" ]]; then
+    export PKG_CONFIG_PATH="${DEPS_DIR}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
+    export LDFLAGS="-Wl,-rpath,${DEPS_DIR}/lib ${LDFLAGS:-}"
+    HAVE_ML=1
+else
+    HAVE_ML=0
+    info "Sem libmedialibrary: Vídeos, Música e Playlists não vão aparecer."
+    info "Para ter a biblioteca, rode antes: ./scripts/build-medialibrary.sh"
+fi
+
 mkdir -p "${BUILD_DIR}"
 cd "${BUILD_DIR}"
+
+# Se a biblioteca apareceu depois do primeiro configure, configura de novo
+if [[ -f Makefile && "${HAVE_ML}" == 1 ]] && ! grep -q '^LTLIBmedialibrary = libmedialibrary_plugin.la' modules/Makefile 2>/dev/null; then
+    info "libmedialibrary encontrada: reconfigurando o VLC..."
+    rm -f Makefile
+fi
 
 if [[ ! -f Makefile ]]; then
     info "Configurando (configure)..."

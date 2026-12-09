@@ -90,6 +90,7 @@ Sempre dentro do container (`distrobox enter veylo-dev`):
 | Abrir o VEYLO | `./scripts/run.sh` |
 | Recompilar do zero (quando algo ficar estranho) | `./scripts/build.sh --clean` |
 | Pegar os patches novos depois de um `git pull` | `./scripts/fetch-vlc.sh --reset` e depois `./scripts/build.sh` |
+| Ter a biblioteca de mídia (Vídeos, Música, Playlists), só uma vez | `./scripts/install-deps-fedora.sh`, `./scripts/build-medialibrary.sh` e depois `./scripts/build.sh` |
 
 ### Como uma mudança no visual vira um patch
 
@@ -120,8 +121,9 @@ provar que o ciclo inteiro funciona.
 - **Tema escuro por padrão** na primeira vez que o programa abre.
 - **Nome da janela:** "VEYLO".
 
-A biblioteca de mídia (Vídeos, Músicas) ainda não aparece: ela depende da
-`libmedialibrary`, que vamos adicionar antes da Fase 6. O cone do VLC foi
+A biblioteca de mídia (Vídeos, Músicas) depende da `libmedialibrary` 0.14,
+que o Fedora não tem: `./scripts/build-medialibrary.sh` baixa e compila
+ela em `deps/` (Fase 6). O cone do VLC foi
 trocado pela marca do VEYLO no `patches/0006`.
 
 ## Se der erro

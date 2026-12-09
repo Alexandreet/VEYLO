@@ -36,7 +36,8 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Sincronização de legendas e áudio na barra lateral (`patches/0015`) e aparência das legendas: tamanho, cor, contorno e fundo (`patches/0019`)
 
 ## Fase 6: biblioteca
-- [ ] Trilho de ícones (Início, Vídeos, Música, Rede, Playlists, Recentes)
+- [x] Trilho de ícones (`patches/0020`): Início, Vídeos, Música, Rede e Descobrir; Playlists e Recentes como itens próprios ainda pendentes
+- [x] Script para compilar a `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`)
 - [ ] Painel compacto dentro do player
 - [ ] Biblioteca completa em grade, com ordenação e busca
 - [ ] Fila separada das playlists

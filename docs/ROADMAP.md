@@ -36,7 +36,8 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Subtitle and audio sync in the sidebar (`patches/0015`) and subtitle appearance: size, color, outline and background (`patches/0019`)
 
 ## Phase 6: library
-- [ ] Icon rail (Home, Videos, Music, Network, Playlists, Recent)
+- [x] Icon rail (`patches/0020`): Home, Videos, Music, Network and Discover; Playlists and Recent as their own items still pending
+- [x] Script to build `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`)
 - [ ] Compact panel inside the player
 - [ ] Full grid library with sorting and search
 - [ ] Queue separate from playlists
