@@ -1,0 +1,162 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 21:17:29 +0000
+Subject: [PATCH] qt: trocar o cone do VLC pela marca do VEYLO
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O cone do VLC é marca registrada do VideoLAN e não deve aparecer no VEYLO.
+
+- pixmaps/misc/veylo-mark.svg: o V de barras de áudio, sem fundo, usado no
+  banner, na tela inicial e na visão mínima do player
+- pixmaps/misc/veylo-app.svg: ícone completo do app, reserva do ícone da
+  janela quando o tema de ícones não tem "veylo"
+- sem cone de Natal (useXmasCone sempre falso)
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/Makefile.am                        |  2 ++
+ modules/gui/qt/assets.qrc                         |  2 ++
+ modules/gui/qt/maininterface/mainctx.cpp          |  4 ++--
+ .../gui/qt/maininterface/qml/NoMedialibHome.qml   |  2 +-
+ modules/gui/qt/pixmaps/misc/veylo-app.svg         | 15 +++++++++++++++
+ modules/gui/qt/pixmaps/misc/veylo-mark.svg        | 11 +++++++++++
+ modules/gui/qt/player/qml/MinimalView.qml         |  2 +-
+ modules/gui/qt/qt.cpp                             |  2 +-
+ modules/gui/qt/widgets/qml/BannerCone.qml         |  2 +-
+ 9 files changed, 36 insertions(+), 6 deletions(-)
+ create mode 100644 modules/gui/qt/pixmaps/misc/veylo-app.svg
+ create mode 100644 modules/gui/qt/pixmaps/misc/veylo-mark.svg
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 77629ba..4391e5e 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -954,6 +954,8 @@ libqt_plugin_la_RES = \
+ 	pixmaps/menu/volume-low.svg \
+ 	pixmaps/menu/volume-muted.svg \
+ 	pixmaps/misc/cone.svg \
++	pixmaps/misc/veylo-mark.svg \
++	pixmaps/misc/veylo-app.svg \
+ 	pixmaps/misc/new_indicator.svg \
+ 	pixmaps/misc/theme_dark.svg \
+ 	pixmaps/misc/theme_daynight.svg \
+diff --git a/modules/gui/qt/assets.qrc b/modules/gui/qt/assets.qrc
+index 454322b..3b6335c 100644
+--- a/modules/gui/qt/assets.qrc
++++ b/modules/gui/qt/assets.qrc
+@@ -61,6 +61,8 @@
+     </qresource>
+     <qresource prefix="/misc">
+         <file alias="cone.svg">pixmaps/misc/cone.svg</file>
++        <file alias="veylo-mark.svg">pixmaps/misc/veylo-mark.svg</file>
++        <file alias="veylo-app.svg">pixmaps/misc/veylo-app.svg</file>
+         <file alias="new_indicator.svg">pixmaps/misc/new_indicator.svg</file>
+         <file alias="theme_dark.svg">pixmaps/misc/theme_dark.svg</file>
+         <file alias="theme_daynight.svg">pixmaps/misc/theme_daynight.svg</file>
+diff --git a/modules/gui/qt/maininterface/mainctx.cpp b/modules/gui/qt/maininterface/mainctx.cpp
+index 690cefd..50953db 100644
+--- a/modules/gui/qt/maininterface/mainctx.cpp
++++ b/modules/gui/qt/maininterface/mainctx.cpp
+@@ -1107,8 +1107,8 @@ double MainCtx::dp(const double px) const
+ 
+ bool MainCtx::useXmasCone() const
+ {
+-    return (QDate::currentDate().dayOfYear() >= QT_XMAS_JOKE_DAY)
+-            && var_InheritBool( p_intf, "qt-icon-change" );
++    // VEYLO: sem cone de Natal; a marca do VEYLO aparece o ano todo
++    return false;
+ }
+ 
+ bool WindowStateHolder::holdFullscreen(QWindow *window, Source source, bool hold)
+diff --git a/modules/gui/qt/maininterface/qml/NoMedialibHome.qml b/modules/gui/qt/maininterface/qml/NoMedialibHome.qml
+index 0645325..8cc127d 100644
+--- a/modules/gui/qt/maininterface/qml/NoMedialibHome.qml
++++ b/modules/gui/qt/maininterface/qml/NoMedialibHome.qml
+@@ -103,7 +103,7 @@ FocusScope {
+                                                                : button.implicitHeight * 1.618 * _eDPR) // 1.618 = golden ratio approximation
+ 
+             source: MainCtx.useXmasCone() ? "qrc:///logo/vlc48-xmas.png" // TODO: new xmas cone designs
+-                                          : "qrc:///misc/cone.svg"
++                                          : "qrc:///misc/veylo-mark.svg"
+ 
+             Connections {
+                 target: MainCtx
+diff --git a/modules/gui/qt/pixmaps/misc/veylo-app.svg b/modules/gui/qt/pixmaps/misc/veylo-app.svg
+new file mode 100644
+index 0000000..3755de9
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/misc/veylo-app.svg
+@@ -0,0 +1,15 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
++  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
++  <title>VEYLO</title>
++  <defs>
++    <linearGradient id="bg" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
++      <stop offset="0" stop-color="#232323"/><stop offset="1" stop-color="#0E0E0E"/>
++    </linearGradient>
++    <linearGradient id="accent" x1="100" y1="110" x2="412" y2="400" gradientUnits="userSpaceOnUse">
++      <stop offset="0" stop-color="#F5A03A"/><stop offset="1" stop-color="#D37918"/>
++    </linearGradient>
++  </defs>
++  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
++  <rect x="16.5" y="16.5" width="479" height="479" rx="111.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.06"/>
++  <g stroke="url(#accent)" stroke-width="30" stroke-linecap="round"><line x1="124" y1="140" x2="124" y2="212"/><line x1="168" y1="128" x2="168" y2="262"/><line x1="212" y1="168" x2="212" y2="318"/><line x1="256" y1="222" x2="256" y2="376"/><line x1="300" y1="168" x2="300" y2="318"/><line x1="344" y1="128" x2="344" y2="262"/><line x1="388" y1="140" x2="388" y2="212"/></g>
++</svg>
+diff --git a/modules/gui/qt/pixmaps/misc/veylo-mark.svg b/modules/gui/qt/pixmaps/misc/veylo-mark.svg
+new file mode 100644
+index 0000000..14e215d
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/misc/veylo-mark.svg
+@@ -0,0 +1,11 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 96 320 320" width="320" height="320">
++  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
++  <!-- VEYLO: marca (V de barras de áudio) sem fundo, para o banner e a tela inicial -->
++  <title>VEYLO</title>
++  <defs>
++    <linearGradient id="accent" x1="100" y1="110" x2="412" y2="400" gradientUnits="userSpaceOnUse">
++      <stop offset="0" stop-color="#F5A03A"/><stop offset="1" stop-color="#D37918"/>
++    </linearGradient>
++  </defs>
++  <g stroke="url(#accent)" stroke-width="44" stroke-linecap="round"><line x1="136" y1="136" x2="136" y2="220"/><line x1="196" y1="136" x2="196" y2="300"/><line x1="256" y1="226" x2="256" y2="380"/><line x1="316" y1="136" x2="316" y2="300"/><line x1="376" y1="136" x2="376" y2="220"/></g>
++</svg>
+diff --git a/modules/gui/qt/player/qml/MinimalView.qml b/modules/gui/qt/player/qml/MinimalView.qml
+index 65eb9dc..c37bd27 100644
+--- a/modules/gui/qt/player/qml/MinimalView.qml
++++ b/modules/gui/qt/player/qml/MinimalView.qml
+@@ -97,7 +97,7 @@ FocusScope {
+ 
+             source: MainCtx.useXmasCone()
+                     ? "qrc:///logo/vlc48-xmas.png"
+-                    : "qrc:///misc/cone.svg"
++                    : "qrc:///misc/veylo-mark.svg"
+ 
+             anchors.centerIn: parent
+             width: Math.min(parent.width / 2, sourceSize.width)
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index 343716b..c42da5c 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -1293,7 +1293,7 @@ static void *Thread( void *obj )
+     if( QDate::currentDate().dayOfYear() >= QT_XMAS_JOKE_DAY && var_InheritBool( p_intf, "qt-icon-change" ) )
+         app.setWindowIcon( QIcon::fromTheme( "vlc-xmas", QIcon( ":/logo/vlc128-xmas.png" ) ) );
+     else
+-        app.setWindowIcon( QIcon::fromTheme( "veylo", QIcon::fromTheme( "vlc", QIcon( ":/logo/vlc256.png" ) ) ) );
++        app.setWindowIcon( QIcon::fromTheme( "veylo", QIcon( ":/misc/veylo-app.svg" ) ) );
+ 
+     app.setDesktopFileName( QStringLiteral("veylo") ); /* VEYLO: data/veylo.desktop */
+ 
+diff --git a/modules/gui/qt/widgets/qml/BannerCone.qml b/modules/gui/qt/widgets/qml/BannerCone.qml
+index 0d86baa..1956115 100644
+--- a/modules/gui/qt/widgets/qml/BannerCone.qml
++++ b/modules/gui/qt/widgets/qml/BannerCone.qml
+@@ -33,7 +33,7 @@ Image {
+ 
+     mipmap: MainCtx.useXmasCone()
+     source: MainCtx.useXmasCone() ? "qrc:///logo/vlc48-xmas.png" // TODO: new xmas cone for designs?
+-                                  : "qrc:///misc/cone.svg"
++                                  : "qrc:///misc/veylo-mark.svg"
+ 
+     focus: false
+ }
