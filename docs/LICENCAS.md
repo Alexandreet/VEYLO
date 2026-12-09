@@ -68,7 +68,7 @@ Usar o VEYLO no próprio computador, sem distribuir, não gera obrigação nenhu
 
 O visual se baseia no arquivo comunitário
 [VLC Redesign (Community)](https://www.figma.com/design/obHOgsK72aMj3pgvjjmEMM/VLC-Redesign--Community-)
-do Figma. Arquivos gratuitos do Figma Community são publicados sob
+do Figma, criado por Juxtopposed. Arquivos gratuitos do Figma Community são publicados sob
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), que permite uso,
 adaptação e uso comercial **com atribuição** ao autor original. A atribuição está
 em [`CREDITS.md`](../CREDITS.md).
