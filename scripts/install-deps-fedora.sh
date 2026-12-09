@@ -41,11 +41,24 @@ LIBS=(
     systemd-devel dbus-devel
 )
 
-# ffmpeg completo vem do RPM Fusion; no Fedora puro usamos o ffmpeg-free
-FFMPEG=( ffmpeg-free-devel libavcodec-free-devel libavformat-free-devel libswscale-free-devel )
+# ffmpeg completo, do RPM Fusion. O ffmpeg-free do Fedora não decodifica
+# H.265/HEVC (e outros formatos com patente), e o vídeo não aparece.
+FFMPEG=( ffmpeg-devel )
+
+# RPM Fusion: repositório com o ffmpeg completo (H.265/HEVC e outros)
+if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
+    info "Ativando o RPM Fusion (ffmpeg completo)..."
+    sudo dnf install -y \
+        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm"
+fi
+if rpm -q ffmpeg-free >/dev/null 2>&1 || rpm -q libavcodec-free >/dev/null 2>&1; then
+    info "Trocando o ffmpeg-free do Fedora pelo ffmpeg completo..."
+    sudo dnf swap -y ffmpeg-free ffmpeg --allowerasing || true
+    sudo dnf remove -y 'libavcodec-free-devel' 'libavformat-free-devel' 'libswscale-free-devel' 'libavutil-free-devel' 2>/dev/null || true
+fi
 
 info "Instalando pacotes (os que não existirem nesta versão do Fedora são pulados)..."
-sudo dnf install -y --skip-unavailable "${TOOLS[@]}" "${QT[@]}" "${LIBS[@]}" "${FFMPEG[@]}"
+sudo dnf install -y --skip-unavailable --allowerasing "${TOOLS[@]}" "${QT[@]}" "${LIBS[@]}" "${FFMPEG[@]}"
 
 QMAKE="$(command -v qmake6 || command -v qmake-qt6 || true)"
 [[ -n "${QMAKE}" ]] || fail "qmake6 não foi instalado. Copie a saída acima e mande para o Claude."
