@@ -18,7 +18,7 @@ Planned build order. Each phase delivers something usable before the next one.
 
 ## Phase 3: theme and icons
 - [x] App icon (V made of audio bars, `data/icons`)
-- [ ] Inter typeface
+- [x] Inter typeface (`patches/0004`; on Fedora it comes from the `rsms-inter-fonts` package)
 - [ ] SVG icon set (monochrome and two-tone)
 - [ ] Base components: buttons, toggles, sliders, dropdowns
 

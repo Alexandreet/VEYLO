@@ -26,6 +26,7 @@ QT=(
 # Bibliotecas que o VLC 4 usa (vídeo, áudio, janelas)
 LIBS=(
     libxcb-devel xcb-util-keysyms-devel libxkbcommon-devel libxkbcommon-x11-devel
+    rsms-inter-fonts   # fonte Inter, usada pela interface do VEYLO
     libX11-devel mesa-libEGL-devel mesa-libGL-devel mesa-libGLES-devel vulkan-loader-devel
     wayland-devel wayland-protocols-devel
     pulseaudio-libs-devel alsa-lib-devel pipewire-devel

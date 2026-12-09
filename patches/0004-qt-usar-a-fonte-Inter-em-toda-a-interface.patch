@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 20:55:35 +0000
+Subject: [PATCH] qt: usar a fonte Inter em toda a interface
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Fase 3 do roteiro. A fonte do Figma (Inter) vira a fonte padrão do app.
+A lista de famílias fica em style/veylotokens.hpp. Sem a Inter instalada,
+o Qt usa a fonte padrão do sistema.
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/qt.cpp                | 10 ++++++++++
+ modules/gui/qt/style/veylotokens.hpp | 11 +++++++++++
+ 2 files changed, 21 insertions(+)
+
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index 6daeb86..343716b 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -52,6 +52,7 @@ extern "C" char **environ;
+ #endif
+ 
+ #include <QApplication>
++#include <QFont>
+ #include <QDate>
+ #include <QMutex>
+ #include <QtQuickControls2/QQuickStyle>
+@@ -117,6 +118,8 @@ extern "C" char **environ;
+ #include <QQuickWindow>
+ #include <QOpenGLContext> // Available in Qt GUI, no need for Qt OpenGL module
+ 
++#include "style/veylotokens.hpp"
++
+ #ifndef X_DISPLAY_MISSING
+ # include <vlc_xlib.h>
+ #endif
+@@ -1294,6 +1297,13 @@ static void *Thread( void *obj )
+ 
+     app.setDesktopFileName( QStringLiteral("veylo") ); /* VEYLO: data/veylo.desktop */
+ 
++    /* VEYLO: fonte Inter em toda a interface (style/veylotokens.hpp) */
++    {
++        QFont font = app.font();
++        font.setFamilies( veylo::fontFamilies() );
++        app.setFont( font );
++    }
++
+     DialogErrorModel::createInstance( p_intf );
+     VLCDialogModel::createInstance( p_intf );
+     MediaSourceCache::createInstance();
+diff --git a/modules/gui/qt/style/veylotokens.hpp b/modules/gui/qt/style/veylotokens.hpp
+index 4f14b51..3f0126a 100644
+--- a/modules/gui/qt/style/veylotokens.hpp
++++ b/modules/gui/qt/style/veylotokens.hpp
+@@ -17,6 +17,7 @@
+ #define VEYLO_TOKENS_HPP
+ 
+ #include <QColor>
++#include <QStringList>
+ #include <cstring>
+ 
+ namespace veylo {
+@@ -171,6 +172,16 @@ inline Accent resolveAccent(const char* option, const ThemeTokens& t)
+     return a;
+ }
+ 
++/*
++ * Fonte do VEYLO [figma]: Inter. Se não estiver instalada, o Qt usa a
++ * fonte padrão do sistema. No Fedora: pacote rsms-inter-fonts.
++ */
++inline const QStringList& fontFamilies()
++{
++    static const QStringList families { "Inter", "Inter Variable" };
++    return families;
++}
++
+ inline QColor withAlpha(QColor c, float alpha)
+ {
+     c.setAlphaF(alpha);
