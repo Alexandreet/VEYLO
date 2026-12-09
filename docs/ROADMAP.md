@@ -5,15 +5,16 @@
 Planned build order. Each phase delivers something usable before the next one.
 
 ## Phase 1: build environment
-- [ ] Fedora Distrobox container on Bazzite
-- [ ] VLC 4 build dependencies installed
-- [ ] VLC 4 building and launching from the container
-- [ ] First visible QML change ("hello world")
+- [x] Fedora Distrobox container on Bazzite (`scripts/setup-distrobox.sh`)
+- [ ] VLC 4 build dependencies installed (script ready, not yet tested on a real Fedora)
+- [x] VLC 4 building and launching (`scripts/build.sh` and `scripts/run.sh`)
+- [x] First visible change ("hello world", `patches/0001`)
 
 ## Phase 2: design tokens
-- [ ] Single QML theme file with colors, fonts, radii and spacing
-- [ ] Dark and light themes
-- [ ] Accent color ramp (orange, purple, pink and others)
+- [x] Single color token file (`style/veylotokens.hpp`, `patches/0002`)
+- [ ] Fonts, radii and spacing (values still to be read from Figma)
+- [x] Dark and light themes
+- [ ] Accent color ramp (orange, purple and pink done; the other 6 from Figma still missing)
 
 ## Phase 3: theme and icons
 - [x] App icon (V made of audio bars, `data/icons`)
@@ -48,4 +49,12 @@ Planned build order. Each phase delivers something usable before the next one.
 - [ ] Onboarding
 - [ ] Subtitle timeline and per-show presets
 - [ ] Seek-bar thumbnails
-- [ ] Packaging (Flatpak / AppImage)
+
+## Phase 9: Flatpak distribution
+- [ ] Flatpak manifest (KDE runtime with Qt 6) building VLC 4 with the VEYLO patches
+- [ ] Icon, launcher (`veylo.desktop`) and AppStream metainfo
+- [ ] Minimal permissions (media files, audio, video acceleration)
+- [ ] Automatic GitHub Actions build producing the `.flatpak`
+- [ ] Own repository to install and update from Discover/GNOME Software
+- [ ] Flathub release under VEYLO's own name and branding
+- [ ] Later: AppImage build

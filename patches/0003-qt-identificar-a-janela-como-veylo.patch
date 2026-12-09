@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 20:45:50 +0000
+Subject: [PATCH] qt: identificar a janela como veylo
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O atalho data/veylo.desktop e o ícone novo esperam o nome "veylo".
+
+- WM_CLASS e nome do arquivo .desktop passam a ser "veylo", para o
+  KDE/GNOME ligarem a janela ao atalho e mostrarem o ícone certo
+- ícone da janela vem do tema de ícones ("veylo"), com o do VLC como
+  reserva enquanto o ícone novo não estiver instalado
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/qt.cpp | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index 7bbe23a..6daeb86 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -806,7 +806,7 @@ static void *Thread( void *obj )
+ 
+     auto vlcQtMessageHandler = VlcQtMessageHandlerRegisterer{VLC_OBJECT(p_intf)};
+ 
+-    char vlc_name[] = "vlc"; /* for WM_CLASS */
++    char vlc_name[] = "veylo"; /* for WM_CLASS (VEYLO: casa com data/veylo.desktop) */
+     char *argv[3] = { nullptr };
+     int argc = 0;
+ 
+@@ -1290,9 +1290,9 @@ static void *Thread( void *obj )
+     if( QDate::currentDate().dayOfYear() >= QT_XMAS_JOKE_DAY && var_InheritBool( p_intf, "qt-icon-change" ) )
+         app.setWindowIcon( QIcon::fromTheme( "vlc-xmas", QIcon( ":/logo/vlc128-xmas.png" ) ) );
+     else
+-        app.setWindowIcon( QIcon::fromTheme( "vlc", QIcon( ":/logo/vlc256.png" ) ) );
++        app.setWindowIcon( QIcon::fromTheme( "veylo", QIcon::fromTheme( "vlc", QIcon( ":/logo/vlc256.png" ) ) ) );
+ 
+-    app.setDesktopFileName( PACKAGE );
++    app.setDesktopFileName( QStringLiteral("veylo") ); /* VEYLO: data/veylo.desktop */
+ 
+     DialogErrorModel::createInstance( p_intf );
+     VLCDialogModel::createInstance( p_intf );
