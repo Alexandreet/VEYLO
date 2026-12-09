@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 22:22:42 +0000
+Subject: [PATCH] qt: barra superior do player do Figma
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Uma linha só de 40 px com fundo #1B1B1B, logo e voltar à esquerda,
+título da mídia centralizado (14/400 #8F8F8F) e menu e fila à direita.
+---
+ modules/gui/qt/player/qml/PlayerView.qml | 15 ++++-----------
+ modules/gui/qt/player/qml/TopBar.qml     | 14 ++++++++------
+ 2 files changed, 12 insertions(+), 17 deletions(-)
+
+diff --git a/modules/gui/qt/player/qml/PlayerView.qml b/modules/gui/qt/player/qml/PlayerView.qml
+index cf08771..80a78f6 100644
+--- a/modules/gui/qt/player/qml/PlayerView.qml
++++ b/modules/gui/qt/player/qml/PlayerView.qml
+@@ -1014,19 +1014,12 @@ FocusScope {
+ 
+             anchors.fill: parent
+ 
+-            opacity: {
+-                if (MainCtx.hasEmbededVideo && !MainCtx.pinVideoControls && !rootPlayer.displayFadeRectangles) {
+-                    return 0.6
+-                } else if (MainCtx.intfMainWindow.visibility === Window.FullScreen && MainCtx.hasEmbededVideo) {
+-                    return MainCtx.pinOpacity
+-                } else {
+-                    return 1.0
+-                }
+-            }
++            // VEYLO [figma]: fundo #1B1B1B sempre visível
++            opacity: 0.95
+ 
+-            tintColor: windowTheme.bg.primary
++            tintColor: windowTheme.bg.secondary
+ 
+-            visible: MainCtx.pinVideoControls || (MainCtx.hasEmbededVideo && !rootPlayer.displayFadeRectangles)
++            visible: true
+         }
+     }
+ 
+diff --git a/modules/gui/qt/player/qml/TopBar.qml b/modules/gui/qt/player/qml/TopBar.qml
+index eea8a0e..22a34be 100644
+--- a/modules/gui/qt/player/qml/TopBar.qml
++++ b/modules/gui/qt/player/qml/TopBar.qml
+@@ -61,7 +61,8 @@ FocusScope{
+ 
+     property bool _showTopBar: (pinControls === false || showToolbar === false)
+ 
+-    property bool _showCenterText: (pinControls && showToolbar === false && showCSD)
++    // VEYLO [figma]: barra superior numa linha só, com o título centralizado
++    property bool _showCenterText: (showToolbar === false)
+ 
+     readonly property int _sideMargin: VLCStyle.margin_small + sideMargin
+ 
+@@ -137,7 +138,8 @@ FocusScope{
+             //place everything on one line
+             //csdDecorations.implicitHeight gets overwritten when the height is set,
+             //VLCStyle.icon_normal is its initial value
+-            const lineHeight = Math.max(logoOrResume.implicitHeight, playlistGroup.implicitHeight, VLCStyle.icon_normal)
++            const lineHeight = Math.max(logoOrResume.implicitHeight, playlistGroup.implicitHeight, VLCStyle.icon_normal,
++                                        VLCStyle.dp(40, VLCStyle.scale)) // [figma] 40 px
+ 
+             centerTitleText.y = 0
+             centerTitleText.height = lineHeight
+@@ -353,9 +355,9 @@ FocusScope{
+         rightPadding: VLCStyle.margin_small
+ 
+         text: root.title
+-        color: theme.fg.primary
+-        font.pixelSize: VLCStyle.dp(13, VLCStyle.scale)
+-        font.weight: Font.DemiBold
++        color: theme.fg.secondary
++        font.pixelSize: VLCStyle.fontSize_normal
++        font.weight: Font.Normal
+         elide: Text.ElideRight
+         verticalAlignment: Text.AlignVCenter
+ 
+@@ -383,7 +385,7 @@ FocusScope{
+ 
+         width: root.textWidth - VLCStyle.margin_normal
+ 
+-        visible: !root.pinControls
++        visible: !root.pinControls && !root._showCenterText
+ 
+         enabled: visible
+ 
