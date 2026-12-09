@@ -1,84 +1,84 @@
-# Como contribuir com o VEYLO
+# Contributing to VEYLO
 
-Obrigado pelo interesse! Este guia explica como relatar problemas, sugerir ideias e
-enviar código ou design.
+<p align="center"><b>English</b> · <a href="CONTRIBUTING.pt-BR.md">Português (Brasil)</a></p>
 
-## Antes de começar
+Thanks for your interest! This guide explains how to report problems, suggest ideas
+and submit code or design work. Issues and pull requests are welcome in English or
+Portuguese.
 
-- Leia o [código de conduta](CODE_OF_CONDUCT.md).
-- Veja as [issues abertas](https://github.com/alexandreet/veylo/issues) para não
-  duplicar trabalho.
-- Para mudanças grandes, abra uma issue primeiro e explique a ideia.
+## Before you start
 
-## Relatando bugs
+- Read the [code of conduct](CODE_OF_CONDUCT.md).
+- Check the [open issues](https://github.com/alexandreet/veylo/issues) to avoid
+  duplicating work.
+- For big changes, open an issue first and explain the idea.
 
-Use o modelo **"Relatar um bug"** ao abrir uma issue e inclua:
+## Reporting bugs
 
-- sistema operacional e versão (ex.: Bazzite 43, Fedora 45);
-- versão ou commit do VEYLO;
-- passos para reproduzir, o que esperava e o que aconteceu;
-- logs ou capturas de tela, se houver.
+Use the **"Report a bug"** template when opening an issue and include:
 
-Falhas de segurança **não** devem ir para issues públicas: veja
-[SECURITY.md](SECURITY.md).
+- operating system and version (e.g. Bazzite 43, Fedora 45);
+- VEYLO version or commit;
+- steps to reproduce, what you expected and what happened;
+- logs or screenshots, if any.
 
-## Sugerindo melhorias
+Security flaws must **not** go into public issues: see [SECURITY.md](SECURITY.md).
 
-Use o modelo **"Sugerir uma ideia"**. Se for algo visual, um print, rascunho ou link
-para o Figma ajuda muito.
+## Suggesting improvements
 
-## Enviando código
+Use the **"Suggest an idea"** template. For visual ideas, a screenshot, sketch or
+Figma link helps a lot.
 
-1. Faça um fork do repositório e crie uma branch a partir de `main`:
+## Submitting code
+
+1. Fork the repository and create a branch from `main`:
    ```sh
-   git checkout -b minha-melhoria
+   git checkout -b my-improvement
    ```
-2. Faça commits pequenos e com mensagens claras (veja abaixo).
-3. Garanta que o projeto compila e que você testou a mudança.
-4. Abra um pull request explicando o que mudou e por quê. Prints ou vídeos curtos
-   são bem-vindos em mudanças de interface.
+2. Make small commits with clear messages (see below).
+3. Make sure the project builds and that you tested your change.
+4. Open a pull request explaining what changed and why. Screenshots or short videos
+   are welcome for interface changes.
 
-### Mensagens de commit
+### Commit messages
 
-Use frases curtas no imperativo, de preferência com um prefixo:
+Use short, imperative sentences, preferably with a prefix:
 
 ```
-feat: adiciona controle de volume em cone
-fix: corrige corte da barra de progresso em telas pequenas
-docs: atualiza instruções de build no Bazzite
-style: aplica tokens de cor na barra lateral
+feat: add cone volume control
+fix: seek bar clipping on small screens
+docs: update Bazzite build instructions
+style: apply color tokens to the sidebar
 ```
 
-Português ou inglês, como preferir, desde que claro.
+### Code style
 
-### Estilo de código
+- **C/C++:** follow VLC's style (4 spaces, braces on their own line for functions).
+- **QML:** 4 spaces; one component per file; colors, fonts and spacing **always**
+  come from the theme, never hard-coded values in the component.
+- The [`.editorconfig`](.editorconfig) file already sets indentation and line
+  endings in most editors.
 
-- **C/C++:** siga o estilo do VLC (4 espaços, chaves em linha própria para funções).
-- **QML:** 4 espaços; um componente por arquivo; cores, fontes e espaçamentos
-  **sempre** vindos do tema, nunca valores soltos no componente.
-- O arquivo [`.editorconfig`](.editorconfig) já configura indentação e finais de linha
-  na maioria dos editores.
+### License of contributions
 
-### Licença das contribuições
-
-Ao enviar uma contribuição, você concorda que ela seja distribuída sob a licença do
-projeto, **GPL-2.0-or-later**. Arquivos novos de código devem começar com:
+By submitting a contribution, you agree that it will be distributed under the
+project's license, **GPL-2.0-or-later**. New code files must start with:
 
 ```
 SPDX-License-Identifier: GPL-2.0-or-later
 ```
 
-Não envie código, ícones ou imagens que você não tenha direito de compartilhar.
-Se trouxer algo de outro projeto, indique a origem e a licença no pull request.
-Mais detalhes em [docs/LICENCAS.md](docs/LICENCAS.md).
+Do not submit code, icons or images you don't have the right to share. If you bring
+something from another project, state its origin and license in the pull request.
+More details in [docs/LICENSING.md](docs/LICENSING.md).
 
-## Contribuindo com design
+## Contributing design
 
-O design de referência está no Figma (link no [README](README.md#design)). Para
-propor mudanças visuais, abra uma issue com prints ou um link para o seu arquivo.
-Ícones devem ser enviados em **SVG**.
+The reference design is in Figma (link in the [README](README.md#design)). To
+propose visual changes, open an issue with screenshots or a link to your file.
+Icons should be submitted as **SVG**.
 
-## Dúvidas
+## Questions
 
-Abra uma issue com a etiqueta `pergunta`. Toda pergunta é bem-vinda, inclusive
-de quem está começando.
+Open an issue with the `question` label. Every question is welcome, including from
+beginners.

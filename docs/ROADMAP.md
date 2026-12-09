@@ -1,48 +1,50 @@
-# Roteiro do VEYLO
+# VEYLO roadmap
 
-Ordem de construção planejada. Cada fase entrega algo utilizável antes da seguinte.
+<p align="center"><b>English</b> · <a href="ROADMAP.pt-BR.md">Português (Brasil)</a></p>
 
-## Fase 1: ambiente de build
-- [ ] Container Distrobox com Fedora no Bazzite
-- [ ] Dependências de build do VLC 4 instaladas
-- [ ] VLC 4 compilando e abrindo a partir do container
-- [ ] Primeira mudança visível no QML ("olá mundo")
+Planned build order. Each phase delivers something usable before the next one.
 
-## Fase 2: tokens de design
-- [ ] Arquivo de tema único em QML com cores, fontes, raios e espaçamentos
-- [ ] Temas escuro e claro
-- [ ] Rampa de cores de destaque (laranja, roxo, rosa e demais)
+## Phase 1: build environment
+- [ ] Fedora Distrobox container on Bazzite
+- [ ] VLC 4 build dependencies installed
+- [ ] VLC 4 building and launching from the container
+- [ ] First visible QML change ("hello world")
 
-## Fase 3: tema e ícones
-- [ ] Fonte Inter
-- [ ] Conjunto de ícones em SVG (monocromático e duas cores)
-- [ ] Componentes base: botões, toggles, sliders, dropdowns
+## Phase 2: design tokens
+- [ ] Single QML theme file with colors, fonts, radii and spacing
+- [ ] Dark and light themes
+- [ ] Accent color ramp (orange, purple, pink and others)
 
-## Fase 4: interface do player
-- [ ] Barra superior com título e controles da janela
-- [ ] Barra de controles com barra de progresso grossa
-- [ ] Controle de volume em cone
-- [ ] Barras que aparecem ao passar o mouse
-- [ ] Menu de clique direito com atalhos
+## Phase 3: theme and icons
+- [ ] Inter typeface
+- [ ] SVG icon set (monochrome and two-tone)
+- [ ] Base components: buttons, toggles, sliders, dropdowns
 
-## Fase 5: barra lateral
-- [ ] Abas de Legendas, Áudio, Vídeo e Reprodução
-- [ ] Painéis de efeitos (equalizador, compressor, reverb, ajustes de vídeo)
-- [ ] Sincronização e aparência de legendas
+## Phase 4: player interface
+- [ ] Top bar with title and window controls
+- [ ] Control bar with a thick seek bar
+- [ ] Cone volume control
+- [ ] Bars that appear on hover
+- [ ] Right-click menu with shortcuts
 
-## Fase 6: biblioteca
-- [ ] Trilho de ícones (Início, Vídeos, Música, Rede, Playlists, Recentes)
-- [ ] Painel compacto dentro do player
-- [ ] Biblioteca completa em grade, com ordenação e busca
-- [ ] Fila separada das playlists
+## Phase 5: sidebar
+- [ ] Subtitles, Audio, Video and Playback tabs
+- [ ] Effect panels (equalizer, compressor, reverb, video adjustments)
+- [ ] Subtitle sync and appearance
 
-## Fase 7: configurações
-- [ ] Janela de configurações com busca e categorias
-- [ ] Seletor de tema e de cor de destaque
+## Phase 6: library
+- [ ] Icon rail (Home, Videos, Music, Network, Playlists, Recent)
+- [ ] Compact panel inside the player
+- [ ] Full grid library with sorting and search
+- [ ] Queue separate from playlists
 
-## Fase 8: extras
-- [ ] Modo de personalização (arrastar e soltar) com perfis
+## Phase 7: settings
+- [ ] Settings window with search and categories
+- [ ] Theme and accent color picker
+
+## Phase 8: extras
+- [ ] Customization mode (drag and drop) with profiles
 - [ ] Onboarding
-- [ ] Linha do tempo de legendas e predefinições por série
-- [ ] Miniaturas na barra de progresso
-- [ ] Empacotamento (Flatpak / AppImage)
+- [ ] Subtitle timeline and per-show presets
+- [ ] Seek-bar thumbnails
+- [ ] Packaging (Flatpak / AppImage)

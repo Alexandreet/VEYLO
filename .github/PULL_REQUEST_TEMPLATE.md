@@ -1,18 +1,20 @@
-## O que muda
+<!-- English or Portuguese are both fine. / Pode escrever em inglês ou português. -->
 
-<!-- Descreva a mudança e o motivo. -->
+## What changes
 
-## Como testar
+<!-- Describe the change and why. -->
 
-<!-- Passos para conferir a mudança. -->
+## How to test
 
-## Prints
+<!-- Steps to check the change. -->
 
-<!-- Para mudanças visuais, inclua antes e depois. -->
+## Screenshots
+
+<!-- For visual changes, include before and after. -->
 
 ## Checklist
 
-- [ ] Compila e foi testado localmente
-- [ ] Arquivos novos têm o cabeçalho `SPDX-License-Identifier: GPL-2.0-or-later`
-- [ ] Cores, fontes e espaçamentos vêm do tema (sem valores soltos)
-- [ ] Documentação atualizada, se necessário
+- [ ] Builds and was tested locally
+- [ ] New files have the `SPDX-License-Identifier: GPL-2.0-or-later` header
+- [ ] Colors, fonts and spacing come from the theme (no hard-coded values)
+- [ ] Documentation updated (English and pt-BR), if needed

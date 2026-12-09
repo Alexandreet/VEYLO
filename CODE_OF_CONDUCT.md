@@ -1,38 +1,41 @@
-# Código de conduta
+# Code of conduct
 
-## Nosso compromisso
+<p align="center"><b>English</b> · <a href="CODE_OF_CONDUCT.pt-BR.md">Português (Brasil)</a></p>
 
-Queremos que participar do VEYLO seja uma experiência acolhedora para todas as
-pessoas, independentemente de idade, corpo, deficiência, etnia, identidade ou
-expressão de gênero, nível de experiência, escolaridade, nacionalidade, aparência,
-raça, religião ou orientação sexual.
+## Our pledge
 
-## O que esperamos
+We want taking part in VEYLO to be a welcoming experience for everyone,
+regardless of age, body size, disability, ethnicity, gender identity or
+expression, level of experience, education, nationality, appearance, race,
+religion or sexual orientation.
 
-- Ser gentil e paciente, especialmente com quem está começando.
-- Respeitar opiniões e experiências diferentes.
-- Dar e receber críticas construtivas com educação.
-- Assumir responsabilidade pelos próprios erros e aprender com eles.
-- Focar no que é melhor para a comunidade.
+## What we expect
 
-## O que não aceitamos
+- Be kind and patient, especially with newcomers.
+- Respect different opinions and experiences.
+- Give and receive constructive criticism politely.
+- Take responsibility for your mistakes and learn from them.
+- Focus on what is best for the community.
 
-- Linguagem ou imagens sexualizadas e assédio de qualquer tipo.
-- Insultos, comentários depreciativos e ataques pessoais ou políticos.
-- Divulgar informações privadas de outras pessoas sem permissão.
-- Qualquer conduta que seria inapropriada num ambiente profissional.
+## What we don't accept
 
-## Aplicação
+- Sexualized language or imagery, and harassment of any kind.
+- Insults, derogatory comments, and personal or political attacks.
+- Publishing other people's private information without permission.
+- Any other conduct that would be inappropriate in a professional setting.
 
-Quem mantém o projeto pode remover, editar ou rejeitar comentários, commits, código,
-issues e outras contribuições que violem este código, e pode banir temporária ou
-permanentemente quem tiver comportamento inadequado.
+## Enforcement
 
-Para relatar um problema, entre em contato de forma privada com o mantenedor pelo
-perfil [@Alexandreet](https://github.com/Alexandreet) no GitHub. Todos os relatos
-serão tratados com sigilo.
+Project maintainers may remove, edit or reject comments, commits, code, issues and
+other contributions that violate this code, and may temporarily or permanently ban
+anyone who behaves inappropriately.
 
-## Atribuição
+To report a problem, contact the maintainer privately through the
+[@Alexandreet](https://github.com/Alexandreet) GitHub profile. All reports will be
+handled confidentially.
 
-Adaptado do [Contributor Covenant](https://www.contributor-covenant.org/), versão 2.1,
-disponível em <https://www.contributor-covenant.org/version/2/1/code_of_conduct/>.
+## Attribution
+
+Adapted from the [Contributor Covenant](https://www.contributor-covenant.org/),
+version 2.1, available at
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct/>.

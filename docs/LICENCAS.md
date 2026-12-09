@@ -1,5 +1,7 @@
 # Licenças do VEYLO
 
+<p align="center"><a href="LICENSING.md">English</a> · <b>Português (Brasil)</b></p>
+
 Este documento explica por que o VEYLO usa a GPL-2.0-or-later e quais licenças se
 aplicam a cada parte do projeto. Não é aconselhamento jurídico.
 
@@ -71,7 +73,7 @@ O visual se baseia no arquivo comunitário
 do Figma, criado por Juxtopposed. Arquivos gratuitos do Figma Community são publicados sob
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), que permite uso,
 adaptação e uso comercial **com atribuição** ao autor original. A atribuição está
-em [`CREDITS.md`](../CREDITS.md).
+em [`CREDITS.pt-BR.md`](../CREDITS.pt-BR.md).
 
 Ícones e imagens exportados desse arquivo continuam sob CC BY 4.0. Ícones e artes
 criados pelo próprio projeto VEYLO seguem a licença do projeto, a menos que o
