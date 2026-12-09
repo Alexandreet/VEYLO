@@ -24,7 +24,7 @@ Planned build order. Each phase delivers something usable before the next one.
 
 ## Phase 4: player interface
 - [ ] Top bar with title and window controls
-- [ ] Control bar with a thick seek bar
+- [ ] Control bar with a thick seek bar (seek bar done in `patches/0009`; rest of the bar pending)
 - [ ] Cone volume control
 - [ ] Bars that appear on hover
 - [ ] Right-click menu with shortcuts

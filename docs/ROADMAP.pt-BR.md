@@ -24,7 +24,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 
 ## Fase 4: interface do player
 - [ ] Barra superior com título e controles da janela
-- [ ] Barra de controles com barra de progresso grossa
+- [ ] Barra de controles com barra de progresso grossa (barra pronta em `patches/0009`; falta o resto da barra)
 - [ ] Controle de volume em cone
 - [ ] Barras que aparecem ao passar o mouse
 - [ ] Menu de clique direito com atalhos
