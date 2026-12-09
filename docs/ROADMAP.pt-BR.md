@@ -20,7 +20,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Ícone do app (V de barras de áudio, `data/icons`)
 - [x] Fonte Inter (`patches/0004`; no Fedora vem do pacote `rsms-inter-fonts`)
 - [ ] Conjunto de ícones em SVG (monocromático e duas cores)
-- [ ] Componentes base: botões, toggles, sliders, dropdowns
+- [x] Componentes base: barra de progresso, sliders, toggles e dropdowns (`patches/0009`, `0010`); botões entram com a barra de controles da Fase 4
 
 ## Fase 4: interface do player
 - [ ] Barra superior com título e controles da janela
