@@ -19,7 +19,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 ## Fase 3: tema e ícones
 - [x] Ícone do app (V de barras de áudio, `data/icons`)
 - [x] Fonte Inter (`patches/0004`; no Fedora vem do pacote `rsms-inter-fonts`)
-- [ ] Conjunto de ícones em SVG (monocromático e duas cores)
+- [x] Ícones do Figma na fonte de ícones (`patches/0011`, 65 de 97 glifos; mapa em `design/icon-map.json`, conversor em `tools/figma2glyph.py`)
 - [x] Componentes base: barra de progresso, sliders, toggles e dropdowns (`patches/0009`, `0010`); botões entram com a barra de controles da Fase 4
 
 ## Fase 4: interface do player

@@ -19,7 +19,7 @@ Planned build order. Each phase delivers something usable before the next one.
 ## Phase 3: theme and icons
 - [x] App icon (V made of audio bars, `data/icons`)
 - [x] Inter typeface (`patches/0004`; on Fedora it comes from the `rsms-inter-fonts` package)
-- [ ] SVG icon set (monochrome and two-tone)
+- [x] Figma icons in the icon font (`patches/0011`, 65 of 97 glyphs; map in `design/icon-map.json`, converter in `tools/figma2glyph.py`)
 - [x] Base components: seek bar, sliders, toggles, dropdowns (`patches/0009`, `0010`); buttons come with the Phase 4 control bar
 
 ## Phase 4: player interface
