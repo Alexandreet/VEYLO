@@ -135,6 +135,11 @@ continua o do VLC. Trocar ícones e logo faz parte da Fase 3.
 
 Erros comuns:
 
+- **`Codec not supported ... "hevc"` (o áudio toca, o vídeo não)**: o
+  container estava com o ffmpeg "free" do Fedora, que não decodifica H.265.
+  Rode `./scripts/install-deps-fedora.sh` de novo dentro do container: ele
+  ativa o RPM Fusion e troca pelo ffmpeg completo.
+
 - **`configure: error: ... not found`**: falta uma biblioteca no container.
   O nome dela aparece na mensagem; mande para o Claude, que ajusta o
   `install-deps-fedora.sh`.
