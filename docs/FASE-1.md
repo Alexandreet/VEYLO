@@ -121,8 +121,8 @@ provar que o ciclo inteiro funciona.
 - **Nome da janela:** "VEYLO".
 
 A biblioteca de mídia (Vídeos, Músicas) ainda não aparece: ela depende da
-`libmedialibrary`, que vamos adicionar antes da Fase 6. O logo do cone
-continua o do VLC. Trocar ícones e logo faz parte da Fase 3.
+`libmedialibrary`, que vamos adicionar antes da Fase 6. O cone do VLC foi
+trocado pela marca do VEYLO no `patches/0006`.
 
 ## Se der erro
 
