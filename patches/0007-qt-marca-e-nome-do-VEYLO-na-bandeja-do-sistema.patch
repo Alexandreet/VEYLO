@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 21:28:28 +0000
+Subject: [PATCH] qt: marca e nome do VEYLO na bandeja do sistema
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O ícone da bandeja ainda era o cone do VLC (ou o cone de Natal). Agora usa
+a marca do VEYLO, e a dica, o menu e as notificações dizem VEYLO.
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/dialogs/systray/systray.cpp | 19 ++++++++-----------
+ 1 file changed, 8 insertions(+), 11 deletions(-)
+
+diff --git a/modules/gui/qt/dialogs/systray/systray.cpp b/modules/gui/qt/dialogs/systray/systray.cpp
+index ef18f55..b14830c 100644
+--- a/modules/gui/qt/dialogs/systray/systray.cpp
++++ b/modules/gui/qt/dialogs/systray/systray.cpp
+@@ -39,16 +39,13 @@ VLCSystray::VLCSystray(MainCtx* ctx, QObject* parent)
+ 
+     m_notificationSetting = var_InheritInteger(m_intf, "qt-notification");
+ 
+-    QIcon iconVLC;
+-    if( m_ctx->useXmasCone() )
+-        iconVLC = QIcon::fromTheme( "vlc-xmas", QIcon( ":/logo/vlc128-xmas.png" ) );
+-    else
+-        iconVLC = QIcon::fromTheme( "vlc", QIcon( ":/logo/vlc256.png" ) );
++    /* VEYLO: marca do VEYLO (V de barras) na bandeja do sistema */
++    QIcon iconVLC( ":/misc/veylo-mark.svg" );
+ 
+     setIcon(iconVLC);
+-    setToolTip( qtr( "VLC media player" ));
++    setToolTip( QStringLiteral( "VEYLO" ));
+ 
+-    m_menu = std::make_unique<VLCMenu>( qtr( "VLC media player"), m_intf );
++    m_menu = std::make_unique<VLCMenu>( QStringLiteral( "VEYLO" ), m_intf );
+     m_menu->setIcon( iconVLC );
+     setContextMenu(m_menu.get());
+     update();
+@@ -118,7 +115,7 @@ void VLCSystray::updateTooltipName( const QString& name )
+ {
+     if( name.isEmpty() )
+     {
+-        setToolTip( qtr( "VLC media player" ) );
++        setToolTip( QStringLiteral( "VEYLO" ) );
+     }
+     else
+     {
+@@ -128,7 +125,7 @@ void VLCSystray::updateTooltipName( const QString& name )
+             ( m_notificationSetting == NOTIFICATION_MINIMIZED && (windowVisiblity == QWindow::Hidden || windowVisiblity == QWindow::Minimized)))
+         {
+             const auto showMessageTemplate = [this, &name](const auto &icon) {
+-                showMessage( qtr( "VLC media player" ), name, icon, 3000 );
++                showMessage( QStringLiteral( "VEYLO" ), name, icon, 3000 );
+             };
+ 
+             assert(m_intf);
+@@ -175,13 +172,13 @@ void VLCSystray::update()
+     if( m_ctx->interfaceVisibility() != QWindow::Hidden )
+     {
+         m_menu->addAction(
+-            QIcon( ":/logo/vlc16.png" ), qtr( "&Hide VLC media player in taskbar" ),
++            QIcon( ":/misc/veylo-mark.svg" ), qtr( "&Hide VEYLO in taskbar" ),
+             this, &VLCSystray::hideUpdateMenu);
+     }
+     else
+     {
+         m_menu->addAction(
+-            QIcon( ":/logo/vlc16.png" ), qtr( "Sho&w VLC media player" ),
++            QIcon( ":/misc/veylo-mark.svg" ), qtr( "Sho&w VEYLO" ),
+             this, &VLCSystray::showUpdateMenu);
+     }
+     m_menu->addSeparator();
