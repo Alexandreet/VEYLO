@@ -1,22 +1,24 @@
-# Política de segurança
+# Security policy
 
-## Versões com suporte
+<p align="center"><b>English</b> · <a href="SECURITY.pt-BR.md">Português (Brasil)</a></p>
 
-O VEYLO ainda está em fase pré-alfa e não tem versões publicadas. Correções de
-segurança são feitas apenas na branch `main`.
+## Supported versions
 
-## Como relatar uma vulnerabilidade
+VEYLO is still pre-alpha and has no published releases. Security fixes are made
+only on the `main` branch.
 
-**Não abra uma issue pública.** Use o recurso de relato privado do GitHub:
+## Reporting a vulnerability
 
-1. Vá até a aba **Security** do repositório.
-2. Clique em **Report a vulnerability**.
-3. Descreva o problema, como reproduzir e o impacto possível.
+**Do not open a public issue.** Use GitHub's private reporting instead:
 
-Você receberá uma resposta assim que possível.
+1. Go to the repository's **Security** tab.
+2. Click **Report a vulnerability**.
+3. Describe the problem, how to reproduce it and its possible impact.
 
-## Problemas no motor do VLC
+You will get a reply as soon as possible.
 
-Se a falha estiver no motor de reprodução (libVLC, decodificadores, demuxers), ela
-provavelmente também afeta o VLC. Nesse caso, relate também ao VideoLAN pelo
-canal oficial descrito em <https://www.videolan.org/security/>.
+## Issues in the VLC engine
+
+If the flaw is in the playback engine (libVLC, decoders, demuxers), it most likely
+affects VLC too. In that case, also report it to VideoLAN through the official
+channel described at <https://www.videolan.org/security/>.

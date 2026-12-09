@@ -1,37 +1,40 @@
-name: Relatar um bug
-description: Algo não funciona como deveria
+name: Report a bug / Relatar um bug
+description: Something doesn't work as it should / Algo não funciona como deveria
 labels: ["bug"]
 body:
-  - type: textarea
-    id: descricao
+  - type: markdown
     attributes:
-      label: O que aconteceu?
-      description: Descreva o problema e o que você esperava que acontecesse.
+      value: You can write in English or Portuguese. / Pode escrever em inglês ou português.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: Describe the problem and what you expected. / Descreva o problema e o que esperava.
     validations:
       required: true
   - type: textarea
-    id: passos
+    id: steps
     attributes:
-      label: Como reproduzir
+      label: Steps to reproduce / Como reproduzir
       placeholder: |
-        1. Abra...
-        2. Clique em...
-        3. Veja o erro
+        1. Open...
+        2. Click...
+        3. See the error
     validations:
       required: true
   - type: input
-    id: sistema
+    id: os
     attributes:
-      label: Sistema operacional
-      placeholder: ex. Bazzite 43, Fedora 45
+      label: Operating system / Sistema operacional
+      placeholder: e.g. Bazzite 43, Fedora 45
     validations:
       required: true
   - type: input
-    id: versao
+    id: version
     attributes:
-      label: Versão ou commit do VEYLO
+      label: VEYLO version or commit / Versão ou commit do VEYLO
   - type: textarea
     id: logs
     attributes:
-      label: Logs ou capturas de tela
+      label: Logs or screenshots / Logs ou capturas de tela
       render: shell

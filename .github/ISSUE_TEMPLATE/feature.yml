@@ -1,0 +1,24 @@
+name: Suggest an idea / Sugerir uma ideia
+description: Propose an improvement or new feature / Proponha uma melhoria ou recurso novo
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. / Pode escrever em inglês ou português.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve? / Qual problema isso resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How do you picture the solution? / Como você imagina a solução?
+      description: Screenshots, sketches or Figma links help a lot. / Prints, rascunhos ou links do Figma ajudam muito.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered / Alternativas consideradas
