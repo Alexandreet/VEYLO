@@ -1,0 +1,74 @@
+# Builds
+build/
+build-*/
+_build/
+out/
+install/
+*.o
+*.obj
+*.lo
+*.la
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+
+# Código-fonte do VLC clonado localmente (baixado pelos scripts, não versionado)
+vlc/
+vlc-src/
+contrib/tarballs/
+
+# Autotools / Meson / CMake
+.deps/
+.libs/
+autom4te.cache/
+config.log
+config.status
+Makefile.in
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+compile_commands.json
+meson-logs/
+meson-private/
+.ninja_*
+build.ninja
+
+# Qt / QML
+*.qmlc
+*.jsc
+*.qm
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+*.pro.user
+*.pro.user.*
+CMakeLists.txt.user*
+.qmlls.ini
+.qtcreator/
+
+# Editores e IDEs
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*~
+.cache/
+.clangd/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Pacotes
+*.AppImage
+*.flatpak
+.flatpak-builder/
+
+# Segredos e configurações locais
+.env
+.env.*
+*.local
