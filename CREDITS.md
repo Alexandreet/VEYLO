@@ -16,7 +16,7 @@ marcas do VideoLAN.
 
 O visual do VEYLO é adaptado do arquivo comunitário do Figma
 **[VLC Redesign (Community)](https://www.figma.com/design/obHOgsK72aMj3pgvjjmEMM/VLC-Redesign--Community-)**,
-criado por **Juxtopposed**, autor do vídeo *"I Redesigned VLC After 25 Years"*.
+criado por **[Juxtopposed](https://www.youtube.com/@juxtopposed)**, autor do vídeo *"I Redesigned VLC After 25 Years"*.
 
 - Licença: [Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 - Alterações: cores, componentes e ícones foram adaptados para Qt/QML, e o

@@ -92,7 +92,7 @@ Resumo do caminho:
 
 O visual do VEYLO se baseia no arquivo comunitário
 [VLC Redesign (Community)](https://www.figma.com/design/obHOgsK72aMj3pgvjjmEMM/VLC-Redesign--Community-)
-no Figma, criado por **Juxtopposed** e publicado sob a licença
+no Figma, criado por **[Juxtopposed](https://www.youtube.com/@juxtopposed)** e publicado sob a licença
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os créditos completos
 estão em [CREDITS.md](CREDITS.md).
 
