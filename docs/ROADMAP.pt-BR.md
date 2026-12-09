@@ -16,6 +16,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [ ] Rampa de cores de destaque (laranja, roxo, rosa e demais)
 
 ## Fase 3: tema e ícones
+- [x] Ícone do app (V de barras de áudio, `data/icons`)
 - [ ] Fonte Inter
 - [ ] Conjunto de ícones em SVG (monocromático e duas cores)
 - [ ] Componentes base: botões, toggles, sliders, dropdowns
