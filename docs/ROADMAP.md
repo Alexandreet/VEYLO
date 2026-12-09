@@ -26,8 +26,8 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] 40 px top bar with centered title (`patches/0013`); window buttons stay with the system title bar
 - [x] Figma control bar on a single row, 54x28 play button (`patches/0012`)
 - [x] Figma 88x28 volume (`patches/0012`)
-- [ ] Bars that appear on hover
-- [ ] Right-click menu with shortcuts
+- [x] Bars hide when the mouse stops (VLC behaviour, checked on Bazzite)
+- [x] Right-click menu with shortcuts and theme colors (`patches/0014`)
 
 ## Phase 5: sidebar
 - [ ] Subtitles, Audio, Video and Playback tabs

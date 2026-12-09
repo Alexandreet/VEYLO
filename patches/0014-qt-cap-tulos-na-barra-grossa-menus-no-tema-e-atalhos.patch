@@ -1,0 +1,238 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 22:39:11 +0000
+Subject: [PATCH] =?UTF-8?q?qt:=20cap=C3=ADtulos=20na=20barra=20grossa,=20m?=
+ =?UTF-8?q?enus=20no=20tema=20e=20atalhos=20nos=20menus?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Na barra de progresso grossa os capítulos viram marcas finas sobre um
+trilho contínuo, em vez de blocos separados com vãos. Os menus
+(clique direito e menu ...) usam as cores do tema VEYLO em vez do estilo
+do sistema, e as ações de reprodução mostram o atalho configurado
+(Espaço, S, P, N, F, Alt+Direita...).
+---
+ modules/gui/qt/menus/menus.cpp          | 35 ++++++++++++++++++++++++-
+ modules/gui/qt/player/qml/SliderBar.qml | 25 +++++++++++++++---
+ modules/gui/qt/style/systempalette.cpp  | 25 ++++++++++++++++++
+ 3 files changed, 81 insertions(+), 4 deletions(-)
+
+diff --git a/modules/gui/qt/menus/menus.cpp b/modules/gui/qt/menus/menus.cpp
+index b188f57..a8b66c8 100644
+--- a/modules/gui/qt/menus/menus.cpp
++++ b/modules/gui/qt/menus/menus.cpp
+@@ -110,6 +110,26 @@ QAction *addDPStaticEntry( QMenu *menu,
+ /**
+  * @brief Add static entries to MIM in menus
+  **/
++/* VEYLO: mostra no menu o atalho de teclado configurado no VLC
++ * (ex.: "key-play-pause" -> "Space"). Só exibe: o atalho continua sendo
++ * tratado pelo módulo de hotkeys, então o contexto fica restrito ao menu. */
++static void setHotkeyText( QAction *action, const char *var )
++{
++    if( !action )
++        return;
++    char *psz = config_GetPsz( var );
++    if( !psz )
++        return;
++    QString key = QString::fromUtf8( psz ).section( QLatin1Char('\t'), 0, 0 );
++    free( psz );
++    key.replace( QLatin1String("Command+"), QLatin1String("Ctrl+") );
++    QKeySequence seq = QKeySequence::fromString( key, QKeySequence::PortableText );
++    if( seq.isEmpty() || seq.toString().isEmpty() )
++        return;
++    action->setShortcut( seq );
++    action->setShortcutContext( Qt::WidgetShortcut );
++}
++
+ template<typename Fun>
+ static QAction* addMIMStaticEntry( QMenu *menu,
+                             const QString& text,
+@@ -586,6 +606,7 @@ void VLCMenuBar::PopupMenuPlaylistEntries( QMenu *menu, qt_intf_t *p_intf )
+             else
+                 THEMPL->togglePlayPause();
+         });
++        setHotkeyText( action, "key-play-pause" );
+ #ifndef __APPLE__ /* No icons in menus in Mac */
+         action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QStringLiteral(":/menu/ic_fluent_play_filled.svg"), menu ) );
+ #endif
+@@ -594,11 +615,13 @@ void VLCMenuBar::PopupMenuPlaylistEntries( QMenu *menu, qt_intf_t *p_intf )
+     {
+         action = addMPLStaticEntry( menu, qtr( "Pause" ),
+                 ":/menu/ic_pause_filled.svg", &PlaylistController::togglePlayPause );
++        setHotkeyText( action, "key-play-pause" );
+     }
+ 
+     /* Stop */
+     action = addMPLStaticEntry( menu, qtr( "&Stop" ),
+             ":/menu/ic_fluent_stop.svg", &PlaylistController::stop );
++    setHotkeyText( action, "key-stop" );
+     if( !hasInput )
+         action->setEnabled( false );
+ 
+@@ -607,13 +630,16 @@ void VLCMenuBar::PopupMenuPlaylistEntries( QMenu *menu, qt_intf_t *p_intf )
+     QAction* previousAction = addMPLStaticEntry( menu, qtr( "Pre&vious" ),
+             ":/menu/ic_fluent_previous.svg", &PlaylistController::prev );
+     previousAction->setEnabled( !bPlaylistEmpty );
++    setHotkeyText( previousAction, "key-prev" );
+     connect( THEMPL, &PlaylistController::isEmptyChanged, previousAction, &QAction::setDisabled);
+ 
+     QAction* nextAction = addMPLStaticEntry( menu, qtr( "Ne&xt" ),
+             ":/menu/ic_fluent_next.svg", &PlaylistController::next );
+     nextAction->setEnabled( !bPlaylistEmpty );
++    setHotkeyText( nextAction, "key-next" );
+     connect( THEMPL, &PlaylistController::isEmptyChanged, nextAction, &QAction::setDisabled);
+     action = addMIMStaticEntry( menu, qtr( "Record" ), ":/menu/ic_fluent_record.svg", &PlayerController::toggleRecord );
++    setHotkeyText( action, "key-record" );
+     if( !hasInput )
+         action->setEnabled( false );
+     menu->addSeparator();
+@@ -631,6 +657,7 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
+         /* Faster/Slower */
+         action = rateMenu->addAction( qtr( "&Faster" ), THEMIM,
+                                   &PlayerController::faster );
++        setHotkeyText( action, "key-faster" );
+ #ifndef __APPLE__ /* No icons in menus in Mac */
+         action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_fast_forward.svg", rateMenu ) );
+ #endif
+@@ -641,6 +668,7 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
+ 
+     action = rateMenu->addAction( qtr( "N&ormal Speed" ), THEMIM,
+                               &PlayerController::normalRate );
++    setHotkeyText( action, "key-rate-normal" );
+ 
+     action = rateMenu->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_rewind.svg", rateMenu ), qtr( "Slower (fine)" ), THEMIM,
+                               &PlayerController::littleslower );
+@@ -649,6 +677,7 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
+     {
+         action = rateMenu->addAction( qtr( "Slo&wer" ), THEMIM,
+                                   &PlayerController::slower );
++        setHotkeyText( action, "key-slower" );
+ #ifndef __APPLE__ /* No icons in menus in Mac */
+         action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_rewind.svg", rateMenu ) );
+ #endif
+@@ -662,12 +691,14 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
+ 
+     action = menu->addAction( qtr( "&Jump Forward" ), THEMIM,
+              &PlayerController::jumpFwd );
++    setHotkeyText( action, "key-jump+short" );
+ #ifndef __APPLE__ /* No icons in menus in Mac */
+     action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_skip_forward_10.svg", menu ) );
+ #endif
+ 
+     action = menu->addAction( qtr( "Jump Bac&kward" ), THEMIM,
+              &PlayerController::jumpBwd );
++    setHotkeyText( action, "key-jump-short" );
+ #ifndef __APPLE__ /* No icons in menus in Mac */
+     action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_skip_back_10.svg", menu ) );
+ #endif
+@@ -758,7 +789,9 @@ QMenu* VLCMenuBar::PopupMenu( qt_intf_t *p_intf, bool show )
+         /* Add a fullscreen switch button, since it is the most used function */
+         if( p_vout )
+         {
+-            menu->addAction(new BooleanPropertyAction(qtr( "&Fullscreen" ), THEMIM, "fullscreen", menu) );
++            QAction *fsAction = new BooleanPropertyAction(qtr( "&Fullscreen" ), THEMIM, "fullscreen", menu);
++            setHotkeyText( fsAction, "key-toggle-fullscreen" );
++            menu->addAction( fsAction );
+             menu->addSeparator();
+         }
+ 
+diff --git a/modules/gui/qt/player/qml/SliderBar.qml b/modules/gui/qt/player/qml/SliderBar.qml
+index 70d998a..a0b6cac 100644
+--- a/modules/gui/qt/player/qml/SliderBar.qml
++++ b/modules/gui/qt/player/qml/SliderBar.qml
+@@ -329,7 +329,7 @@ T.ProgressBar {
+ 
+         Rectangle {
+             id: sliderRect
+-            visible: !Player.hasChapters
++            visible: !Player.hasChapters || control._thick
+             color: control.backgroundColor
+             anchors.fill: parent
+             radius: control._trackRadius
+@@ -341,7 +341,7 @@ T.ProgressBar {
+             anchors.left: parent.left
+             anchors.right: parent.right
+             height: control.barHeight
+-            visible: Player.hasChapters
++            visible: Player.hasChapters && !control._thick
+ 
+             model: Player.chapters
+             Item {
+@@ -435,12 +435,31 @@ T.ProgressBar {
+             }
+         }
+ 
++        // VEYLO: na barra grossa os capítulos viram marcas finas sobre o
++        // trilho, em vez de blocos separados
++        Repeater {
++            model: control._thick && Player.hasChapters ? Player.chapters : null
++
++            Rectangle {
++                readonly property real startPosition: model.startPosition ?? 0.0
++
++                visible: startPosition > 0.0
++                x: control._inset + startPosition * (sliderRect.width - 2 * control._inset) - width / 2
++                y: control._inset
++                z: 1
++                width: VLCStyle.dp(2, VLCStyle.scale)
++                height: control._innerHeight
++                color: control.colorContext.fg.primary
++                opacity: 0.35
++            }
++        }
++
+         Rectangle {
+             id: progressRect
+             x: control._inset
+             y: control._inset
+             width: Math.max(0, control.visualPosition * (parent.width - 2 * control._inset))
+-            visible: !Player.hasChapters
++            visible: !Player.hasChapters || control._thick
+             color: control._playedColor
+             height: control._innerHeight
+             radius: control._innerRadius
+diff --git a/modules/gui/qt/style/systempalette.cpp b/modules/gui/qt/style/systempalette.cpp
+index 43d0ebe..3ad81c9 100644
+--- a/modules/gui/qt/style/systempalette.cpp
++++ b/modules/gui/qt/style/systempalette.cpp
+@@ -17,6 +17,7 @@
+  *****************************************************************************/
+ #include "systempalette.hpp"
+ #include <QGuiApplication>
++#include <QApplication>
+ #include <QPalette>
+ #include <QSettings>
+ #include <QFile>
+@@ -484,6 +485,30 @@ void SystemPalette::makeVeyloPalette(const veylo::ThemeTokens& t)
+ 
+     const QColor shadow = withAlpha(Qt::black, 0.22f);
+ 
++    // VEYLO [figma]: menus (QMenu, ex.: clique direito no vídeo) com as
++    // cores do tema em vez do estilo do sistema
++    if (auto app = qobject_cast<QApplication*>(QCoreApplication::instance()))
++    {
++        const auto css = QStringLiteral(
++            "QMenu { background-color: %1; color: %2; border: 1px solid %3; padding: 4px; }"
++            "QMenu::item { padding: 6px 28px 6px 10px; border-radius: 4px; background: transparent; }"
++            "QMenu::item:selected { background-color: %4; color: %5; }"
++            "QMenu::item:disabled { color: %6; }"
++            "QMenu::separator { height: 1px; background: %3; margin: 4px 6px; }"
++            "QMenu::icon { padding-left: 6px; }")
++            .arg(t.panelAlt.name(), t.fgSecondary.name(), t.dividerBright.name(),
++                 accent.tint.name(), accent.main.name(), t.fgDisabled.name());
++        if (app->styleSheet() != css)
++            app->setStyleSheet(css);
++
++        // os ícones dos menus são coloridos com a cor de texto da paleta
++        QPalette menuPalette = app->palette();
++        for (auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText})
++            menuPalette.setColor(role, t.fgSecondary);
++        menuPalette.setColor(QPalette::Window, t.panelAlt);
++        QApplication::setPalette(menuPalette, "QMenu");
++    }
++
+     // Campos de texto e spinbox têm o mesmo visual
+     auto setInputColors = [&](C::ColorSet CS) {
+         setColor(CS, C::Decoration, C::Border, C::Normal, t.dividerBright);
