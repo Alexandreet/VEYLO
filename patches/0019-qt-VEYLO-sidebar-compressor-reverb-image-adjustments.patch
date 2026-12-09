@@ -1,0 +1,801 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 23:44:10 +0000
+Subject: [PATCH] qt: VEYLO sidebar: compressor, reverb, image adjustments and
+ subtitle appearance
+
+VeyloFilter exposes an audio or video filter (enable + float options) to
+QML with the same logic as VLC's effects panels; used for compressor,
+spatializer (reverb) and adjust. VeyloSubtitleStyle exposes subtitle text
+scale (live via the player), color, outline and background opacity
+(freetype re-reads them for every subtitle).
+---
+ modules/gui/qt/Makefile.am                 |   4 +
+ modules/gui/qt/maininterface/mainui.cpp    |   4 +
+ modules/gui/qt/meson.build                 |   6 +
+ modules/gui/qt/player/qml/VeyloSidebar.qml | 281 ++++++++++++++++++++-
+ modules/gui/qt/player/veylo_filter.cpp     | 146 +++++++++++
+ modules/gui/qt/player/veylo_filter.hpp     |  66 +++++
+ modules/gui/qt/player/veylo_substyle.cpp   |  90 +++++++
+ modules/gui/qt/player/veylo_substyle.hpp   |  55 ++++
+ 8 files changed, 650 insertions(+), 2 deletions(-)
+ create mode 100644 modules/gui/qt/player/veylo_filter.cpp
+ create mode 100644 modules/gui/qt/player/veylo_filter.hpp
+ create mode 100644 modules/gui/qt/player/veylo_substyle.cpp
+ create mode 100644 modules/gui/qt/player/veylo_substyle.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 80591e2..f909c1e 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -292,6 +292,8 @@ libqt_plugin_la_SOURCES = \
+ 	player/delay_estimator.hpp \
+ 	player/player_controller.cpp player/player_controller.hpp player/player_controller_p.hpp \
+ 	player/veylo_equalizer.cpp player/veylo_equalizer.hpp \
++	player/veylo_filter.cpp player/veylo_filter.hpp \
++	player/veylo_substyle.cpp player/veylo_substyle.hpp \
+ 	player/player_controlbar_model.cpp player/player_controlbar_model.hpp \
+ 	player/control_list_model.cpp player/control_list_model.hpp \
+ 	player/control_list_filter.cpp \
+@@ -504,6 +506,8 @@ nodist_libqt_plugin_la_SOURCES = \
+ 	player/input_models.moc.cpp \
+ 	player/player_controller.moc.cpp \
+ 	player/veylo_equalizer.moc.cpp \
++	player/veylo_filter.moc.cpp \
++	player/veylo_substyle.moc.cpp \
+ 	player/player_controlbar_model.moc.cpp \
+ 	player/control_list_model.moc.cpp \
+ 	player/control_list_filter.moc.cpp \
+diff --git a/modules/gui/qt/maininterface/mainui.cpp b/modules/gui/qt/maininterface/mainui.cpp
+index 7e0cdcc..e9366ad 100644
+--- a/modules/gui/qt/maininterface/mainui.cpp
++++ b/modules/gui/qt/maininterface/mainui.cpp
+@@ -26,6 +26,8 @@
+ 
+ #include "player/player_controller.hpp"
+ #include "player/veylo_equalizer.hpp"
++#include "player/veylo_filter.hpp"
++#include "player/veylo_substyle.hpp"
+ #include "player/player_controlbar_model.hpp"
+ #include "player/control_list_model.hpp"
+ #include "player/control_list_filter.hpp"
+@@ -324,6 +326,8 @@ void MainUI::registerQMLTypes()
+         qmlRegisterTypesAndRevisions<QmlSubtitleMenu>( uri, versionMajor );
+         qmlRegisterTypesAndRevisions<QmlAudioMenu>( uri, versionMajor );
+         qmlRegisterTypesAndRevisions<QmlAudioContextMenu>( uri, versionMajor );
++        qmlRegisterTypesAndRevisions<VeyloFilter>( uri, versionMajor ); // VEYLO
++        qmlRegisterTypesAndRevisions<VeyloSubtitleStyle>( uri, versionMajor ); // VEYLO
+         qmlRegisterTypesAndRevisions<VeyloEqualizer>( uri, versionMajor ); // VEYLO
+ 
+         qmlRegisterModule(uri, versionMajor, versionMinor);
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index 0172bfa..540587f 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -121,6 +121,8 @@ moc_headers = files(
+     'player/delay_estimator.hpp',
+     'player/player_controller.hpp',
+     'player/veylo_equalizer.hpp',
++    'player/veylo_filter.hpp',
++    'player/veylo_substyle.hpp',
+     'player/player_controlbar_model.hpp',
+     'player/control_list_model.hpp',
+     'player/control_list_filter.hpp',
+@@ -422,6 +424,10 @@ qt_plugin_sources = files(
+     'player/player_controller.hpp',
+     'player/veylo_equalizer.cpp',
+     'player/veylo_equalizer.hpp',
++    'player/veylo_filter.cpp',
++    'player/veylo_filter.hpp',
++    'player/veylo_substyle.cpp',
++    'player/veylo_substyle.hpp',
+     'player/player_controller_p.hpp',
+     'player/player_controlbar_model.cpp',
+     'player/player_controlbar_model.hpp',
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index 41fae13..44398ee 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -55,12 +55,27 @@ FocusScope {
+         colorSet: ColorContext.View
+     }
+ 
++    VeyloSubtitleStyle {
++        id: subStyle
++        ctx: MainCtx
++    }
++
+     VeyloEqualizer {
+         id: equalizer
+         ctx: MainCtx
+     }
+ 
+-    onCurrentTabChanged: if (currentTab === VeyloSidebar.Tab.Audio) equalizer.reload()
++    onCurrentTabChanged: {
++        if (currentTab === VeyloSidebar.Tab.Subtitles) {
++            subStyle.reload()
++        } else if (currentTab === VeyloSidebar.Tab.Audio) {
++            equalizer.reload()
++            compressor.reload()
++            reverb.reload()
++        } else if (currentTab === VeyloSidebar.Tab.Video) {
++            videoAdjust.reload()
++        }
++    }
+ 
+     // usado pelas páginas de sincronia do VLC; aqui não há navegação
+     QtObject {
+@@ -151,6 +166,100 @@ FocusScope {
+                         onClicked: DialogsProvider.loadSubtitlesFile()
+                     }
+ 
++                    // aparência: tamanho, cor, contorno e fundo
++                    T.Label {
++                        Layout.topMargin: VLCStyle.dp(10, VLCStyle.scale)
++                        text: qsTr("Appearance")
++                        color: viewTheme.fg.secondary
++                        font.pixelSize: VLCStyle.fontSize_normal
++                    }
++
++                    ParamRow {
++                        label: qsTr("Size")
++                        from: 50
++                        to: 300
++                        stepSize: 5
++                        value: subStyle.textScale
++                        valueText: Math.round(value) + "%"
++                        onMoved: (v) => subStyle.textScale = Math.round(v)
++                    }
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++                        T.Label {
++                            Layout.preferredWidth: VLCStyle.dp(90, VLCStyle.scale)
++                            text: qsTr("Color")
++                            color: viewTheme.fg.primary
++                            font.pixelSize: VLCStyle.fontSize_small
++                        }
++
++                        Repeater {
++                            model: ["#ffffff", "#ffe14d", "#c8c8c8", "#5ee0ff", "#7dff7a"]
++
++                            T.AbstractButton {
++                                id: swatch
++
++                                required property string modelData
++                                readonly property bool current: Qt.colorEqual(subStyle.textColor, modelData)
++
++                                implicitWidth: VLCStyle.dp(28, VLCStyle.scale)
++                                implicitHeight: VLCStyle.dp(28, VLCStyle.scale)
++
++                                background: Rectangle {
++                                    radius: VLCStyle.dp(4, VLCStyle.scale)
++                                    color: swatch.modelData
++                                    border.width: swatch.current || swatch.visualFocus ? VLCStyle.dp(2, VLCStyle.scale) : 0
++                                    border.color: viewTheme.accent
++                                }
++
++                                onClicked: subStyle.textColor = modelData
++                            }
++                        }
++
++                        Item { Layout.fillWidth: true }
++                    }
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++                        T.Label {
++                            Layout.preferredWidth: VLCStyle.dp(90, VLCStyle.scale)
++                            text: qsTr("Outline")
++                            color: viewTheme.fg.primary
++                            font.pixelSize: VLCStyle.fontSize_small
++                        }
++
++                        // mesmos níveis das preferências do VLC
++                        Widgets.ComboBoxExt {
++                            readonly property var levels: [0, 2, 4, 6]
++
++                            Layout.fillWidth: true
++                            model: [qsTr("None"), qsTr("Thin"), qsTr("Normal"), qsTr("Thick")]
++                            currentIndex: {
++                                const t = subStyle.outlineThickness
++                                let best = 0
++                                for (let i = 0; i < levels.length; ++i)
++                                    if (Math.abs(levels[i] - t) < Math.abs(levels[best] - t))
++                                        best = i
++                                return best
++                            }
++                            onActivated: (index) => subStyle.outlineThickness = levels[index]
++                        }
++                    }
++
++                    ParamRow {
++                        label: qsTr("Background")
++                        from: 0
++                        to: 100
++                        stepSize: 5
++                        value: Math.round(subStyle.backgroundOpacity * 100 / 255)
++                        valueText: Math.round(value) + "%"
++                        onMoved: (v) => subStyle.backgroundOpacity = Math.round(v * 255 / 100)
++                    }
++
+                     TracksPageSubtitle {
+                         Layout.fillWidth: true
+                         showBackButton: false
+@@ -216,6 +325,36 @@ FocusScope {
+                         }
+                     }
+ 
++                    // mesmos parâmetros e faixas do painel de efeitos do VLC
++                    FilterSection {
++                        id: compressor
++                        title: qsTr("Compressor")
++                        filterName: "compressor"
++                        params: [
++                            { name: "compressor-rms-peak",    label: qsTr("RMS/peak"),    unit: "",          min: 0.0,   max: 1.0,   def: 0.0,   step: 0.001, mult: 1.0 },
++                            { name: "compressor-attack",      label: qsTr("Attack"),      unit: qsTr(" ms"), min: 1.5,   max: 400.0, def: 25.0,  step: 0.1,   mult: 1.0 },
++                            { name: "compressor-release",     label: qsTr("Release"),     unit: qsTr(" ms"), min: 2.0,   max: 800.0, def: 100.0, step: 0.1,   mult: 1.0 },
++                            { name: "compressor-threshold",   label: qsTr("Threshold"),   unit: qsTr(" dB"), min: -30.0, max: 0.0,   def: -11.0, step: 0.01,  mult: 1.0 },
++                            { name: "compressor-ratio",       label: qsTr("Ratio"),       unit: ":1",        min: 1.0,   max: 20.0,  def: 8.0,   step: 0.01,  mult: 1.0 },
++                            { name: "compressor-knee",        label: qsTr("Knee radius"), unit: qsTr(" dB"), min: 1.0,   max: 10.0,  def: 2.5,   step: 0.01,  mult: 1.0 },
++                            { name: "compressor-makeup-gain", label: qsTr("Makeup gain"), unit: qsTr(" dB"), min: 0.0,   max: 24.0,  def: 7.0,   step: 0.01,  mult: 1.0 }
++                        ]
++                    }
++
++                    // o "spatializer" do VLC é um reverb (Freeverb)
++                    FilterSection {
++                        id: reverb
++                        title: qsTr("Reverb")
++                        filterName: "spatializer"
++                        params: [
++                            { name: "spatializer-roomsize", label: qsTr("Room size"), unit: "", min: 0.0, max: 1.1, def: 0.85, step: 0.01, mult: 10.0 },
++                            { name: "spatializer-width",    label: qsTr("Width"),     unit: "", min: 0.0, max: 1.0, def: 1.0,  step: 0.01, mult: 10.0 },
++                            { name: "spatializer-wet",      label: qsTr("Wet"),       unit: "", min: 0.0, max: 1.0, def: 0.4,  step: 0.01, mult: 10.0 },
++                            { name: "spatializer-dry",      label: qsTr("Dry"),       unit: "", min: 0.0, max: 1.0, def: 0.5,  step: 0.01, mult: 10.0 },
++                            { name: "spatializer-damp",     label: qsTr("Damp"),      unit: "", min: 0.0, max: 1.0, def: 0.5,  step: 0.01, mult: 10.0 }
++                        ]
++                    }
++
+                     ActionButton {
+                         text: qsTr("More audio effects...")
+                         onClicked: DialogsProvider.extendedDialog()
+@@ -231,8 +370,23 @@ FocusScope {
+                 Page {
+                     TrackList { model: Player.videoTracks }
+ 
++                    // filtro "adjust" do VLC, mesmas faixas do painel de efeitos
++                    FilterSection {
++                        id: videoAdjust
++                        title: qsTr("Image adjustments")
++                        filterName: "adjust"
++                        video: true
++                        params: [
++                            { name: "brightness", label: qsTr("Brightness"), unit: "",  min: 0.0,  max: 2.0,   def: 1.0, step: 0.01, mult: 1.0 },
++                            { name: "contrast",   label: qsTr("Contrast"),   unit: "",  min: 0.0,  max: 2.0,   def: 1.0, step: 0.01, mult: 1.0 },
++                            { name: "saturation", label: qsTr("Saturation"), unit: "",  min: 0.0,  max: 3.0,   def: 1.0, step: 0.01, mult: 1.0 },
++                            { name: "hue",        label: qsTr("Hue"),        unit: "°", min: -180, max: 180,   def: 0.0, step: 1.0,  mult: 1.0 },
++                            { name: "gamma",      label: qsTr("Gamma"),      unit: "",  min: 0.01, max: 10.0,  def: 1.0, step: 0.01, mult: 1.0 }
++                        ]
++                    }
++
+                     ActionButton {
+-                        text: qsTr("Video adjustments...")
++                        text: qsTr("More video effects...")
+                         onClicked: DialogsProvider.extendedDialog()
+                     }
+ 
+@@ -307,6 +461,129 @@ FocusScope {
+         }
+     }
+ 
++    // filtro de áudio com toggle e um slider por parâmetro
++    component FilterSection: ColumnLayout {
++        id: section
++
++        property string title
++        property alias filterName: filter.name
++        property alias video: filter.video
++        property var params: []
++
++        function reload() { filter.reload() }
++
++        Layout.fillWidth: true
++        Layout.topMargin: VLCStyle.dp(10, VLCStyle.scale)
++        spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++        VeyloFilter {
++            id: filter
++            ctx: MainCtx
++        }
++
++        RowLayout {
++            Layout.fillWidth: true
++
++            T.Label {
++                Layout.fillWidth: true
++                text: section.title
++                color: viewTheme.fg.secondary
++                font.pixelSize: VLCStyle.fontSize_normal
++            }
++
++            Widgets.CheckButton {
++                checked: filter.enabled
++                onCheckedChanged: if (filter.enabled !== checked) filter.enabled = checked
++            }
++        }
++
++        Repeater {
++            model: section.params
++
++            RowLayout {
++                id: paramRow
++
++                required property var modelData
++
++                Layout.fillWidth: true
++                enabled: filter.enabled
++                opacity: enabled ? 1.0 : 0.5
++                spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++                T.Label {
++                    Layout.preferredWidth: VLCStyle.dp(90, VLCStyle.scale)
++                    text: paramRow.modelData.label
++                    color: viewTheme.fg.primary
++                    font.pixelSize: VLCStyle.fontSize_small
++                    elide: Text.ElideRight
++                }
++
++                Widgets.SliderExt {
++                    id: paramSlider
++
++                    Layout.fillWidth: true
++                    from: paramRow.modelData.min
++                    to: paramRow.modelData.max
++                    stepSize: paramRow.modelData.step
++                    value: {
++                        filter.revision // relê quando o filtro recarrega
++                        return filter.value(paramRow.modelData.name, paramRow.modelData.def)
++                    }
++                    onMoved: filter.setValue(paramRow.modelData.name, value)
++                }
++
++                T.Label {
++                    Layout.preferredWidth: VLCStyle.dp(56, VLCStyle.scale)
++                    horizontalAlignment: Text.AlignRight
++                    text: (paramSlider.value * paramRow.modelData.mult).toFixed(1) + paramRow.modelData.unit
++                    color: viewTheme.fg.primary
++                    font.pixelSize: VLCStyle.fontSize_small
++                }
++            }
++        }
++    }
++
++    // rótulo, slider horizontal e valor
++    component ParamRow: RowLayout {
++        id: paramRowItem
++
++        property string label
++        property real from
++        property real to
++        property real stepSize
++        property real value
++        property string valueText
++        signal moved(real v)
++
++        Layout.fillWidth: true
++        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++        T.Label {
++            Layout.preferredWidth: VLCStyle.dp(90, VLCStyle.scale)
++            text: paramRowItem.label
++            color: viewTheme.fg.primary
++            font.pixelSize: VLCStyle.fontSize_small
++            elide: Text.ElideRight
++        }
++
++        Widgets.SliderExt {
++            Layout.fillWidth: true
++            from: paramRowItem.from
++            to: paramRowItem.to
++            stepSize: paramRowItem.stepSize
++            value: paramRowItem.value
++            onMoved: paramRowItem.moved(value)
++        }
++
++        T.Label {
++            Layout.preferredWidth: VLCStyle.dp(56, VLCStyle.scale)
++            horizontalAlignment: Text.AlignRight
++            text: paramRowItem.valueText
++            color: viewTheme.fg.primary
++            font.pixelSize: VLCStyle.fontSize_small
++        }
++    }
++
+     component ActionButton: T.Button {
+         id: actionButton
+ 
+diff --git a/modules/gui/qt/player/veylo_filter.cpp b/modules/gui/qt/player/veylo_filter.cpp
+new file mode 100644
+index 0000000..29b5ae6
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_filter.cpp
+@@ -0,0 +1,146 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_filter.cpp: filtro de áudio ou vídeo com parâmetros float exposto
++ * ao QML (VEYLO)
++ *
++ * Mesma lógica dos painéis de efeitos do VLC (extended_panels.cpp): os
++ * valores vão para as variáveis do aout/vout e para a configuração.
++ *****************************************************************************/
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_filter.hpp"
++
++#include "qt.hpp"
++#include "maininterface/mainctx.hpp"
++#include "player/player_controller.hpp"
++
++#include <vlc_common.h>
++#include <vlc_aout.h>
++#include <vlc_vout.h>
++#include <vlc_player.h>
++#include <vlc_configuration.h>
++
++VeyloFilter::VeyloFilter(QObject *parent)
++    : QObject(parent)
++{
++}
++
++void VeyloFilter::setCtx(MainCtx *ctx)
++{
++    if (m_ctx == ctx)
++        return;
++    m_ctx = ctx;
++    emit ctxChanged();
++    reload();
++}
++
++void VeyloFilter::setName(const QString &name)
++{
++    if (m_name == name)
++        return;
++    m_name = name;
++    emit nameChanged();
++    reload();
++}
++
++void VeyloFilter::setVideo(bool video)
++{
++    if (m_video == video)
++        return;
++    m_video = video;
++    emit nameChanged();
++    reload();
++}
++
++QStringList VeyloFilter::chain() const
++{
++    const char *type = m_video ? "video-filter" : "audio-filter";
++    char *psz = nullptr;
++    if (m_video)
++    {
++        if (SharedVOutThread vout = THEMIM->getVout())
++            psz = var_GetString(vout.get(), type);
++    }
++    else if (SharedAOut aout = THEMIM->getAout())
++        psz = var_GetString(aout.get(), type);
++    if (!psz)
++        psz = config_GetPsz(type);
++    const QStringList list = QString::fromUtf8(psz ? psz : "").split(QLatin1Char(':'), Qt::SkipEmptyParts);
++    free(psz);
++    return list;
++}
++
++void VeyloFilter::reload()
++{
++    if (!m_ctx || m_name.isEmpty())
++        return;
++    const bool enabled = chain().contains(m_name);
++    if (enabled != m_enabled)
++    {
++        m_enabled = enabled;
++        emit enabledChanged();
++    }
++    ++m_revision;
++    emit revisionChanged();
++}
++
++void VeyloFilter::setEnabled(bool enabled)
++{
++    if (!m_ctx || m_name.isEmpty() || m_enabled == enabled)
++        return;
++
++    if (m_video)
++    {
++        QStringList list = chain();
++        list.removeAll(m_name);
++        if (enabled)
++            list.append(m_name);
++        const QByteArray value = list.join(QLatin1Char(':')).toUtf8();
++        if (SharedVOutThread vout = THEMIM->getVout())
++            var_SetString(vout.get(), "video-filter", value.constData());
++        config_PutPsz("video-filter", value.constData());
++    }
++    else
++    {
++        vlc_player_aout_EnableFilter(m_ctx->getIntf()->p_player, qtu(m_name), enabled);
++    }
++
++    m_enabled = enabled;
++    emit enabledChanged();
++}
++
++double VeyloFilter::value(const QString &var, double defaultValue) const
++{
++    if (!m_ctx)
++        return defaultValue;
++    const QByteArray name = var.toUtf8();
++    if (m_video)
++    {
++        if (SharedVOutThread vout = THEMIM->getVout(); vout && var_Type(vout.get(), name.constData()) != 0)
++            return var_GetFloat(vout.get(), name.constData());
++    }
++    else if (SharedAOut aout = THEMIM->getAout(); aout && var_Type(aout.get(), name.constData()) != 0)
++        return var_GetFloat(aout.get(), name.constData());
++
++    if (!config_FindConfig(name.constData()))
++        return defaultValue;
++    return config_GetFloat(name.constData());
++}
++
++void VeyloFilter::setValue(const QString &var, double value)
++{
++    if (!m_ctx)
++        return;
++    const QByteArray name = var.toUtf8();
++    if (m_video)
++    {
++        if (SharedVOutThread vout = THEMIM->getVout(); vout && var_Type(vout.get(), name.constData()) != 0)
++            var_SetFloat(vout.get(), name.constData(), float(value));
++    }
++    else if (SharedAOut aout = THEMIM->getAout())
++        var_SetFloat(aout.get(), name.constData(), float(value));
++    if (config_FindConfig(name.constData()))
++        config_PutFloat(name.constData(), float(value));
++}
+diff --git a/modules/gui/qt/player/veylo_filter.hpp b/modules/gui/qt/player/veylo_filter.hpp
+new file mode 100644
+index 0000000..6406d90
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_filter.hpp
+@@ -0,0 +1,66 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_filter.hpp: filtro de áudio ou vídeo com parâmetros float exposto
++ * ao QML (compressor, reverb, ajustes de imagem) (VEYLO)
++ *****************************************************************************/
++#ifndef VEYLO_FILTER_HPP
++#define VEYLO_FILTER_HPP
++
++#include <QObject>
++#include <QString>
++#include <QQmlEngine>
++
++#include "maininterface/mainctx.hpp"
++
++class VeyloFilter : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    Q_PROPERTY(MainCtx* ctx READ ctx WRITE setCtx NOTIFY ctxChanged FINAL)
++    // nome do módulo, ex.: "compressor", "spatializer" ou "adjust"
++    Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged FINAL)
++    // false: filtro de áudio ("audio-filter"); true: de vídeo ("video-filter")
++    Q_PROPERTY(bool video READ video WRITE setVideo NOTIFY nameChanged FINAL)
++    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged FINAL)
++    // muda quando os valores precisam ser relidos
++    Q_PROPERTY(int revision READ revision NOTIFY revisionChanged FINAL)
++
++public:
++    explicit VeyloFilter(QObject *parent = nullptr);
++
++    MainCtx* ctx() const { return m_ctx; }
++    void setCtx(MainCtx *ctx);
++
++    QString name() const { return m_name; }
++    void setName(const QString &name);
++
++    bool video() const { return m_video; }
++    void setVideo(bool video);
++
++    bool enabled() const { return m_enabled; }
++    void setEnabled(bool enabled);
++
++    int revision() const { return m_revision; }
++
++    Q_INVOKABLE double value(const QString &var, double defaultValue) const;
++    Q_INVOKABLE void setValue(const QString &var, double value);
++    Q_INVOKABLE void reload();
++
++signals:
++    void ctxChanged();
++    void nameChanged();
++    void enabledChanged();
++    void revisionChanged();
++
++private:
++    QStringList chain() const;
++
++    MainCtx *m_ctx = nullptr;
++    QString m_name;
++    bool m_video = false;
++    bool m_enabled = false;
++    int m_revision = 0;
++};
++
++#endif
+diff --git a/modules/gui/qt/player/veylo_substyle.cpp b/modules/gui/qt/player/veylo_substyle.cpp
+new file mode 100644
+index 0000000..c08e89f
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_substyle.cpp
+@@ -0,0 +1,90 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_substyle.cpp: aparência das legendas exposta ao QML (VEYLO)
++ *
++ * O tamanho vai pelo player (vale na hora). Cor, contorno e fundo são lidos
++ * pelo renderizador freetype a cada legenda (UpdateDefaultLiveStyles), então
++ * gravar na configuração já muda as próximas legendas.
++ *****************************************************************************/
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_substyle.hpp"
++
++#include "qt.hpp"
++#include "maininterface/mainctx.hpp"
++
++#include <vlc_common.h>
++#include <vlc_player.h>
++#include <vlc_configuration.h>
++
++VeyloSubtitleStyle::VeyloSubtitleStyle(QObject *parent)
++    : QObject(parent)
++{
++}
++
++void VeyloSubtitleStyle::setCtx(MainCtx *ctx)
++{
++    if (m_ctx == ctx)
++        return;
++    m_ctx = ctx;
++    emit changed();
++}
++
++int VeyloSubtitleStyle::textScale() const
++{
++    if (!m_ctx)
++        return 100;
++    vlc_player_t *player = m_ctx->getIntf()->p_player;
++    vlc_player_Lock(player);
++    const int scale = vlc_player_GetSubtitleTextScale(player);
++    vlc_player_Unlock(player);
++    return scale;
++}
++
++void VeyloSubtitleStyle::setTextScale(int scale)
++{
++    if (!m_ctx || scale == textScale())
++        return;
++    scale = qBound(10, scale, 500);
++    vlc_player_t *player = m_ctx->getIntf()->p_player;
++    vlc_player_Lock(player);
++    vlc_player_SetSubtitleTextScale(player, scale);
++    vlc_player_Unlock(player);
++    config_PutInt("sub-text-scale", scale);
++    emit changed();
++}
++
++QColor VeyloSubtitleStyle::textColor() const
++{
++    return QColor::fromRgb(QRgb(config_GetInt("freetype-color") & 0xFFFFFF));
++}
++
++void VeyloSubtitleStyle::setTextColor(const QColor &color)
++{
++    config_PutInt("freetype-color", color.rgb() & 0xFFFFFF);
++    emit changed();
++}
++
++int VeyloSubtitleStyle::outlineThickness() const
++{
++    return config_GetInt("freetype-outline-thickness");
++}
++
++void VeyloSubtitleStyle::setOutlineThickness(int thickness)
++{
++    config_PutInt("freetype-outline-thickness", qBound(0, thickness, 50));
++    emit changed();
++}
++
++int VeyloSubtitleStyle::backgroundOpacity() const
++{
++    return config_GetInt("freetype-background-opacity");
++}
++
++void VeyloSubtitleStyle::setBackgroundOpacity(int opacity)
++{
++    config_PutInt("freetype-background-opacity", qBound(0, opacity, 255));
++    emit changed();
++}
+diff --git a/modules/gui/qt/player/veylo_substyle.hpp b/modules/gui/qt/player/veylo_substyle.hpp
+new file mode 100644
+index 0000000..6039053
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_substyle.hpp
+@@ -0,0 +1,55 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_substyle.hpp: aparência das legendas exposta ao QML (VEYLO)
++ *****************************************************************************/
++#ifndef VEYLO_SUBSTYLE_HPP
++#define VEYLO_SUBSTYLE_HPP
++
++#include <QObject>
++#include <QColor>
++#include <QQmlEngine>
++
++#include "maininterface/mainctx.hpp"
++
++class VeyloSubtitleStyle : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    Q_PROPERTY(MainCtx* ctx READ ctx WRITE setCtx NOTIFY changed FINAL)
++    // tamanho do texto em %, 10 a 500 (sub-text-scale)
++    Q_PROPERTY(int textScale READ textScale WRITE setTextScale NOTIFY changed FINAL)
++    Q_PROPERTY(QColor textColor READ textColor WRITE setTextColor NOTIFY changed FINAL)
++    // espessura do contorno, 0 a 50 (freetype-outline-thickness)
++    Q_PROPERTY(int outlineThickness READ outlineThickness WRITE setOutlineThickness NOTIFY changed FINAL)
++    // opacidade do fundo, 0 a 255 (freetype-background-opacity)
++    Q_PROPERTY(int backgroundOpacity READ backgroundOpacity WRITE setBackgroundOpacity NOTIFY changed FINAL)
++
++public:
++    explicit VeyloSubtitleStyle(QObject *parent = nullptr);
++
++    MainCtx* ctx() const { return m_ctx; }
++    void setCtx(MainCtx *ctx);
++
++    int textScale() const;
++    void setTextScale(int scale);
++
++    QColor textColor() const;
++    void setTextColor(const QColor &color);
++
++    int outlineThickness() const;
++    void setOutlineThickness(int thickness);
++
++    int backgroundOpacity() const;
++    void setBackgroundOpacity(int opacity);
++
++    Q_INVOKABLE void reload() { emit changed(); }
++
++signals:
++    void changed();
++
++private:
++    MainCtx *m_ctx = nullptr;
++};
++
++#endif
