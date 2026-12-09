@@ -1,0 +1,21 @@
+name: Sugerir uma ideia
+description: Proponha uma melhoria ou recurso novo
+labels: ["melhoria"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: solucao
+    attributes:
+      label: Como você imagina a solução?
+      description: Prints, rascunhos ou links do Figma ajudam muito.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
