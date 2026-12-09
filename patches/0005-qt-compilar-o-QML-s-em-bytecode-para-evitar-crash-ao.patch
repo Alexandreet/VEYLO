@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Wed, 9 Dec 2026 21:02:30 +0000
+Subject: [PATCH] =?UTF-8?q?qt:=20compilar=20o=20QML=20s=C3=B3=20em=20bytec?=
+ =?UTF-8?q?ode=20para=20evitar=20crash=20ao=20abrir=20arquivo?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Com Qt 6.10, o código C++ que o qmlcachegen gera (AOT) para
+PlaylistDelegate.qml chama QMetaType::fromName("VLCTick"). VLCTick é uma
+classe abstrata que nunca é registrada como tipo, então o resultado é
+nulo e o player trava (SIGSEGV em QMetaObject::methodOffset) assim que o
+primeiro arquivo entra na fila.
+
+Gerar só bytecode (--only-bytecode) mantém o cache do QML e evita o código
+AOT. É o mesmo que o build com Meson já faz, que não usa qmlcachegen.
+--validate-basic-blocks sai porque não combina com --only-bytecode.
+
+SPDX-License-Identifier: GPL-2.0-or-later
+---
+ modules/gui/qt/Makefile.am | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 1569d2a..77629ba 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -1834,7 +1834,12 @@ cachegen_verbose__0 = $(cachegen_verbose_0)
+ # We need to use --bare because we need to support cross compilation:
+ QML_CACHEGEN_EXTRA_ARGS += --bare -I $(QT_QML_DIRECTORY)
+ 
+-QML_CACHEGEN_EXTRA_ARGS += --validate-basic-blocks
++# VEYLO: (era --validate-basic-blocks, que não combina com --only-bytecode)
++# VEYLO: gerar só bytecode, sem compilar o QML para C++ (AOT). Com Qt 6.10 o
++# código AOT de PlaylistDelegate.qml procura o tipo "VLCTick" com
++# QMetaType::fromName(), que não está registrado (VLCTick é abstrato), e o
++# player trava ao abrir o primeiro arquivo.
++QML_CACHEGEN_EXTRA_ARGS += --only-bytecode
+ 
+ # Each .qml/.js/.mjs is compiled with its module's res.qrc as prerequisite. The
+ # per-module qrc isn't derivable from the target path, so pick it out of $^.

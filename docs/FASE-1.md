@@ -126,6 +126,10 @@ continua o do VLC. Trocar ícones e logo faz parte da Fase 3.
 
 ## Se der erro
 
+> **O player fechava sozinho ao abrir um arquivo?** Isso foi corrigido no
+> `patches/0005`. Atualize com `git pull`, depois rode
+> `./scripts/fetch-vlc.sh --reset` e `./scripts/build.sh` dentro do container.
+
 1. Copie as últimas 20 linhas do terminal.
 2. Mande para o Claude no projeto, dizendo qual comando você rodou.
 
