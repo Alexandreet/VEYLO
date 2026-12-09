@@ -16,6 +16,7 @@ Planned build order. Each phase delivers something usable before the next one.
 - [ ] Accent color ramp (orange, purple, pink and others)
 
 ## Phase 3: theme and icons
+- [x] App icon (V made of audio bars, `data/icons`)
 - [ ] Inter typeface
 - [ ] SVG icon set (monochrome and two-tone)
 - [ ] Base components: buttons, toggles, sliders, dropdowns

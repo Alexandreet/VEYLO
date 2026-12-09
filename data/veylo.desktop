@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Desktop Entry]
+Type=Application
+Name=VEYLO
+GenericName=Media Player
+GenericName[pt_BR]=Reprodutor de mídia
+Comment=Play videos and music
+Comment[pt_BR]=Reproduza vídeos e músicas
+Exec=veylo %U
+TryExec=veylo
+Icon=veylo
+Terminal=false
+StartupWMClass=veylo
+Categories=AudioVideo;Player;Video;Audio;Qt;
+Keywords=video;music;player;media;movie;audio;
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mpeg;audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/mp4;audio/x-vorbis+ogg;
