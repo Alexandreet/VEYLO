@@ -18,7 +18,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 
 ## Fase 3: tema e ícones
 - [x] Ícone do app (V de barras de áudio, `data/icons`)
-- [ ] Fonte Inter
+- [x] Fonte Inter (`patches/0004`; no Fedora vem do pacote `rsms-inter-fonts`)
 - [ ] Conjunto de ícones em SVG (monocromático e duas cores)
 - [ ] Componentes base: botões, toggles, sliders, dropdowns
 
