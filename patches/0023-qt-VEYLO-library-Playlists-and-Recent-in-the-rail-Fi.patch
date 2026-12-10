@@ -1,0 +1,720 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 00:38:19 +0000
+Subject: [PATCH] qt: VEYLO library: Playlists and Recent in the rail, Figma
+ video cards and header
+
+- Playlists (video and music together) and Recent are top-level rail
+  items; Videos and Music no longer carry their own Playlists tab.
+- Video grid cards are 16:9 with 12 px radius, a 16/400 title and the
+  duration as a badge on the thumbnail; media with unknown duration no
+  longer shows '-1 ms'.
+- Page header: 16/600 title, item count and an always visible search
+  field (VeyloSearchField) instead of the search popup button.
+- On the first run with a media library and no folders, add the user's
+  Videos and Music folders once.
+---
+ modules/gui/qt/Makefile.am                    |   3 +
+ .../gui/qt/maininterface/navigationmodel.cpp  |  11 +-
+ .../gui/qt/maininterface/qml/MainDisplay.qml  |   7 +
+ modules/gui/qt/medialibrary/medialib.cpp      |  38 ++++++
+ modules/gui/qt/medialibrary/medialib.hpp      |   1 +
+ .../gui/qt/medialibrary/qml/MusicDisplay.qml  |   5 +-
+ .../qt/medialibrary/qml/PlaylistMediaList.qml |   8 +-
+ .../qml/VeyloPlaylistsDisplay.qml             |  99 ++++++++++++++
+ .../medialibrary/qml/VeyloRecentDisplay.qml   |  63 +++++++++
+ .../gui/qt/medialibrary/qml/VideoDisplay.qml  |   5 +-
+ .../qt/medialibrary/qml/VideoGridDisplay.qml  |   7 +
+ .../gui/qt/medialibrary/qml/VideoGridItem.qml |  32 ++++-
+ modules/gui/qt/style/qml/VLCStyle.qml         |   4 +-
+ modules/gui/qt/widgets/qml/GridItem.qml       |   2 +
+ .../qt/widgets/qml/GridSortFilterControls.qml |   8 +-
+ modules/gui/qt/widgets/qml/PageExt.qml        |  22 +++
+ .../gui/qt/widgets/qml/VeyloSearchField.qml   | 126 ++++++++++++++++++
+ 17 files changed, 422 insertions(+), 19 deletions(-)
+ create mode 100644 modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml
+ create mode 100644 modules/gui/qt/medialibrary/qml/VeyloRecentDisplay.qml
+ create mode 100644 modules/gui/qt/widgets/qml/VeyloSearchField.qml
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index f909c1e..cf6c65d 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -1139,6 +1139,8 @@ libqml_module_medialibrary_a_QML = \
+ 	medialibrary/qml/PlaylistMedia.qml \
+ 	medialibrary/qml/PlaylistMediaDisplay.qml \
+ 	medialibrary/qml/VideoPlaylistsDisplay.qml \
++	medialibrary/qml/VeyloPlaylistsDisplay.qml \
++	medialibrary/qml/VeyloRecentDisplay.qml \
+ 	medialibrary/qml/VideoGridItem.qml \
+ 	medialibrary/qml/VideoInfoExpandPanel.qml \
+ 	medialibrary/qml/VideoListDisplay.qml \
+@@ -1387,6 +1389,7 @@ libqml_module_widgets_a_QML = \
+ 	widgets/qml/ScaledImage.qml \
+ 	widgets/qml/TextAutoScroller.qml \
+ 	widgets/qml/SearchBox.qml \
++	widgets/qml/VeyloSearchField.qml \
+ 	widgets/qml/SliderExt.qml \
+ 	widgets/qml/SortControl.qml \
+ 	widgets/qml/SplitButton.qml \
+diff --git a/modules/gui/qt/maininterface/navigationmodel.cpp b/modules/gui/qt/maininterface/navigationmodel.cpp
+index 066af78..9339076 100644
+--- a/modules/gui/qt/maininterface/navigationmodel.cpp
++++ b/modules/gui/qt/maininterface/navigationmodel.cpp
+@@ -270,8 +270,7 @@ public:
+         if (m_hasMedialib)
+         {
+             ModelEntry videoEntry{ qtr("Videos"), "video", VLCIcons::topbar_video, QStringLiteral(":/icons/ic_fluent_filmstrip.svg") };
+-            videoEntry.children.emplace_back(qtr("All"), "all");
+-            videoEntry.children.emplace_back(qtr("Playlists"), "playlists");
++            // VEYLO: as playlists ficam no item próprio "Playlists"
+             m_model.children.push_back(std::move(videoEntry));
+ 
+             ModelEntry musicEntry{ qtr("Music"), "music", VLCIcons::topbar_music, QStringLiteral(":/icons/ic_fluent_music_note_2.svg") };
+@@ -279,12 +278,18 @@ public:
+             musicEntry.children.emplace_back(qtr("Albums"), "albums");
+             musicEntry.children.emplace_back(qtr("Tracks"), "tracks");
+             musicEntry.children.emplace_back(qtr("Genres"), "genres");
+-            musicEntry.children.emplace_back(qtr("Playlists"), "playlists");
+             m_model.children.push_back(std::move(musicEntry));
+         }
+ 
+         m_model.children.emplace_back(qtr("Network"), "network", VLCIcons::topbar_network, QStringLiteral(":/icons/ic_fluent_wifi_1.svg"));
+ 
++        // VEYLO: Playlists e Recentes como itens próprios do trilho (Figma)
++        if (m_hasMedialib)
++        {
++            m_model.children.emplace_back(qtr("Playlists"), "playlists", VLCIcons::playlist, QStringLiteral(":/icons/ic_fluent_apps_list.svg"));
++            m_model.children.emplace_back(qtr("Recent"), "recent", VLCIcons::history, QStringLiteral(":/icons/ic_fluent_clock.svg"));
++        }
++
+         ModelEntry discoverEntry{ qtr("Discover"), "discover", VLCIcons::topbar_discover, QStringLiteral(":/icons/ic_fluent_globe.svg") };
+         discoverEntry.children.emplace_back(qtr("Services"), "services");
+ 
+diff --git a/modules/gui/qt/maininterface/qml/MainDisplay.qml b/modules/gui/qt/maininterface/qml/MainDisplay.qml
+index 5c31a50..3996110 100644
+--- a/modules/gui/qt/maininterface/qml/MainDisplay.qml
++++ b/modules/gui/qt/maininterface/qml/MainDisplay.qml
+@@ -116,6 +116,13 @@ FocusScope {
+         }, {
+             name: "music",
+             url: "qrc:///qt/qml/VLC/MediaLibrary/MusicDisplay.qml"
++        }, {
++            // VEYLO: Playlists (vídeo e música juntas) e Recentes
++            name: "playlists",
++            url: "qrc:///qt/qml/VLC/MediaLibrary/VeyloPlaylistsDisplay.qml"
++        }, {
++            name: "recent",
++            url: "qrc:///qt/qml/VLC/MediaLibrary/VeyloRecentDisplay.qml"
+         }, {
+             name: "network",
+             url: "qrc:///qt/qml/VLC/Network/BrowseDisplay.qml"
+diff --git a/modules/gui/qt/medialibrary/medialib.cpp b/modules/gui/qt/medialibrary/medialib.cpp
+index 173d3ab..665ee6e 100644
+--- a/modules/gui/qt/medialibrary/medialib.cpp
++++ b/modules/gui/qt/medialibrary/medialib.cpp
+@@ -24,6 +24,11 @@
+ #include <utility>
+ 
+ #include <QQmlEngine>
++#include <QSettings>
++
++#include <vlc_configuration.h>
++#include <vlc_url.h>
++#include <vlc_cxx_helpers.hpp>
+ 
+ MediaLib::MediaLib(qt_intf_t *_intf, vlc::playlist::PlaylistController* playlistController, QObject *_parent)
+     : QObject( _parent )
+@@ -37,6 +42,39 @@ MediaLib::MediaLib(qt_intf_t *_intf, vlc::playlist::PlaylistController* playlist
+     m_event_cb.reset( vlc_ml_event_register_callback( m_ml, MediaLib::onMediaLibraryEvent,
+                                                       this ) );
+     m_runner = new ThreadRunner();
++
++    addDefaultFoldersOnce();
++}
++
++/* VEYLO: a biblioteca começa vazia quando o assistente de primeira execução
++ * já rodou antes (num build sem libmedialibrary) ou foi pulado. Na primeira
++ * vez em que a biblioteca existe sem nenhuma pasta, adiciona as pastas
++ * Vídeos e Música do usuário. Só acontece uma vez: se o usuário remover as
++ * pastas depois, elas não voltam. */
++void MediaLib::addDefaultFoldersOnce()
++{
++    QSettings *settings = m_intf->mainSettings;
++    if (!m_ml || !settings || settings->value("VEYLO/ml-default-folders", false).toBool())
++        return;
++
++    vlc_ml_folder_list_t *entryPoints = vlc_ml_list_entry_points(m_ml, nullptr);
++    const bool empty = entryPoints == nullptr || entryPoints->i_nb_items == 0;
++    if (entryPoints)
++        vlc_ml_release(entryPoints);
++
++    if (empty)
++    {
++        for (auto target : { VLC_VIDEOS_DIR, VLC_MUSIC_DIR })
++        {
++            auto folder = vlc::wrap_cptr(config_GetUserDir(target));
++            if (!folder)
++                continue;
++            auto mrl = vlc::wrap_cptr(vlc_path2uri(folder.get(), nullptr));
++            if (mrl)
++                vlc_ml_add_folder(m_ml, mrl.get());
++        }
++    }
++    settings->setValue("VEYLO/ml-default-folders", true);
+ }
+ 
+ MediaLib::~MediaLib()
+diff --git a/modules/gui/qt/medialibrary/medialib.hpp b/modules/gui/qt/medialibrary/medialib.hpp
+index 84707b1..53734d8 100644
+--- a/modules/gui/qt/medialibrary/medialib.hpp
++++ b/modules/gui/qt/medialibrary/medialib.hpp
+@@ -46,6 +46,7 @@ public:
+     Q_PROPERTY(bool idle READ idle NOTIFY idleChanged FINAL)
+ 
+ private:
++    void addDefaultFoldersOnce();
+     MediaLib(qt_intf_t* _intf, vlc::playlist::PlaylistController* playlistController, QObject* _parent = nullptr );
+     ~MediaLib();
+     friend class QMLSingleton<MediaLib>;
+diff --git a/modules/gui/qt/medialibrary/qml/MusicDisplay.qml b/modules/gui/qt/medialibrary/qml/MusicDisplay.qml
+index f6447bc..2af8003 100644
+--- a/modules/gui/qt/medialibrary/qml/MusicDisplay.qml
++++ b/modules/gui/qt/medialibrary/qml/MusicDisplay.qml
+@@ -50,11 +50,8 @@ Widgets.PageLoader {
+             displayText: qsTr("Genres"),
+             name: "genres" ,
+             url: "qrc:///qt/qml/VLC/MediaLibrary/MusicGenresDisplay.qml"
+-        }, {
+-            displayText: qsTr("Playlists"),
+-            name: "playlists" ,
+-            url: "qrc:///qt/qml/VLC/MediaLibrary/MusicPlaylistsDisplay.qml"
+         }
++        // VEYLO: playlists no item próprio "Playlists" do trilho
+     ]
+ 
+     property int displayMarginBeginning: 0
+diff --git a/modules/gui/qt/medialibrary/qml/PlaylistMediaList.qml b/modules/gui/qt/medialibrary/qml/PlaylistMediaList.qml
+index b72fcd7..60b4486 100644
+--- a/modules/gui/qt/medialibrary/qml/PlaylistMediaList.qml
++++ b/modules/gui/qt/medialibrary/qml/PlaylistMediaList.qml
+@@ -43,6 +43,9 @@ MainViewLoader {
+ 
+     property bool isMusic: false
+ 
++    // VEYLO: true na página "Playlists" do trilho, que junta vídeo e música
++    property bool allTypes: false
++
+     readonly property int currentIndex: currentItem?.currentIndex ?? -1
+ 
+     property Component header: null
+@@ -99,8 +102,9 @@ MainViewLoader {
+         id: playlistModel
+         ml: MediaLib
+ 
+-        playlistType: isMusic ? MLPlaylistListModel.PLAYLIST_TYPE_AUDIO
+-                              : MLPlaylistListModel.PLAYLIST_TYPE_VIDEO
++        playlistType: allTypes ? MLPlaylistListModel.PLAYLIST_TYPE_ALL
++                               : isMusic ? MLPlaylistListModel.PLAYLIST_TYPE_AUDIO
++                                         : MLPlaylistListModel.PLAYLIST_TYPE_VIDEO
+ 
+         coverSize: (isMusic) ? Qt.size(512, 512)
+                              : Qt.size(1024, 640)
+diff --git a/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml b/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml
+new file mode 100644
+index 0000000..9d6a0ea
+--- /dev/null
++++ b/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml
+@@ -0,0 +1,99 @@
++/*****************************************************************************
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ *
++ * VEYLO: página "Playlists" do trilho de ícones, com as playlists de vídeo
++ * e de música juntas. Baseada em VideoPlaylistsDisplay.qml do VLC.
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Layouts
++import QtQml.Models
++
++import VLC.MainInterface
++import VLC.MediaLibrary
++
++import VLC.Widgets as Widgets
++import VLC.Style
++
++Widgets.PageLoader {
++    id: root
++
++    property int displayMarginBeginning: 0
++    property int displayMarginEnd: 0
++    property bool enableBeginningFade: true
++    property bool enableEndFade: true
++
++    //---------------------------------------------------------------------------------------------
++    // Settings
++    //---------------------------------------------------------------------------------------------
++
++    pageModel: [{
++        name: "all",
++        default: true,
++        component: componentAll
++    }, {
++        name: "list",
++        component: componentList
++    }]
++
++    //---------------------------------------------------------------------------------------------
++    // Childs
++    //---------------------------------------------------------------------------------------------
++
++    Component {
++        id: componentAll
++
++        Widgets.PageExt {
++            id: playlistPage
++
++            title: qsTr("Playlists")
++
++            contentItem: PlaylistMediaList {
++                id: playlistView
++
++                focus: true
++
++                isMusic: false
++                allTypes: true
++
++                searchPattern: playlistPage.search.pattern
++                sortOrder: playlistPage.sort.order
++                sortCriteria: playlistPage.sort.criteria
++
++                displayMarginBeginning: root.displayMarginBeginning
++                displayMarginEnd: root.displayMarginEnd
++
++                enableBeginningFade: root.enableBeginningFade
++                enableEndFade: root.enableEndFade
++
++                onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
++
++                onShowList: (model, reason) => {
++                    History.push([...root.pagePrefix, "list"], { parentId: model.id, title: model.name }, reason)
++                }
++            }
++        }
++
++    }
++
++    Component {
++        id: componentList
++
++        PlaylistMediaDisplay {
++            id: playlist
++
++            isMusic: false
++
++            searchPattern: playlist.search.pattern
++            sortOrder: playlist.sort.order
++            sortCriteria: playlist.sort.criteria
++
++            displayMarginBeginning: root.displayMarginBeginning
++            displayMarginEnd: root.displayMarginEnd
++
++            enableBeginningFade: root.enableBeginningFade
++            enableEndFade: root.enableEndFade
++
++            onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
++        }
++    }
++}
+diff --git a/modules/gui/qt/medialibrary/qml/VeyloRecentDisplay.qml b/modules/gui/qt/medialibrary/qml/VeyloRecentDisplay.qml
+new file mode 100644
+index 0000000..a33afe7
+--- /dev/null
++++ b/modules/gui/qt/medialibrary/qml/VeyloRecentDisplay.qml
+@@ -0,0 +1,63 @@
++/*****************************************************************************
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ *
++ * VEYLO: página "Recentes" do trilho de ícones. Mostra o que foi aberto por
++ * último (vídeo e música), do mais novo para o mais antigo.
++ *****************************************************************************/
++import QtQuick
++
++import VLC.MediaLibrary
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++
++Widgets.PageLoader {
++    id: root
++
++    property int displayMarginBeginning: 0
++    property int displayMarginEnd: 0
++
++    property bool enableBeginningFade: true
++    property bool enableEndFade: true
++
++    pageModel: [{
++        name: "all",
++        default: true,
++        component: recentComponent
++    }]
++
++    Component {
++        id: recentComponent
++
++        Widgets.PageExt {
++            id: recentPage
++
++            title: qsTr("Recent")
++
++            contentItem: MediaView {
++                id: recentView
++
++                focus: true
++
++                model: MLRecentMediaModel {
++                    ml: MediaLib
++
++                    searchPattern: recentPage.search.pattern
++                }
++
++                // A ordem é a do histórico: sem ordenação nem seções
++                listSectionProperty: ""
++
++                gridCoverWidth: VLCStyle.gridCover_video_width
++                gridCoverHeight: VLCStyle.gridCover_video_height
++
++                displayMarginBeginning: root.displayMarginBeginning
++                displayMarginEnd: root.displayMarginEnd
++
++                enableBeginningFade: root.enableBeginningFade
++                enableEndFade: root.enableEndFade
++            }
++        }
++    }
++}
+diff --git a/modules/gui/qt/medialibrary/qml/VideoDisplay.qml b/modules/gui/qt/medialibrary/qml/VideoDisplay.qml
+index a4ea227..6f97600 100644
+--- a/modules/gui/qt/medialibrary/qml/VideoDisplay.qml
++++ b/modules/gui/qt/medialibrary/qml/VideoDisplay.qml
+@@ -48,11 +48,8 @@ Widgets.PageLoader {
+             default: true,
+             displayText: qsTr("All"),
+             url: "qrc:///qt/qml/VLC/MediaLibrary/VideoAllDisplay.qml"
+-        },{
+-            name: "playlists",
+-            displayText: qsTr("Playlists"),
+-            url: "qrc:///qt/qml/VLC/MediaLibrary/VideoPlaylistsDisplay.qml"
+         }
++        // VEYLO: playlists no item próprio "Playlists" do trilho
+     ]
+ 
+     Accessible.role: Accessible.Client
+diff --git a/modules/gui/qt/medialibrary/qml/VideoGridDisplay.qml b/modules/gui/qt/medialibrary/qml/VideoGridDisplay.qml
+index 571389f..1b8e805 100644
+--- a/modules/gui/qt/medialibrary/qml/VideoGridDisplay.qml
++++ b/modules/gui/qt/medialibrary/qml/VideoGridDisplay.qml
+@@ -45,6 +45,11 @@ Widgets.ExpandGridItemView {
+     basePictureWidth: VLCStyle.gridCover_video_width
+     basePictureHeight: VLCStyle.gridCover_video_height
+ 
++    // VEYLO: só o título (16 px) embaixo da miniatura, como no Figma
++    titleHeight: VLCStyle.fontHeight_large
++    titleTopMargin: VLCStyle.margin_small
++    subtitleHeight: 0
++
+     activeFocusOnTab: true
+ 
+     // Functions
+@@ -85,6 +90,8 @@ Widgets.ExpandGridItemView {
+         pictureWidth: gridView.maxPictureWidth
+         pictureHeight: gridView.maxPictureHeight
+ 
++        titleTopMargin: gridView.titleTopMargin
++
+         opacity: (gridView.expandIndex !== -1
+                   &&
+                   gridView.expandIndex !== gridItem.index) ? 0.7 : 1
+diff --git a/modules/gui/qt/medialibrary/qml/VideoGridItem.qml b/modules/gui/qt/medialibrary/qml/VideoGridItem.qml
+index c106901..5f19b65 100644
+--- a/modules/gui/qt/medialibrary/qml/VideoGridItem.qml
++++ b/modules/gui/qt/medialibrary/qml/VideoGridItem.qml
+@@ -42,10 +42,19 @@ Widgets.GridItem {
+     fallbackImage: VLCStyle.noArtVideoCover
+     fillMode: Image.Stretch
+ 
++    // VEYLO: cartão do Figma: só o título embaixo (16/400) e a duração num
++    // selo sobre a miniatura; mídia sem duração conhecida não mostra "-1 ms"
++    readonly property string durationText: (model?.duration?.valid() && model.duration.toSeconds() > 0)
++                                           ? model.duration.formatHMS() : ""
++
+     title: model.title || qsTr("Unknown title")
+-    subtitle: model?.duration?.formatHMS() ?? ""
++    subtitle: ""
+     pictureWidth: VLCStyle.gridCover_video_width
+     pictureHeight: VLCStyle.gridCover_video_height
++    pictureRadius: VLCStyle.gridCover_video_radius
++
++    titleLabelItem.font.pixelSize: VLCStyle.fontSize_large
++    titleLabelItem.font.weight: Font.Normal
+ 
+     // Bottom rounding is provided by the progress bar if it is visible:
+     mediaCover.radiusBottomLeft: progressBar.visible ? 0.0 : mediaCover.radius
+@@ -105,6 +114,27 @@ Widgets.GridItem {
+             source: VLCStyle.newIndicator
+         }
+ 
++        // VEYLO: selo de duração no canto inferior direito da miniatura
++        Rectangle {
++            anchors.right: parent.right
++            anchors.bottom: parent.bottom
++            anchors.margins: VLCStyle.margin_xsmall
++
++            visible: root.durationText !== ""
++            width: durationLabel.implicitWidth + VLCStyle.margin_xsmall * 2
++            height: durationLabel.implicitHeight + VLCStyle.margin_xxxsmall * 2
++            radius: VLCStyle.dp(4, VLCStyle.scale)
++            color: Qt.rgba(0, 0, 0, 0.6)
++
++            Text {
++                id: durationLabel
++                anchors.centerIn: parent
++                text: root.durationText
++                color: "#EAEAEA"
++                font.pixelSize: VLCStyle.fontSize_small
++            }
++        }
++
+         Widgets.VideoQualityLabels {
+             anchors {
+                 top: parent.top
+diff --git a/modules/gui/qt/style/qml/VLCStyle.qml b/modules/gui/qt/style/qml/VLCStyle.qml
+index dc058b8..803d5b5 100644
+--- a/modules/gui/qt/style/qml/VLCStyle.qml
++++ b/modules/gui/qt/style/qml/VLCStyle.qml
+@@ -200,7 +200,9 @@ QtObject {
+     readonly property int gridCover_music_border: MainCtx.dp(3, scale)
+ 
+     readonly property int gridCover_video_width: colWidth(2)
+-    readonly property int gridCover_video_height: ( gridCover_video_width * 10.0 ) / 16
++    // VEYLO: cartões de vídeo 16:9 como no Figma (316x177), em vez de 16:10
++    readonly property int gridCover_video_height: ( gridCover_video_width * 9.0 ) / 16
++    readonly property int gridCover_video_radius: MainCtx.dp(12, scale)
+     readonly property int gridCover_video_border: MainCtx.dp(4, scale)
+ 
+     readonly property int gridCover_radius: MainCtx.dp(4, scale)
+diff --git a/modules/gui/qt/widgets/qml/GridItem.qml b/modules/gui/qt/widgets/qml/GridItem.qml
+index c04ebb0..4819d8b 100644
+--- a/modules/gui/qt/widgets/qml/GridItem.qml
++++ b/modules/gui/qt/widgets/qml/GridItem.qml
+@@ -59,6 +59,8 @@ T.ItemDelegate {
+     property alias fillMode: picture.fillMode
+ 
+     property alias title: titleLabel.text
++    // VEYLO: permite ao VideoGridItem usar a fonte do Figma no título
++    property alias titleLabelItem: titleLabel
+     property alias subtitle: subtitleTxt.text
+     property alias subtitleVisible: subtitleTxt.visible
+     property alias playCoverShowPlay: picture.playCoverShowPlay
+diff --git a/modules/gui/qt/widgets/qml/GridSortFilterControls.qml b/modules/gui/qt/widgets/qml/GridSortFilterControls.qml
+index 30b9c5f..d654a53 100644
+--- a/modules/gui/qt/widgets/qml/GridSortFilterControls.qml
++++ b/modules/gui/qt/widgets/qml/GridSortFilterControls.qml
+@@ -56,13 +56,13 @@ NavigableRow {
+         }
+     }
+ 
+-    SearchBox {
++    // VEYLO: campo de busca sempre visível (Figma) no lugar do botão de lupa
++    VeyloSearchField {
+         id: searchBox
+ 
+-        //TODO: initialise visible value with MainCtx
+         visible: root.search.available
+-        height: VLCStyle.bannerButton_height
+-        buttonWidth: VLCStyle.bannerButton_width
++        height: VLCStyle.dp(34, VLCStyle.scale)
++        anchors.verticalCenter: parent?.verticalCenter
+ 
+         Binding {
+             target: root.search
+diff --git a/modules/gui/qt/widgets/qml/PageExt.qml b/modules/gui/qt/widgets/qml/PageExt.qml
+index b943f29..ad6935e 100644
+--- a/modules/gui/qt/widgets/qml/PageExt.qml
++++ b/modules/gui/qt/widgets/qml/PageExt.qml
+@@ -108,6 +108,8 @@ T.Page {
+     header: DefaultPageHeader {
+         text: root.title
+ 
++        countModel: root.contentItem?.model ?? null
++
+         leftPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin + root.leftPadding
+         rightPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_right_margin + root.rightPadding
+ 
+@@ -133,6 +135,9 @@ T.Page {
+         // Properties
+         property alias text: label.text
+ 
++        // VEYLO: modelo da página, para mostrar quantos itens ela tem
++        property var countModel: null
++
+         property alias sortMenu: gridSortFilter.sortMenu
+ 
+         property alias search: gridSortFilter.search
+@@ -179,6 +184,23 @@ T.Page {
+                 Layout.fillWidth: true
+ 
+                 color: theme.fg.primary
++
++                // VEYLO: título do cabeçalho em 16/600, como o fim do
++                // caminho no Figma
++                font.pixelSize: VLCStyle.fontSize_large
++                font.weight: Font.DemiBold
++            }
++
++            // VEYLO: "15 itens" antes dos controles, como no Figma
++            T.Label {
++                readonly property var _model: defaultPageHeader.countModel
++                readonly property int _count: (_model && typeof _model.count === "number") ? _model.count : -1
++
++                visible: _count > 0
++                text: _count === 1 ? qsTr("1 item") : qsTr("%1 items").arg(_count)
++                color: theme.fg.secondary
++                font.pixelSize: VLCStyle.fontSize_normal
++                Layout.rightMargin: VLCStyle.margin_small
+             }
+ 
+             GridSortFilterControls {
+diff --git a/modules/gui/qt/widgets/qml/VeyloSearchField.qml b/modules/gui/qt/widgets/qml/VeyloSearchField.qml
+new file mode 100644
+index 0000000..588920d
+--- /dev/null
++++ b/modules/gui/qt/widgets/qml/VeyloSearchField.qml
+@@ -0,0 +1,126 @@
++/*****************************************************************************
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ *
++ * VEYLO: campo de busca sempre visível do cabeçalho da biblioteca (Figma:
++ * 325x34, raio 6, fundo #151515, ícone de lupa e texto "Search" apagado).
++ * Substitui o botão de lupa com popup do VLC (SearchBox.qml).
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Templates as T
++
++import VLC.MainInterface
++import VLC.Style
++import VLC.Widgets as Widgets
++
++FocusScope {
++    id: root
++
++    property string searchPattern
++
++    implicitWidth: VLCStyle.dp(325, VLCStyle.scale)
++    implicitHeight: VLCStyle.dp(34, VLCStyle.scale)
++
++    // Mesmo nome do SearchBox, chamado pelo atalho Ctrl+F
++    function expandAndFocus() {
++        textField.forceActiveFocus(Qt.ShortcutFocusReason)
++    }
++
++    Binding on searchPattern {
++        value: textField.text
++        delayed: true
++    }
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.TextField
++        focused: textField.activeFocus
++        hovered: hoverHandler.hovered
++    }
++
++    HoverHandler { id: hoverHandler }
++
++    Rectangle {
++        anchors.fill: parent
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++        color: Qt.tint(theme.bg.primary, Qt.alpha(theme.fg.primary, 0.05))
++        border.width: textField.activeFocus ? VLCStyle.dp(1, VLCStyle.scale) : 0
++        border.color: theme.border
++    }
++
++    Widgets.IconLabel {
++        id: icon
++
++        anchors.left: parent.left
++        anchors.leftMargin: VLCStyle.dp(8, VLCStyle.scale)
++        anchors.verticalCenter: parent.verticalCenter
++
++        text: VLCIcons.search
++        font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
++        color: textField.activeFocus ? theme.fg.primary : theme.fg.secondary
++    }
++
++    T.TextField {
++        id: textField
++
++        anchors.left: icon.right
++        anchors.leftMargin: VLCStyle.dp(10, VLCStyle.scale)
++        anchors.right: clearButton.visible ? clearButton.left : parent.right
++        anchors.rightMargin: VLCStyle.dp(8, VLCStyle.scale)
++        anchors.top: parent.top
++        anchors.bottom: parent.bottom
++
++        focus: true
++
++        color: theme.fg.primary
++        selectionColor: theme.bg.highlight
++        selectedTextColor: theme.fg.highlight
++        placeholderText: qsTr("Search")
++        placeholderTextColor: theme.fg.secondary
++        font.pixelSize: VLCStyle.fontSize_normal
++        verticalAlignment: Text.AlignVCenter
++        selectByMouse: true
++
++        Accessible.searchEdit: true
++
++        // Enquanto digita, as teclas não viram atalhos do player
++        onActiveFocusChanged: MainCtx.useGlobalShortcuts = !activeFocus
++
++        Keys.onEscapePressed: (event) => {
++            if (text.length > 0) {
++                text = ""
++                event.accepted = true
++            } else {
++                focus = false
++                event.accepted = false
++            }
++        }
++
++        Text {
++            anchors.fill: parent
++            verticalAlignment: Text.AlignVCenter
++            visible: !textField.text && !textField.preeditText
++            text: textField.placeholderText
++            color: Qt.alpha(textField.placeholderTextColor, 0.6)
++            font: textField.font
++            elide: Text.ElideRight
++        }
++    }
++
++    Widgets.IconToolButton {
++        id: clearButton
++
++        anchors.right: parent.right
++        anchors.verticalCenter: parent.verticalCenter
++
++        visible: textField.text.length > 0
++        height: root.height
++        width: height
++        font.pixelSize: VLCStyle.icon_small
++        text: VLCIcons.close
++        description: qsTr("Clear")
++        onClicked: {
++            textField.text = ""
++            textField.forceActiveFocus(Qt.MouseFocusReason)
++        }
++    }
++}

@@ -45,6 +45,14 @@ if [[ -f Makefile && "${HAVE_ML}" == 1 ]] && ! grep -q '^LTLIBmedialibrary = lib
     rm -f Makefile
 fi
 
+# Ao reconfigurar, os arquivos de recursos QML gerados (res.qrc, qml.deps)
+# podem ficar velhos e o qmlcachegen falha com "No resource path for file".
+# Apagá-los é barato: o make os gera de novo em segundos.
+if [[ ! -f Makefile ]]; then
+    rm -f modules/gui/qt/*/res.qrc modules/gui/qt/*/qml_modules.stamp \
+          modules/gui/qt/*/qml.deps modules/gui/qt/*/qmlcachegen.rsp
+fi
+
 if [[ ! -f Makefile ]]; then
     info "Configurando (configure)..."
     "${VLC_DIR}/configure" \

@@ -52,7 +52,9 @@ if [[ ! -f build/build.ninja ]]; then
         --prefix="${DEPS_DIR}" \
         --libdir=lib \
         --buildtype=release \
-        -Dlibvlc=disabled
+        -Dlibvlc=disabled \
+        -Dtests=disabled \
+        -Dlibtool_workaround=true
 fi
 
 info "Compilando..."

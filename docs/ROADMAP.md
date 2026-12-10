@@ -36,10 +36,12 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Subtitle and audio sync in the sidebar (`patches/0015`) and subtitle appearance: size, color, outline and background (`patches/0019`)
 
 ## Phase 6: library
-- [x] Icon rail (`patches/0020`): Home, Videos, Music, Network and Discover; Playlists and Recent as their own items still pending
-- [x] Script to build `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`)
+- [x] Icon rail (`patches/0020`): Home, Videos, Music, Network and Discover
+- [x] Playlists (video and music together) and Recent as their own rail items (`patches/0023`)
+- [x] Script to build `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`); Videos and Music folders added on first run
 - [ ] Compact panel inside the player
-- [ ] Full grid library with sorting and search
+- [x] Grid library with Figma video cards, item count, sorting and an always visible search field (`patches/0023`)
+- [ ] Folder breadcrumb in the header (Videos ▶ Shows ▶ …)
 - [ ] Queue separate from playlists
 
 ## Phase 7: settings
