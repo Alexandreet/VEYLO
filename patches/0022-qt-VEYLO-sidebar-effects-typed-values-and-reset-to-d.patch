@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 00:03:30 +0000
+Subject: [PATCH] qt: VEYLO sidebar effects: typed values and reset to defaults
+
+Each effect parameter value is now an editable field (type and press
+Enter, clamped to the VLC range), and every effect section gets a Reset
+button that restores VLC's default values.
+---
+ modules/gui/qt/player/qml/VeyloSidebar.qml | 60 ++++++++++++++++++++--
+ 1 file changed, 56 insertions(+), 4 deletions(-)
+
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index ac4a76e..6541a8f 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -491,6 +491,13 @@ FocusScope {
+ 
+         function reload() { filter.reload() }
+ 
++        // volta todos os parâmetros ao padrão do VLC
++        function resetDefaults() {
++            for (const p of section.params)
++                filter.setValue(p.name, p.def)
++            filter.reload()
++        }
++
+         Layout.fillWidth: true
+         Layout.topMargin: VLCStyle.dp(10, VLCStyle.scale)
+         spacing: VLCStyle.dp(8, VLCStyle.scale)
+@@ -510,6 +517,14 @@ FocusScope {
+                 font.pixelSize: VLCStyle.fontSize_normal
+             }
+ 
++            Widgets.TextToolButton {
++                text: qsTr("Reset")
++                font.pixelSize: VLCStyle.fontSize_small
++                enabled: filter.enabled
++                opacity: enabled ? 1.0 : 0.5
++                onClicked: section.resetDefaults()
++            }
++
+             Widgets.CheckButton {
+                 checked: filter.enabled
+                 onCheckedChanged: if (filter.enabled !== checked) filter.enabled = checked
+@@ -551,12 +566,49 @@ FocusScope {
+                     onMoved: filter.setValue(paramRow.modelData.name, value)
+                 }
+ 
+-                T.Label {
+-                    Layout.preferredWidth: VLCStyle.dp(56, VLCStyle.scale)
++                // valor editável: digite e tecle Enter (ou saia do campo)
++                Widgets.TextFieldExt {
++                    id: valueField
++
++                    readonly property string shownText:
++                        (paramSlider.value * paramRow.modelData.mult).toFixed(1) + paramRow.modelData.unit
++
++                    function apply() {
++                        const typed = parseFloat(text.replace(",", ".").replace(/[^0-9.+-]/g, ""))
++                        if (!isNaN(typed)) {
++                            const m = paramRow.modelData
++                            const v = Math.min(m.max, Math.max(m.min, typed / m.mult))
++                            filter.setValue(m.name, v)
++                            filter.reload() // o slider relê o valor (sem quebrar o binding)
++                        }
++                        text = Qt.binding(() => valueField.shownText)
++                    }
++
++                    Layout.preferredWidth: VLCStyle.dp(64, VLCStyle.scale)
++                    Layout.preferredHeight: VLCStyle.dp(26, VLCStyle.scale)
+                     horizontalAlignment: Text.AlignRight
+-                    text: (paramSlider.value * paramRow.modelData.mult).toFixed(1) + paramRow.modelData.unit
+-                    color: viewTheme.fg.primary
++                    leftPadding: VLCStyle.dp(4, VLCStyle.scale)
++                    rightPadding: VLCStyle.dp(6, VLCStyle.scale)
++                    topPadding: 0
++                    bottomPadding: 0
++                    radius: VLCStyle.dp(4, VLCStyle.scale)
+                     font.pixelSize: VLCStyle.fontSize_small
++                    selectByMouse: true
++                    text: shownText
++
++                    background: Rectangle {
++                        radius: valueField.radius
++                        color: viewTheme.bg.secondary
++                        border.width: valueField.activeFocus ? VLCStyle.border : 0
++                        border.color: viewTheme.accent
++                    }
++
++                    onEditingFinished: apply()
++                    onActiveFocusChanged: if (activeFocus) selectAll()
++                    Keys.onEscapePressed: (event) => {
++                        text = Qt.binding(() => valueField.shownText)
++                        focus = false
++                    }
+                 }
+             }
+         }
