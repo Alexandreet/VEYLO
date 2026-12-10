@@ -39,7 +39,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Trilho de ícones (`patches/0020`): Início, Vídeos, Música, Rede e Descobrir
 - [x] Playlists (vídeo e música juntas) e Recentes como itens próprios do trilho (`patches/0023`)
 - [x] Script para compilar a `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`); pastas Vídeos e Música adicionadas na primeira execução
-- [ ] Painel compacto dentro do player
+- [x] Biblioteca compacta dentro do player: botão "Library" na barra superior (`patches/0024`)
 - [x] Biblioteca em grade com os cartões de vídeo do Figma, contagem de itens, ordenação e campo de busca sempre visível (`patches/0023`)
 - [ ] Caminho de pastas no cabeçalho (Vídeos ▶ Séries ▶ …)
 - [ ] Fila separada das playlists
