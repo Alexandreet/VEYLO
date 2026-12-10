@@ -14,6 +14,9 @@ VLC_DIR="${VEYLO_ROOT}/vlc"
 BUILD_DIR="${VEYLO_ROOT}/build"
 PATCH_DIR="${VEYLO_ROOT}/patches"
 
+# Dependências compiladas pelo VEYLO (ex.: libmedialibrary), fora do git
+DEPS_DIR="${VEYLO_ROOT}/deps"
+
 # Origem do código do VLC 4 (espelho oficial no GitHub do repositório do VideoLAN)
 VLC_REPO_URL="https://github.com/videolan/vlc.git"
 

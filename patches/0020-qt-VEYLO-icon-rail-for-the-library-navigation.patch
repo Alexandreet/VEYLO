@@ -1,0 +1,114 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 23:55:58 +0000
+Subject: [PATCH] qt: VEYLO icon rail for the library navigation
+
+The navigation pane starts collapsed as a 50 px icon rail with the same
+background as the player sidebar rail; the active item is the accent
+icon only, icons are 24 px. 'Video' becomes 'Videos' and 'Browse'
+becomes 'Network'.
+---
+ modules/gui/qt/maininterface/mainctx.cpp                 | 2 +-
+ modules/gui/qt/maininterface/navigationmodel.cpp         | 4 ++--
+ modules/gui/qt/maininterface/qml/MainDisplay.qml         | 3 ++-
+ .../gui/qt/maininterface/qml/SideNavigationDelegate.qml  | 9 ++++++---
+ modules/gui/qt/maininterface/qml/SideNavigationPane.qml  | 3 ++-
+ 5 files changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/modules/gui/qt/maininterface/mainctx.cpp b/modules/gui/qt/maininterface/mainctx.cpp
+index 50953db..7662660 100644
+--- a/modules/gui/qt/maininterface/mainctx.cpp
++++ b/modules/gui/qt/maininterface/mainctx.cpp
+@@ -484,7 +484,7 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
+     loadFromSettings(m_playqueuePanel->m_visible, "MainWindow/playqueue-panel-visible", false, m_playqueuePanel, &SidePanelCtx::visibleChanged);
+     loadFromSettings(m_playqueuePanel->m_width, "MainWindow/playqueue-panel-width", 120, m_playqueuePanel, &SidePanelCtx::widthChanged);
+ 
+-    loadFromSettings(m_navigationPanel->m_visible, "MainWindow/navigation-panel-visible", true, m_navigationPanel, &SidePanelCtx::visibleChanged);
++    loadFromSettings(m_navigationPanel->m_visible, "MainWindow/navigation-panel-visible", false /* VEYLO: trilho de ícones */, m_navigationPanel, &SidePanelCtx::visibleChanged);
+     loadFromSettings(m_navigationPanel->m_width, "MainWindow/navigation-panel-width", 120, m_navigationPanel, &SidePanelCtx::widthChanged);
+ 
+     loadFromSettings(m_playerPlaylistWidth, "MainWindow/player-playlist-width", 120, this, &MainCtx::playerPlaylistWidthChanged);
+diff --git a/modules/gui/qt/maininterface/navigationmodel.cpp b/modules/gui/qt/maininterface/navigationmodel.cpp
+index 0c8d2c0..066af78 100644
+--- a/modules/gui/qt/maininterface/navigationmodel.cpp
++++ b/modules/gui/qt/maininterface/navigationmodel.cpp
+@@ -269,7 +269,7 @@ public:
+ 
+         if (m_hasMedialib)
+         {
+-            ModelEntry videoEntry{ qtr("Video"), "video", VLCIcons::topbar_video, QStringLiteral(":/icons/ic_fluent_filmstrip.svg") };
++            ModelEntry videoEntry{ qtr("Videos"), "video", VLCIcons::topbar_video, QStringLiteral(":/icons/ic_fluent_filmstrip.svg") };
+             videoEntry.children.emplace_back(qtr("All"), "all");
+             videoEntry.children.emplace_back(qtr("Playlists"), "playlists");
+             m_model.children.push_back(std::move(videoEntry));
+@@ -283,7 +283,7 @@ public:
+             m_model.children.push_back(std::move(musicEntry));
+         }
+ 
+-        m_model.children.emplace_back(qtr("Browse"), "network", VLCIcons::topbar_network, QStringLiteral(":/icons/ic_fluent_wifi_1.svg"));
++        m_model.children.emplace_back(qtr("Network"), "network", VLCIcons::topbar_network, QStringLiteral(":/icons/ic_fluent_wifi_1.svg"));
+ 
+         ModelEntry discoverEntry{ qtr("Discover"), "discover", VLCIcons::topbar_discover, QStringLiteral(":/icons/ic_fluent_globe.svg") };
+         discoverEntry.children.emplace_back(qtr("Services"), "services");
+diff --git a/modules/gui/qt/maininterface/qml/MainDisplay.qml b/modules/gui/qt/maininterface/qml/MainDisplay.qml
+index d448e59..5c31a50 100644
+--- a/modules/gui/qt/maininterface/qml/MainDisplay.qml
++++ b/modules/gui/qt/maininterface/qml/MainDisplay.qml
+@@ -582,7 +582,8 @@ FocusScope {
+ 
+             width: VLCStyle.isScreenReallySmall ? 0.0 : collapsedWidth
+ 
+-            property real collapsedWidth: VLCStyle.icon_normal + VLCStyle.margin_small + VLCStyle.margin_xsmall + VLCStyle.applicationHorizontalMargin
++            // VEYLO [figma]: trilho de ícones de 50 px, igual ao da barra lateral do player
++            property real collapsedWidth: VLCStyle.dp(50, VLCStyle.scale) + VLCStyle.applicationHorizontalMargin
+ 
+             delegateShowText: (state === "expanded")
+ 
+diff --git a/modules/gui/qt/maininterface/qml/SideNavigationDelegate.qml b/modules/gui/qt/maininterface/qml/SideNavigationDelegate.qml
+index 8733912..e78cf5a 100644
+--- a/modules/gui/qt/maininterface/qml/SideNavigationDelegate.qml
++++ b/modules/gui/qt/maininterface/qml/SideNavigationDelegate.qml
+@@ -111,7 +111,8 @@ T.ItemDelegate {
+                 verticalCenter: parent.verticalCenter
+             }
+             implicitHeight: parent.height / 2
+-            visible: control.checked
++            // VEYLO [figma]: no trilho de ícones o item ativo é só o ícone na cor de destaque
++            visible: control.checked && control.showText
+ 
+             radius: control.radius / 2
+         }
+@@ -121,7 +122,9 @@ T.ItemDelegate {
+         spacing: VLCStyle.margin_xsmall
+ 
+         Item {
+-            Layout.preferredWidth: VLCStyle.icon_banner
++            // VEYLO [figma]: ícones de 24 px, como no trilho do player
++            Layout.preferredWidth: control.showText ? VLCStyle.icon_banner : VLCStyle.dp(34, VLCStyle.scale)
++            Layout.preferredHeight: VLCStyle.dp(32, VLCStyle.scale)
+             Layout.fillHeight: true
+ 
+             Widgets.IconLabel {
+@@ -138,7 +141,7 @@ T.ItemDelegate {
+ 
+                 color: (control.highlighted || control.checked) ? theme.accent : theme.fg.primary
+ 
+-                font.pixelSize: VLCStyle.icon_banner
++                font.pixelSize: control.showText ? VLCStyle.icon_banner : VLCStyle.icon_normal
+             }
+         }
+ 
+diff --git a/modules/gui/qt/maininterface/qml/SideNavigationPane.qml b/modules/gui/qt/maininterface/qml/SideNavigationPane.qml
+index 4fb5b3f..98e520d 100644
+--- a/modules/gui/qt/maininterface/qml/SideNavigationPane.qml
++++ b/modules/gui/qt/maininterface/qml/SideNavigationPane.qml
+@@ -94,7 +94,8 @@ T.Pane {
+ 
+     background: Widgets.AcrylicBackground {
+         enabled: root.useAcrylic
+-        tintColor: theme.bg.primary
++        // VEYLO [figma]: mesmo fundo do trilho da barra lateral do player (#1B1B1B)
++        tintColor: theme.bg.secondary
+     }
+ 
+     contentItem:  Item {
