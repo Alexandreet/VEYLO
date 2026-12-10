@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 00:50:36 +0000
+Subject: [PATCH] qt: VEYLO batch audio effect toggles (issue 25)
+
+Every change of 'audio-filter' restarts the audio output. Toggling
+several effects in a row restarted it on each click and the video, already
+late with software decoding, lost sync until it froze. Toggles now wait
+500 ms without clicks and are applied together; turning the same effect on
+and off within that window restarts nothing.
+---
+ modules/gui/qt/player/veylo_filter.cpp | 52 +++++++++++++++++++++++++-
+ 1 file changed, 50 insertions(+), 2 deletions(-)
+
+diff --git a/modules/gui/qt/player/veylo_filter.cpp b/modules/gui/qt/player/veylo_filter.cpp
+index 29b5ae6..4c27657 100644
+--- a/modules/gui/qt/player/veylo_filter.cpp
++++ b/modules/gui/qt/player/veylo_filter.cpp
+@@ -22,6 +22,48 @@
+ #include <vlc_player.h>
+ #include <vlc_configuration.h>
+ 
++#include <QHash>
++#include <QTimer>
++
++/* VEYLO (issue 25): cada mudança em "audio-filter" reinicia a saída de
++ * áudio. Ligar e desligar vários efeitos seguidos reiniciava o áudio a cada
++ * clique, e o vídeo (já atrasado na decodificação por software) perdia a
++ * sincronia até congelar. As mudanças agora esperam 500 ms sem cliques e
++ * são aplicadas juntas; ligar e desligar o mesmo efeito nesse meio-tempo
++ * não reinicia nada. */
++namespace {
++struct PendingAudioFilters
++{
++    QHash<QString, bool> wanted;
++    QTimer timer;
++    vlc_player_t *player = nullptr;
++
++    PendingAudioFilters()
++    {
++        timer.setSingleShot(true);
++        timer.setInterval(500);
++        QObject::connect(&timer, &QTimer::timeout, [this]() { apply(); });
++    }
++
++    void apply()
++    {
++        if (!player)
++            return;
++        for (auto it = wanted.cbegin(); it != wanted.cend(); ++it)
++            vlc_player_aout_EnableFilter(player, qtu(it.key()), it.value());
++        wanted.clear();
++    }
++};
++
++PendingAudioFilters &pendingAudioFilters()
++{
++    // Nunca destruído: um QTimer estático destruído depois do QApplication
++    // gera avisos de thread na saída
++    static PendingAudioFilters *pending = new PendingAudioFilters;
++    return *pending;
++}
++}
++
+ VeyloFilter::VeyloFilter(QObject *parent)
+     : QObject(parent)
+ {
+@@ -76,7 +118,10 @@ void VeyloFilter::reload()
+ {
+     if (!m_ctx || m_name.isEmpty())
+         return;
+-    const bool enabled = chain().contains(m_name);
++    const PendingAudioFilters &pending = pendingAudioFilters();
++    const bool enabled = (!m_video && pending.wanted.contains(m_name))
++                         ? pending.wanted.value(m_name)
++                         : chain().contains(m_name);
+     if (enabled != m_enabled)
+     {
+         m_enabled = enabled;
+@@ -104,7 +149,10 @@ void VeyloFilter::setEnabled(bool enabled)
+     }
+     else
+     {
+-        vlc_player_aout_EnableFilter(m_ctx->getIntf()->p_player, qtu(m_name), enabled);
++        PendingAudioFilters &pending = pendingAudioFilters();
++        pending.player = m_ctx->getIntf()->p_player;
++        pending.wanted.insert(m_name, enabled);
++        pending.timer.start();
+     }
+ 
+     m_enabled = enabled;
