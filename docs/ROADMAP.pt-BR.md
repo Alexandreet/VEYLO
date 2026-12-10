@@ -45,8 +45,8 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Fila separada das playlists: painel "Queue" com "Salvar fila como playlist" e "Limpar fila" (`patches/0027`)
 
 ## Fase 7: configurações
-- [ ] Janela de configurações com busca e categorias
-- [ ] Seletor de tema e de cor de destaque
+- [x] Janela de configurações com busca e categorias, seguindo o Figma (`patches/0028`): 12 categorias ligadas às opções reais do VLC, "Advanced Options" em cada categoria e atalho para todas as preferências do VLC
+- [x] Seletor de tema e de cor de destaque, aplicado na hora (`patches/0028`)
 
 ## Fase 8: extras
 - [ ] Modo de personalização (arrastar e soltar) com perfis

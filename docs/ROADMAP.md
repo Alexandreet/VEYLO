@@ -45,8 +45,8 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Queue separate from playlists: "Queue" panel with "Save queue as playlist" and "Clear the queue" (`patches/0027`)
 
 ## Phase 7: settings
-- [ ] Settings window with search and categories
-- [ ] Theme and accent color picker
+- [x] Settings window with search and categories, following the Figma (`patches/0028`): 12 categories wired to real VLC options, "Advanced Options" per category and a link to all VLC preferences
+- [x] Theme and accent color picker, applied instantly (`patches/0028`)
 
 ## Phase 8: extras
 - [ ] Customization mode (drag and drop) with profiles
