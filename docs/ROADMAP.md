@@ -39,7 +39,7 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Icon rail (`patches/0020`): Home, Videos, Music, Network and Discover
 - [x] Playlists (video and music together) and Recent as their own rail items (`patches/0023`)
 - [x] Script to build `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`); Videos and Music folders added on first run
-- [ ] Compact panel inside the player
+- [x] Compact library panel inside the player: "Library" button in the top bar (`patches/0024`)
 - [x] Grid library with Figma video cards, item count, sorting and an always visible search field (`patches/0023`)
 - [ ] Folder breadcrumb in the header (Videos ▶ Shows ▶ …)
 - [ ] Queue separate from playlists

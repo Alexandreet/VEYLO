@@ -1,0 +1,468 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 00:49:46 +0000
+Subject: [PATCH] qt: VEYLO compact library panel inside the player
+
+A 'Library' button next to the brand in the player top bar opens a
+compact library over the video (Figma 'Player' frame): a 50 px rail with
+Videos, Music, Playlists and Recent and a 377 px panel with the title,
+item count, search and the list. A click plays the item without leaving
+the video; the folder button opens the full library page. The tools
+sidebar hides while the library is open. Only with a media library.
+---
+ modules/gui/qt/Makefile.am                    |   1 +
+ modules/gui/qt/player/qml/PlayerView.qml      |  40 ++-
+ modules/gui/qt/player/qml/TopBar.qml          |  21 ++
+ .../gui/qt/player/qml/VeyloLibraryPanel.qml   | 322 ++++++++++++++++++
+ 4 files changed, 383 insertions(+), 1 deletion(-)
+ create mode 100644 modules/gui/qt/player/qml/VeyloLibraryPanel.qml
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index cf6c65d..f5cd10d 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -1217,6 +1217,7 @@ libqml_module_player_a_QML = \
+ 	player/qml/TracksPageAudio.qml \
+ 	player/qml/TracksPageSpeed.qml \
+ 	player/qml/VeyloSidebar.qml \
++	player/qml/VeyloLibraryPanel.qml \
+ 	player/qml/TracksPageSubtitle.qml \
+ 	player/qml/TracksListPage.qml \
+ 	player/qml/ControlLayout.qml \
+diff --git a/modules/gui/qt/player/qml/PlayerView.qml b/modules/gui/qt/player/qml/PlayerView.qml
+index 151fbf1..768ef9c 100644
+--- a/modules/gui/qt/player/qml/PlayerView.qml
++++ b/modules/gui/qt/player/qml/PlayerView.qml
+@@ -995,6 +995,12 @@ FocusScope {
+             rootPlayer.lockUnlockAutoHide(lock)
+         }
+ 
++        onLibraryRequested: {
++            veyloLibrary.active = !veyloLibrary.active
++            if (veyloLibrary.active)
++                veyloSidebar.currentTab = VeyloSidebar.Tab.None
++        }
++
+         onBackRequested: {
+             if (MainCtx.hasEmbededVideo && !MainCtx.canShowVideoPIP) {
+                MainPlaylistController.stop()
+@@ -1278,12 +1284,44 @@ FocusScope {
+         // aparece e some junto com as barras; com o painel aberto as
+         // barras não se escondem
+         opacity: controlBar.opacity
+-        visible: opacity > 0 && controlBar.visible
++        visible: opacity > 0 && controlBar.visible && !veyloLibrary.active
+         enabled: visible
+ 
+         onPanelOpenChanged: rootPlayer.lockUnlockAutoHide(panelOpen)
+     }
+ 
++    // VEYLO [figma]: biblioteca compacta dentro do player, aberta pelo botão
++    // "Library" da barra superior. Fica no lugar da barra lateral de
++    // ferramentas enquanto aberta. Só existe com a libmedialibrary.
++    Loader {
++        id: veyloLibrary
++
++        anchors.left: parent.left
++        anchors.top: topBar.bottom
++        anchors.bottom: parent.bottom
++
++        z: 1
++
++        active: false
++        visible: active && controlBar.visible
++        source: MainCtx.mediaLibraryAvailable ? "qrc:///qt/qml/VLC/Player/VeyloLibraryPanel.qml" : ""
++
++        onLoaded: item.forceActiveFocus(Qt.OtherFocusReason)
++        onActiveChanged: rootPlayer.lockUnlockAutoHide(active)
++
++        Binding {
++            target: veyloLibrary.item
++            property: "bottomInset"
++            value: controlBar.height
++            when: veyloLibrary.status === Loader.Ready
++        }
++
++        Connections {
++            target: veyloLibrary.item
++            function onCloseRequested() { veyloLibrary.active = false }
++        }
++    }
++
+     Widgets.FloatingNotification {
+         id: notif
+ 
+diff --git a/modules/gui/qt/player/qml/TopBar.qml b/modules/gui/qt/player/qml/TopBar.qml
+index 22a34be..76d7b78 100644
+--- a/modules/gui/qt/player/qml/TopBar.qml
++++ b/modules/gui/qt/player/qml/TopBar.qml
+@@ -77,6 +77,8 @@ FocusScope{
+     signal togglePlaylistVisibility()
+     signal requestLockUnlockAutoHide(bool lock)
+     signal backRequested()
++    // VEYLO: botão "Library" ao lado da marca abre a biblioteca compacta
++    signal libraryRequested()
+ 
+     ///incomming signal to request all menu and popup to close
+     signal forceUnlock()
+@@ -273,6 +275,7 @@ FocusScope{
+ 
+             implicitHeight: VLCStyle.icon_banner + VLCStyle.margin_xxsmall * 2
+             implicitWidth: backBtn.implicitWidth + logo.implicitWidth + VLCStyle.margin_xxsmall
++                           + (libraryBtn.visible ? libraryBtn.implicitWidth + VLCStyle.margin_small : 0)
+ 
+             Widgets.IconToolButton {
+                 id: backBtn
+@@ -305,6 +308,24 @@ FocusScope{
+ 
+                 color: theme.accent
+             }
++
++            // VEYLO [figma]: pasta + "Library", entrada da biblioteca no player
++            Widgets.ButtonExt {
++                id: libraryBtn
++
++                anchors.verticalCenter: parent.verticalCenter
++                anchors.left: logo.right
++                anchors.leftMargin: VLCStyle.margin_small
++
++                visible: MainCtx.mediaLibraryAvailable
++                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
++                text: qsTr("Library")
++                font.pixelSize: VLCStyle.fontSize_normal
++                iconSize: VLCStyle.icon_banner
++
++                onClicked: root.libraryRequested()
++                onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
++            }
+         }
+ 
+         ResumeDialog {
+diff --git a/modules/gui/qt/player/qml/VeyloLibraryPanel.qml b/modules/gui/qt/player/qml/VeyloLibraryPanel.qml
+new file mode 100644
+index 0000000..a3f07b5
+--- /dev/null
++++ b/modules/gui/qt/player/qml/VeyloLibraryPanel.qml
+@@ -0,0 +1,322 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloLibraryPanel.qml: biblioteca compacta dentro do player (Figma
++ * "Player", frame 187:328)
++ *
++ * Trilho de 50 px com Vídeos, Música, Playlists e Recentes e um painel de
++ * 377 px com título, contagem de itens, busca e a lista. Um clique toca o
++ * item sem sair do vídeo; o botão de abrir leva à biblioteca completa.
++ *****************************************************************************/
++
++import QtQuick
++import QtQuick.Templates as T
++import QtQuick.Layouts
++
++import VLC.MainInterface
++import VLC.MediaLibrary
++import VLC.Style
++import VLC.Widgets as Widgets
++import VLC.Util
++
++FocusScope {
++    id: root
++
++    enum Section { Videos, Music, Playlists, Recent }
++
++    property int section: VeyloLibraryPanel.Section.Videos
++
++    // altura coberta pela barra de controles: o painel termina acima dela
++    property real bottomInset: 0
++
++    signal closeRequested()
++
++    implicitWidth: rail.width + panel.width
++
++    readonly property var _sections: [
++        { title: qsTr("Videos"),    icon: VLCIcons.topbar_video, page: ["video"] },
++        { title: qsTr("Music"),     icon: VLCIcons.topbar_music, page: ["music", "tracks"] },
++        { title: qsTr("Playlists"), icon: VLCIcons.playlist,     page: ["playlists"] },
++        { title: qsTr("Recent"),    icon: VLCIcons.history,      page: ["recent"] }
++    ]
++
++    readonly property var currentModel: {
++        switch (section) {
++        case VeyloLibraryPanel.Section.Music: return audioModel
++        case VeyloLibraryPanel.Section.Playlists: return playlistModel
++        case VeyloLibraryPanel.Section.Recent: return recentModel
++        default: return videoModel
++        }
++    }
++
++    Keys.onEscapePressed: root.closeRequested()
++
++    function openFullLibrary() {
++        root.closeRequested()
++        // sair do caminho "player" volta para a biblioteca
++        History.push(root._sections[root.section].page)
++        MainCtx.playerView = false
++    }
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: windowTheme
++        colorSet: ColorContext.Window
++    }
++
++    ColorContext {
++        id: viewTheme
++        colorSet: ColorContext.View
++    }
++
++    // MLBaseModel não aceita ml nulo, então os quatro modelos ficam ligados
++    MLVideoModel {
++        id: videoModel
++        ml: MediaLib
++        searchPattern: searchField.searchPattern
++        sortCriteria: "title"
++    }
++
++    MLAudioModel {
++        id: audioModel
++        ml: MediaLib
++        searchPattern: searchField.searchPattern
++        sortCriteria: "title"
++    }
++
++    MLPlaylistListModel {
++        id: playlistModel
++        ml: MediaLib
++        playlistType: MLPlaylistListModel.PLAYLIST_TYPE_ALL
++        searchPattern: searchField.searchPattern
++        coverSize: Qt.size(256, 160)
++        coverDefault: VLCStyle.noArtVideoCover
++        coverPrefix: "playlist-video"
++    }
++
++    MLRecentMediaModel {
++        id: recentModel
++        ml: MediaLib
++        searchPattern: searchField.searchPattern
++    }
++
++    // [figma] trilho: 50 px, padding 8, gap 14, fundo #191919
++    Rectangle {
++        id: rail
++
++        width: VLCStyle.dp(50, VLCStyle.scale)
++        height: parent.height
++        color: windowTheme.bg.secondary
++        opacity: 0.95
++
++        Column {
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(8, VLCStyle.scale)
++            spacing: VLCStyle.dp(14, VLCStyle.scale)
++
++            Repeater {
++                model: root._sections
++
++                Widgets.IconToolButton {
++                    required property var modelData
++                    required property int index
++
++                    width: VLCStyle.dp(34, VLCStyle.scale)
++                    height: VLCStyle.dp(32, VLCStyle.scale)
++                    font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
++                    text: modelData.icon
++                    description: modelData.title
++                    checked: root.section === index
++                    color: checked ? viewTheme.accent : viewTheme.fg.secondary
++                    onClicked: root.section = index
++                }
++            }
++        }
++    }
++
++    // [figma] painel: 377 px, padding 20, gap 17, fundo #0E0E0E com 95%
++    Rectangle {
++        id: panel
++
++        x: rail.width
++        width: VLCStyle.dp(377, VLCStyle.scale)
++        height: parent.height - root.bottomInset
++        color: viewTheme.bg.primary.alpha(0.95)
++
++        // não deixa cliques atravessarem para o vídeo
++        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (wheel) => wheel.accepted = true }
++
++        ColumnLayout {
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(20, VLCStyle.scale)
++            spacing: VLCStyle.dp(17, VLCStyle.scale)
++
++            // título, abrir a biblioteca completa e fechar
++            RowLayout {
++                Layout.fillWidth: true
++                spacing: VLCStyle.dp(12, VLCStyle.scale)
++
++                T.Label {
++                    Layout.fillWidth: true
++                    text: root._sections[root.section].title
++                    color: viewTheme.fg.secondary
++                    font.pixelSize: VLCStyle.fontSize_large
++                    elide: Text.ElideRight
++                }
++
++                Widgets.IconToolButton {
++                    text: VLCIcons.ic_fluent_folder_open_24_regular
++                    description: qsTr("Open the full library")
++                    onClicked: root.openFullLibrary()
++                }
++
++                Widgets.IconToolButton {
++                    text: VLCIcons.close
++                    description: qsTr("Close")
++                    onClicked: root.closeRequested()
++                }
++            }
++
++            // contagem e busca
++            RowLayout {
++                Layout.fillWidth: true
++                spacing: VLCStyle.dp(12, VLCStyle.scale)
++
++                T.Label {
++                    readonly property int count: root.currentModel?.count ?? 0
++                    text: count === 1 ? qsTr("1 item") : qsTr("%1 items").arg(count)
++                    color: viewTheme.fg.secondary
++                    font.pixelSize: VLCStyle.fontSize_normal
++                }
++
++                Widgets.VeyloSearchField {
++                    id: searchField
++                    Layout.fillWidth: true
++                    implicitWidth: VLCStyle.dp(200, VLCStyle.scale)
++                }
++            }
++
++            Rectangle {
++                Layout.fillWidth: true
++                implicitHeight: 1
++                color: viewTheme.border
++            }
++
++            ListView {
++                id: list
++
++                Layout.fillWidth: true
++                Layout.fillHeight: true
++
++                clip: true
++                spacing: VLCStyle.dp(10, VLCStyle.scale)
++                model: root.currentModel
++                boundsBehavior: Flickable.StopAtBounds
++
++                T.ScrollBar.vertical: Widgets.ScrollBarExt { }
++
++                delegate: T.ItemDelegate {
++                    id: row
++
++                    required property var model
++                    required property int index
++
++                    readonly property string titleText: model.title || model.name || qsTr("Unknown title")
++                    readonly property string coverSource: model.thumbnail || model.small_cover || model.cover || ""
++                    readonly property string infoText: {
++                        if (root.section === VeyloLibraryPanel.Section.Playlists) {
++                            const n = model.count ?? 0
++                            return n === 1 ? qsTr("1 item") : qsTr("%1 items").arg(n)
++                        }
++                        const d = model.duration
++                        const time = (d && d.valid() && d.toSeconds() > 0) ? d.formatHMS() : ""
++                        if (model.main_artist)
++                            return time ? model.main_artist + " · " + time : model.main_artist
++                        return time
++                    }
++
++                    width: list.width - VLCStyle.dp(8, VLCStyle.scale)
++                    height: VLCStyle.dp(52, VLCStyle.scale)
++                    hoverEnabled: true
++
++                    background: Rectangle {
++                        radius: VLCStyle.dp(4, VLCStyle.scale)
++                        color: row.hovered ? viewTheme.bg.secondary : "transparent"
++                    }
++
++                    contentItem: RowLayout {
++                        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++                        Rectangle {
++                            Layout.preferredWidth: VLCStyle.dp(80, VLCStyle.scale)
++                            Layout.preferredHeight: VLCStyle.dp(45, VLCStyle.scale)
++                            Layout.leftMargin: VLCStyle.dp(4, VLCStyle.scale)
++
++                            radius: VLCStyle.dp(4, VLCStyle.scale)
++                            color: viewTheme.bg.secondary
++                            clip: true
++
++                            Image {
++                                anchors.fill: parent
++                                source: row.coverSource || (root.section === VeyloLibraryPanel.Section.Music
++                                                             ? VLCStyle.noArtAlbumCover : VLCStyle.noArtVideoCover)
++                                sourceSize: Qt.size(160, 90)
++                                fillMode: Image.PreserveAspectCrop
++                                asynchronous: true
++                                cache: true
++                            }
++                        }
++
++                        ColumnLayout {
++                            Layout.fillWidth: true
++                            spacing: VLCStyle.dp(2, VLCStyle.scale)
++
++                            T.Label {
++                                Layout.fillWidth: true
++                                text: row.titleText
++                                color: row.hovered ? viewTheme.fg.primary : viewTheme.fg.secondary
++                                font.pixelSize: VLCStyle.fontSize_normal
++                                elide: Text.ElideRight
++                            }
++
++                            T.Label {
++                                Layout.fillWidth: true
++                                visible: text !== ""
++                                text: row.infoText
++                                color: viewTheme.fg.secondary
++                                opacity: 0.7
++                                font.pixelSize: VLCStyle.fontSize_small
++                                elide: Text.ElideRight
++                            }
++                        }
++                    }
++
++                    // [figma] barra de progresso fina embaixo da miniatura
++                    Rectangle {
++                        visible: (row.model.progress ?? 0) > 0
++                        x: VLCStyle.dp(4, VLCStyle.scale)
++                        y: (row.height + VLCStyle.dp(45, VLCStyle.scale)) / 2 - height
++                        width: VLCStyle.dp(80, VLCStyle.scale) * Helpers.clamp(row.model.progress ?? 0, 0, 1)
++                        height: VLCStyle.dp(3, VLCStyle.scale)
++                        color: viewTheme.accent
++                    }
++
++                    onClicked: {
++                        if (row.model.id !== undefined)
++                            MediaLib.addAndPlay(row.model.id)
++                    }
++                }
++
++                T.Label {
++                    anchors.centerIn: parent
++                    width: parent.width
++                    visible: list.count === 0
++                    horizontalAlignment: Text.AlignHCenter
++                    wrapMode: Text.WordWrap
++                    text: searchField.searchPattern !== "" ? qsTr("Nothing found")
++                                                           : qsTr("Nothing here yet")
++                    color: viewTheme.fg.secondary
++                    font.pixelSize: VLCStyle.fontSize_normal
++                }
++            }
++        }
++    }
++}
