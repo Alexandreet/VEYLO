@@ -41,8 +41,8 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Script to build `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`); Videos and Music folders added on first run
 - [x] Compact library panel inside the player: "Library" button in the top bar (`patches/0024`)
 - [x] Grid library with Figma video cards, item count, sorting and an always visible search field (`patches/0023`)
-- [ ] Folder breadcrumb in the header (Videos ▶ Shows ▶ …)
-- [ ] Queue separate from playlists
+- [x] Folder breadcrumb in the header (Videos ▶ The Wand), videos grouped by folder by default (`patches/0026`)
+- [x] Queue separate from playlists: "Queue" panel with "Save queue as playlist" and "Clear the queue" (`patches/0027`)
 
 ## Phase 7: settings
 - [ ] Settings window with search and categories
