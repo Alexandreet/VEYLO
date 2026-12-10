@@ -36,10 +36,12 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Sincronização de legendas e áudio na barra lateral (`patches/0015`) e aparência das legendas: tamanho, cor, contorno e fundo (`patches/0019`)
 
 ## Fase 6: biblioteca
-- [x] Trilho de ícones (`patches/0020`): Início, Vídeos, Música, Rede e Descobrir; Playlists e Recentes como itens próprios ainda pendentes
-- [x] Script para compilar a `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`)
+- [x] Trilho de ícones (`patches/0020`): Início, Vídeos, Música, Rede e Descobrir
+- [x] Playlists (vídeo e música juntas) e Recentes como itens próprios do trilho (`patches/0023`)
+- [x] Script para compilar a `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`); pastas Vídeos e Música adicionadas na primeira execução
 - [ ] Painel compacto dentro do player
-- [ ] Biblioteca completa em grade, com ordenação e busca
+- [x] Biblioteca em grade com os cartões de vídeo do Figma, contagem de itens, ordenação e campo de busca sempre visível (`patches/0023`)
+- [ ] Caminho de pastas no cabeçalho (Vídeos ▶ Séries ▶ …)
 - [ ] Fila separada das playlists
 
 ## Fase 7: configurações
