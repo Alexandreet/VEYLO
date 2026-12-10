@@ -1,0 +1,207 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 01:09:13 +0000
+Subject: [PATCH] qt: VEYLO queue separate from playlists (save queue as
+ playlist, clear)
+
+---
+ modules/gui/qt/menus/qml_menu_wrapper.cpp     | 20 ++++++--
+ .../player/qml/PlayerControlbarControls.qml   |  2 +-
+ modules/gui/qt/player/qml/TopBar.qml          |  2 +-
+ .../qml/controlbarcontrols/PlaylistButton.qml |  2 +-
+ .../playlist/qml/PlaylistDetachedWindow.qml   |  2 +-
+ modules/gui/qt/playlist/qml/PlaylistPane.qml  | 51 +++++++++++++++++--
+ 6 files changed, 69 insertions(+), 10 deletions(-)
+
+diff --git a/modules/gui/qt/menus/qml_menu_wrapper.cpp b/modules/gui/qt/menus/qml_menu_wrapper.cpp
+index f7d962b..fbb54cd 100644
+--- a/modules/gui/qt/menus/qml_menu_wrapper.cpp
++++ b/modules/gui/qt/menus/qml_menu_wrapper.cpp
+@@ -1160,7 +1160,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
+ 
+     if (m_selectionModel->hasSelection())
+     {
+-        action = m_menu->addAction( qtr("Save Play Queue to File...") );
++        action = m_menu->addAction( qtr("Save Queue to File...") );
+         connect(action, &QAction::triggered, []( ) {
+             DialogsProvider::getInstance()->savePlayingToPlaylist();
+         });
+@@ -1177,7 +1177,21 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
+ 
+     if (m_model->rowCount() > 0)
+     {
+-        action = m_menu->addAction( qtr("Clear the play queue") );
++        // VEYLO: a fila é separada das playlists; daqui ela vira uma playlist
++        // salva na biblioteca (a fila continua igual)
++        if (m_ctx && m_ctx->hasMediaLibrary())
++        {
++            action = m_menu->addAction( qtr("Save Queue as Playlist...") );
++            action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/add.svg", m_menu.get()));
++            connect(action, &QAction::triggered, [this]( ) {
++                QVector<int> indexes;
++                for (int i = 0; i < m_model->rowCount(); ++i)
++                    indexes.append(i);
++                DialogsProvider::getInstance()->playlistsDialog(m_model->getItemsForIndexes(indexes));
++            });
++        }
++
++        action = m_menu->addAction( qtr("Clear the queue") );
+         action->setIcon(QIcon(":/menu/clear.svg"));
+         connect(action, &QAction::triggered, [this]( ) {
+             m_controler->clear();
+@@ -1214,7 +1228,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
+             addSortAction(qtr("%1 Descending").arg(label), key, PlaylistController::SORT_ORDER_DESC);
+         }
+ 
+-        action = m_menu->addAction( qtr("Shuffle the play queue") );
++        action = m_menu->addAction( qtr("Shuffle the queue") );
+         action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_arrow_shuffle.svg", m_menu.get()));
+         connect(action, &QAction::triggered, this, [this]( ) {
+             m_controler->shuffle();
+diff --git a/modules/gui/qt/player/qml/PlayerControlbarControls.qml b/modules/gui/qt/player/qml/PlayerControlbarControls.qml
+index af16535..fe2bf21 100644
+--- a/modules/gui/qt/player/qml/PlayerControlbarControls.qml
++++ b/modules/gui/qt/player/qml/PlayerControlbarControls.qml
+@@ -39,7 +39,7 @@ QtObject {
+         { id: ControlListModel.FASTER_BUTTON, file: "FasterButton.qml", label: VLCIcons.faster, text: qsTr("Faster") },
+         { id: ControlListModel.FULLSCREEN_BUTTON, file: "FullscreenButton.qml", label: VLCIcons.fullscreen, text: qsTr("Fullscreen") },
+         { id: ControlListModel.EXTENDED_BUTTON, file: "ExtendedSettingsButton.qml", label: VLCIcons.effect_filter, text: qsTr("Extended panel") },
+-        { id: ControlListModel.PLAYLIST_BUTTON, file: "PlaylistButton.qml", label: VLCIcons.playlist, text: qsTr("Play Queue") },
++        { id: ControlListModel.PLAYLIST_BUTTON, file: "PlaylistButton.qml", label: VLCIcons.playlist, text: qsTr("Queue") },
+         { id: ControlListModel.SNAPSHOT_BUTTON, file: "SnapshotButton.qml", label: VLCIcons.snapshot, text: qsTr("Snapshot") },
+         { id: ControlListModel.RECORD_BUTTON, file: "RecordButton.qml", label: VLCIcons.record, text: qsTr("Record") },
+         { id: ControlListModel.ATOB_BUTTON, file: "AtoBButton.qml", label: VLCIcons.atob, text: qsTr("A-B Loop") },
+diff --git a/modules/gui/qt/player/qml/TopBar.qml b/modules/gui/qt/player/qml/TopBar.qml
+index 76d7b78..68f3fd1 100644
+--- a/modules/gui/qt/player/qml/TopBar.qml
++++ b/modules/gui/qt/player/qml/TopBar.qml
+@@ -509,7 +509,7 @@ FocusScope{
+             objectName: ControlListModel.PLAYLIST_BUTTON
+             font.pixelSize: VLCStyle.icon_banner
+             text: VLCIcons.playlist
+-            description: qsTr("Play Queue")
++            description: qsTr("Queue")
+ 
+             AccessibleCompat.id: "topBarPlayqueueButton"
+ 
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml
+index 499cde3..722306d 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml
+@@ -36,7 +36,7 @@ Widgets.IconToolButton {
+     }
+     checked: MainCtx.playqueuePanel.visible
+ 
+-    description: qsTr("Play Queue")
++    description: qsTr("Queue")
+ 
+     AccessibleCompat.id: "playqueueButton"
+ }
+diff --git a/modules/gui/qt/playlist/qml/PlaylistDetachedWindow.qml b/modules/gui/qt/playlist/qml/PlaylistDetachedWindow.qml
+index a6a0496..d90b1e2 100644
+--- a/modules/gui/qt/playlist/qml/PlaylistDetachedWindow.qml
++++ b/modules/gui/qt/playlist/qml/PlaylistDetachedWindow.qml
+@@ -34,7 +34,7 @@ Window {
+     width: 350
+     minimumWidth: playlistView.minimumWidth
+ 
+-    title: qsTr("Play Queue")
++    title: qsTr("Queue")
+     color: theme.bg.primary
+ 
+     property bool _componentCompleted: false
+diff --git a/modules/gui/qt/playlist/qml/PlaylistPane.qml b/modules/gui/qt/playlist/qml/PlaylistPane.qml
+index 30ce4f6..99faa5e 100644
+--- a/modules/gui/qt/playlist/qml/PlaylistPane.qml
++++ b/modules/gui/qt/playlist/qml/PlaylistPane.qml
+@@ -27,6 +27,7 @@ import VLC.Widgets as Widgets
+ import VLC.Util
+ import VLC.Playlist
+ import VLC.Style
++import VLC.Dialogs
+ 
+ T.Pane {
+     id: root
+@@ -62,7 +63,7 @@ T.Pane {
+     verticalPadding: VLCStyle.margin_normal
+ 
+     Accessible.role: Accessible.Pane
+-    Accessible.name: qsTr("Play Queue")
++    Accessible.name: qsTr("Queue")
+     AccessibleCompat.id: "playqueuePane"
+ 
+     readonly property ColorContext colorContext: ColorContext {
+@@ -146,12 +147,55 @@ T.Pane {
+ 
+                     Layout.fillWidth: true
+ 
+-                    text: qsTr("Play Queue")
++                    // VEYLO: a fila (o que vai tocar agora) é separada das
++                    // playlists salvas na biblioteca
++                    text: qsTr("Queue")
+                     color: theme.fg.primary
+                     font.weight: Font.Bold
+                     font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
+                 }
+ 
++                // VEYLO: salvar a fila inteira como playlist da biblioteca
++                Widgets.IconToolButton {
++                    id: saveAsPlaylist
++
++                    visible: MainCtx.mediaLibraryAvailable
++                    enabled: MainPlaylistController.count > 0
++
++                    font.pixelSize: VLCStyle.icon_banner
++                    text: VLCIcons.medialibrary_add
++                    description: qsTr("Save queue as playlist")
++
++                    onClicked: {
++                        const indexes = []
++                        for (let i = 0; i < root.model.count; ++i)
++                            indexes.push(i)
++                        DialogsProvider.playlistsDialog(root.model.getItemsForIndexes(indexes))
++                    }
++
++                    Navigation.parentItem: root
++                    Navigation.rightItem: clearQueue
++                    Navigation.downItem: listView
++                }
++
++                // VEYLO: limpar a fila não mexe nas playlists salvas
++                Widgets.IconToolButton {
++                    id: clearQueue
++
++                    enabled: MainPlaylistController.count > 0
++
++                    font.pixelSize: VLCStyle.icon_banner
++                    text: VLCIcons.playlist_clear
++                    description: qsTr("Clear the queue")
++
++                    onClicked: MainPlaylistController.clear()
++
++                    Navigation.parentItem: root
++                    Navigation.leftItem: saveAsPlaylist.visible ? saveAsPlaylist : null
++                    Navigation.rightItem: sort
++                    Navigation.downItem: listView
++                }
++
+                 Widgets.SortControl {
+                     id: sort
+ 
+@@ -194,6 +238,7 @@ T.Pane {
+                     sortKey: MainPlaylistController.sortKey
+ 
+                     Navigation.parentItem: root
++                    Navigation.leftItem: clearQueue
+                     Navigation.rightItem: searchBox
+                     Navigation.downItem: listView
+                 }
+@@ -630,7 +675,7 @@ T.Pane {
+ 
+         font.pixelSize: VLCStyle.icon_banner
+         text: VLCIcons.playlist
+-        description: qsTr("Play queue")
++        description: qsTr("Queue")
+ 
+         AccessibleCompat.id: "playqueueToggle"
+ 

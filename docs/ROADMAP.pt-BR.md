@@ -41,8 +41,8 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Script para compilar a `libmedialibrary` 0.14 (`scripts/build-medialibrary.sh`); pastas Vídeos e Música adicionadas na primeira execução
 - [x] Biblioteca compacta dentro do player: botão "Library" na barra superior (`patches/0024`)
 - [x] Biblioteca em grade com os cartões de vídeo do Figma, contagem de itens, ordenação e campo de busca sempre visível (`patches/0023`)
-- [ ] Caminho de pastas no cabeçalho (Vídeos ▶ Séries ▶ …)
-- [ ] Fila separada das playlists
+- [x] Caminho de pastas no cabeçalho (Vídeos ▶ The Wand), vídeos agrupados por pasta por padrão (`patches/0026`)
+- [x] Fila separada das playlists: painel "Queue" com "Salvar fila como playlist" e "Limpar fila" (`patches/0027`)
 
 ## Fase 7: configurações
 - [ ] Janela de configurações com busca e categorias

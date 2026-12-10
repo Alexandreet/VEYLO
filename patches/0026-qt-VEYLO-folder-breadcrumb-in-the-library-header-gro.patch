@@ -1,0 +1,147 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 01:09:13 +0000
+Subject: [PATCH] qt: VEYLO folder breadcrumb in the library header, group
+ videos by folder
+
+---
+ modules/gui/qt/maininterface/mainctx.cpp      | 18 +++++++-
+ .../qml/VeyloPlaylistsDisplay.qml             |  4 ++
+ .../qt/medialibrary/qml/VideoGroupDisplay.qml |  4 ++
+ modules/gui/qt/widgets/qml/PageExt.qml        | 43 +++++++++++++++++++
+ 4 files changed, 68 insertions(+), 1 deletion(-)
+
+diff --git a/modules/gui/qt/maininterface/mainctx.cpp b/modules/gui/qt/maininterface/mainctx.cpp
+index 7662660..ea37926 100644
+--- a/modules/gui/qt/maininterface/mainctx.cpp
++++ b/modules/gui/qt/maininterface/mainctx.cpp
+@@ -492,7 +492,23 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
+ 
+     loadFromSettings(m_gridView, "MainWindow/grid-view", true, this, &MainCtx::gridViewChanged);
+ 
+-    loadFromSettings(m_grouping, "MainWindow/grouping", GROUPING_NONE, this, &MainCtx::groupingChanged);
++    loadFromSettings(m_grouping, "MainWindow/grouping", GROUPING_FOLDER /* VEYLO: pastas, como no Figma */, this, &MainCtx::groupingChanged);
++
++    // VEYLO: quem já tinha o VLC salvou "sem agrupamento"; muda uma vez para
++    // pastas (navegar Vídeos ▶ Série ▶ episódios). Volta pelo menu de ordenação.
++    if (!settings->value("VEYLO/grouping-folder-default", false).toBool())
++    {
++        settings->setValue("VEYLO/grouping-folder-default", true);
++        if (m_grouping == GROUPING_NONE)
++        {
++            m_grouping = GROUPING_FOLDER;
++            // grava já: se o app fechar sem salvar, a marca acima não pode
++            // ficar sem o novo valor
++            settings->setValue("MainWindow/grouping", m_grouping);
++            if (callSignals)
++                emit groupingChanged(m_grouping);
++        }
++    }
+ 
+     loadFromSettings(m_showRemainingTime, "MainWindow/ShowRemainingTime", false, this, &MainCtx::showRemainingTimeChanged);
+ 
+diff --git a/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml b/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml
+index 9d6a0ea..bac625c 100644
+--- a/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml
++++ b/modules/gui/qt/medialibrary/qml/VeyloPlaylistsDisplay.qml
+@@ -83,6 +83,10 @@ Widgets.PageLoader {
+ 
+             isMusic: false
+ 
++            // "Playlists ▶ nome" no cabeçalho
++            breadcrumbParent: qsTr("Playlists")
++            onBreadcrumbParentClicked: History.previous(Qt.MouseFocusReason)
++
+             searchPattern: playlist.search.pattern
+             sortOrder: playlist.sort.order
+             sortCriteria: playlist.sort.criteria
+diff --git a/modules/gui/qt/medialibrary/qml/VideoGroupDisplay.qml b/modules/gui/qt/medialibrary/qml/VideoGroupDisplay.qml
+index 3f05c62..84944e9 100644
+--- a/modules/gui/qt/medialibrary/qml/VideoGroupDisplay.qml
++++ b/modules/gui/qt/medialibrary/qml/VideoGroupDisplay.qml
+@@ -39,6 +39,10 @@ Widgets.PageExt {
+ 
+     title: qsTr("Videos")
+ 
++    // VEYLO: "Vídeos ▶ pasta" no cabeçalho
++    breadcrumbParent: qsTr("Videos")
++    onBreadcrumbParentClicked: History.previous(Qt.MouseFocusReason)
++
+     sortMenu: SortMenuVideo {
+         ctx: MainCtx
+ 
+diff --git a/modules/gui/qt/widgets/qml/PageExt.qml b/modules/gui/qt/widgets/qml/PageExt.qml
+index ad6935e..50a17d4 100644
+--- a/modules/gui/qt/widgets/qml/PageExt.qml
++++ b/modules/gui/qt/widgets/qml/PageExt.qml
+@@ -30,6 +30,11 @@ T.Page {
+     //path of the current page loader
+     property var pagePrefix: []
+ 
++    // VEYLO [figma]: caminho no cabeçalho ("Vídeos ▶ The Wand"). Com um nome
++    // aqui, ele aparece antes do título e volta para a página anterior.
++    property string breadcrumbParent: ""
++    signal breadcrumbParentClicked()
++
+     //indicates whether the subview support grid/list mode
+     property bool hasGridListMode: contentItem?.hasGridListMode ?? false
+ 
+@@ -110,6 +115,9 @@ T.Page {
+ 
+         countModel: root.contentItem?.model ?? null
+ 
++        breadcrumbParent: root.breadcrumbParent
++        onBreadcrumbParentClicked: root.breadcrumbParentClicked()
++
+         leftPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin + root.leftPadding
+         rightPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_right_margin + root.rightPadding
+ 
+@@ -138,6 +146,9 @@ T.Page {
+         // VEYLO: modelo da página, para mostrar quantos itens ela tem
+         property var countModel: null
+ 
++        property string breadcrumbParent: ""
++        signal breadcrumbParentClicked()
++
+         property alias sortMenu: gridSortFilter.sortMenu
+ 
+         property alias search: gridSortFilter.search
+@@ -178,6 +189,38 @@ T.Page {
+ 
+             anchors.fill: parent
+ 
++            T.AbstractButton {
++                id: parentCrumb
++
++                visible: defaultPageHeader.breadcrumbParent !== ""
++                hoverEnabled: true
++                focusPolicy: Qt.NoFocus
++
++                implicitWidth: parentCrumbText.implicitWidth
++                implicitHeight: parentCrumbText.implicitHeight
++
++                contentItem: T.Label {
++                    id: parentCrumbText
++                    text: defaultPageHeader.breadcrumbParent
++                    color: parentCrumb.hovered ? theme.fg.primary : theme.fg.secondary
++                    font.pixelSize: VLCStyle.fontSize_large
++                    font.underline: parentCrumb.hovered
++                }
++
++                onClicked: defaultPageHeader.breadcrumbParentClicked()
++            }
++
++            // [figma] separador "▶" de 8 px
++            T.Label {
++                visible: parentCrumb.visible
++                text: "\u25B6"
++                color: theme.fg.secondary
++                opacity: 0.45
++                font.pixelSize: VLCStyle.dp(8, VLCStyle.scale)
++                Layout.leftMargin: VLCStyle.dp(6, VLCStyle.scale)
++                Layout.rightMargin: VLCStyle.dp(6, VLCStyle.scale)
++            }
++
+             SubtitleLabel {
+                 id: label
+ 
