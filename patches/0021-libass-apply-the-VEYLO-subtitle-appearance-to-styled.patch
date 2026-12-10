@@ -1,0 +1,236 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 00:00:10 +0000
+Subject: [PATCH] libass: apply the VEYLO subtitle appearance to styled (ASS)
+ subtitles
+
+Styled subtitles (common in MKV) go through libass, which ignored the
+freetype options set by the sidebar. The renderer now re-reads them on
+every update: sub-text-scale always scales the text, and with the new
+ssa-veylo-override option the color, outline and background replace the
+author's style (selective style override). The sidebar gets a toggle for
+it.
+---
+ modules/codec/libass.c                     | 73 +++++++++++++++++++++-
+ modules/gui/qt/player/qml/VeyloSidebar.qml | 19 ++++++
+ modules/gui/qt/player/veylo_substyle.cpp   | 16 ++++-
+ modules/gui/qt/player/veylo_substyle.hpp   |  5 ++
+ 4 files changed, 111 insertions(+), 2 deletions(-)
+
+diff --git a/modules/codec/libass.c b/modules/codec/libass.c
+index f88e134..ebfa73b 100644
+--- a/modules/codec/libass.c
++++ b/modules/codec/libass.c
+@@ -41,6 +41,7 @@
+ #include <vlc_dialog.h>
+ #include <vlc_stream.h>
+ #include <vlc_messages.h>
++#include <vlc_configuration.h>
+ 
+ #include <ass/ass.h>
+ 
+@@ -59,6 +60,10 @@ static int  Create ( vlc_object_t * );
+ static void Destroy( vlc_object_t * );
+ 
+ #define TEXT_SSA_FONTSDIR   N_("Additional fonts directory")
++#define TEXT_SSA_OVERRIDE   N_("Apply the subtitle appearance to styled subtitles")
++#define LONGTEXT_SSA_OVERRIDE N_("Use the text color, outline and background " \
++    "of the subtitle preferences also for styled (SSA/ASS) subtitles, " \
++    "replacing the colors chosen by the subtitle author.")
+ 
+ vlc_module_begin ()
+     set_shortname( N_("Subtitles (advanced)"))
+@@ -67,6 +72,8 @@ vlc_module_begin ()
+     set_subcategory( SUBCAT_INPUT_SCODEC )
+     set_callbacks( Create, Destroy )
+     add_string("ssa-fontsdir", NULL, TEXT_SSA_FONTSDIR, NULL)
++    /* VEYLO: aparência das legendas da barra lateral também nas ASS */
++    add_bool("ssa-veylo-override", false, TEXT_SSA_OVERRIDE, LONGTEXT_SSA_OVERRIDE)
+ vlc_module_end ()
+ 
+ /*****************************************************************************
+@@ -91,6 +98,14 @@ typedef struct
+ 
+     /* */
+     ASS_Track      *p_track;
++
++    /* VEYLO: aparência aplicada por último (relida da configuração a cada
++     * atualização, para valer na hora quando muda na barra lateral) */
++    int64_t        i_veylo_scale;
++    int64_t        i_veylo_color;
++    int64_t        i_veylo_outline;
++    int64_t        i_veylo_bg;
++    bool           b_veylo_override;
+ } decoder_sys_t;
+ static void DecSysRelease( decoder_sys_t *p_sys );
+ static void DecSysHold( decoder_sys_t *p_sys );
+@@ -147,6 +162,7 @@ static int Create( vlc_object_t *p_this )
+     p_sys->i_refcount = 1;
+     p_sys->i_last_pts = VLC_TICK_INVALID;
+     p_sys->i_max_stop = VLC_TICK_INVALID;
++    p_sys->i_veylo_scale = -1; /* força a primeira aplicação */
+     p_sys->p_library  = NULL;
+     p_sys->p_renderer = NULL;
+     p_sys->p_track    = NULL;
+@@ -418,6 +434,59 @@ static int DecodeBlock( decoder_t *p_dec, block_t *p_block )
+     return VLCDEC_SUCCESS;
+ }
+ 
++/* VEYLO: aplica o tamanho (sub-text-scale) a todas as legendas ASS e, se
++ * ssa-veylo-override estiver ligado, também cor, contorno e fundo.
++ * Chamado com p_sys->lock travado. Devolve true se algo mudou. */
++static bool VeyloApplyStyle( decoder_sys_t *p_sys )
++{
++    const int64_t i_scale   = config_GetInt( "sub-text-scale" );
++    const int64_t i_color   = config_GetInt( "freetype-color" );
++    const int64_t i_outline = config_GetInt( "freetype-outline-thickness" );
++    const int64_t i_bg      = config_GetInt( "freetype-background-opacity" );
++    const bool b_override   = config_GetInt( "ssa-veylo-override" ) != 0;
++
++    if( i_scale == p_sys->i_veylo_scale && i_color == p_sys->i_veylo_color &&
++        i_outline == p_sys->i_veylo_outline && i_bg == p_sys->i_veylo_bg &&
++        b_override == p_sys->b_veylo_override )
++        return false;
++
++    p_sys->i_veylo_scale = i_scale;
++    p_sys->i_veylo_color = i_color;
++    p_sys->i_veylo_outline = i_outline;
++    p_sys->i_veylo_bg = i_bg;
++    p_sys->b_veylo_override = b_override;
++
++    ass_set_font_scale( p_sys->p_renderer, (i_scale > 0 ? i_scale : 100) / 100.0 );
++
++    if( !b_override )
++    {
++        ass_set_selective_style_override_enabled( p_sys->p_renderer, 0 );
++        return true;
++    }
++
++    /* cores ASS: 0xRRGGBBAA, com AA = transparência (0 = opaco) */
++    ASS_Style style;
++    memset( &style, 0, sizeof(style) );
++    /* o libass copia o estilo com strdup: os nomes não podem ser NULL */
++    style.Name = (char *)"VeyloOverride";
++    style.FontName = (char *)"Sans";
++    style.FontSize = 18;
++    style.PrimaryColour = ((uint32_t)i_color & 0xFFFFFF) << 8;
++    style.SecondaryColour = style.PrimaryColour;
++    style.OutlineColour = 0x00000000;
++    style.BackColour = 0x000000FF - (uint32_t)VLC_CLIP( i_bg, 0, 255 );
++    /* com fundo: caixa opaca atrás do texto (extensão do libass) */
++    style.BorderStyle = i_bg > 0 ? 4 : 1;
++    style.Outline = i_outline / 2.0;
++    style.Shadow = 0;
++    style.ScaleX = 1.0;
++    style.ScaleY = 1.0;
++    ass_set_selective_style_override( p_sys->p_renderer, &style );
++    ass_set_selective_style_override_enabled( p_sys->p_renderer,
++        ASS_OVERRIDE_BIT_COLORS | ASS_OVERRIDE_BIT_BORDER );
++    return true;
++}
++
+ /****************************************************************************
+  *
+  ****************************************************************************/
+@@ -435,6 +504,8 @@ static void SubpictureUpdate( subpicture_t *p_subpic,
+ 
+     vlc_mutex_lock( &p_sys->lock );
+ 
++    const bool b_style = VeyloApplyStyle( p_sys );
++
+     if( b_fmt_src || b_fmt_dst )
+     {
+         ass_set_frame_size( p_sys->p_renderer, p_fmt_dst->i_visible_width, p_fmt_dst->i_visible_height );
+@@ -456,7 +527,7 @@ static void SubpictureUpdate( subpicture_t *p_subpic,
+     ASS_Image *p_img = ass_render_frame( p_sys->p_renderer, p_sys->p_track,
+                                          MS_FROM_VLC_TICK( i_stream_date ), &i_changed );
+ 
+-    if( !i_changed && !b_fmt_src && !b_fmt_dst &&
++    if( !i_changed && !b_style && !b_fmt_src && !b_fmt_dst &&
+         (p_img != NULL) == (!vlc_spu_regions_is_empty(&p_subpic->regions)) )
+     {
+         vlc_mutex_unlock( &p_sys->lock );
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index 44398ee..ac4a76e 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -260,6 +260,25 @@ FocusScope {
+                         onMoved: (v) => subStyle.backgroundOpacity = Math.round(v * 255 / 100)
+                     }
+ 
++                    // legendas ASS/SSA (comuns em MKV) têm cores do autor;
++                    // o tamanho vale sempre, cor/contorno/fundo só com isto ligado
++                    RowLayout {
++                        Layout.fillWidth: true
++
++                        T.Label {
++                            Layout.fillWidth: true
++                            text: qsTr("Also apply to styled subtitles")
++                            color: viewTheme.fg.primary
++                            font.pixelSize: VLCStyle.fontSize_small
++                            wrapMode: Text.WordWrap
++                        }
++
++                        Widgets.CheckButton {
++                            checked: subStyle.overrideStyled
++                            onCheckedChanged: if (subStyle.overrideStyled !== checked) subStyle.overrideStyled = checked
++                        }
++                    }
++
+                     TracksPageSubtitle {
+                         Layout.fillWidth: true
+                         showBackButton: false
+diff --git a/modules/gui/qt/player/veylo_substyle.cpp b/modules/gui/qt/player/veylo_substyle.cpp
+index c08e89f..237e364 100644
+--- a/modules/gui/qt/player/veylo_substyle.cpp
++++ b/modules/gui/qt/player/veylo_substyle.cpp
+@@ -4,7 +4,10 @@
+  *
+  * O tamanho vai pelo player (vale na hora). Cor, contorno e fundo são lidos
+  * pelo renderizador freetype a cada legenda (UpdateDefaultLiveStyles), então
+- * gravar na configuração já muda as próximas legendas.
++ * gravar na configuração já muda as próximas legendas. Legendas com estilo
++ * (ASS/SSA, comuns em MKV) passam pelo libass: o módulo lê a mesma
++ * configuração (patch do VEYLO em codec/libass.c); o tamanho vale sempre e
++ * cor/contorno/fundo só com ssa-veylo-override ligado.
+  *****************************************************************************/
+ #ifdef HAVE_CONFIG_H
+ # include "config.h"
+@@ -88,3 +91,14 @@ void VeyloSubtitleStyle::setBackgroundOpacity(int opacity)
+     config_PutInt("freetype-background-opacity", qBound(0, opacity, 255));
+     emit changed();
+ }
++
++bool VeyloSubtitleStyle::overrideStyled() const
++{
++    return config_GetInt("ssa-veylo-override") != 0;
++}
++
++void VeyloSubtitleStyle::setOverrideStyled(bool enabled)
++{
++    config_PutInt("ssa-veylo-override", enabled ? 1 : 0);
++    emit changed();
++}
+diff --git a/modules/gui/qt/player/veylo_substyle.hpp b/modules/gui/qt/player/veylo_substyle.hpp
+index 6039053..656876f 100644
+--- a/modules/gui/qt/player/veylo_substyle.hpp
++++ b/modules/gui/qt/player/veylo_substyle.hpp
+@@ -24,6 +24,8 @@ class VeyloSubtitleStyle : public QObject
+     Q_PROPERTY(int outlineThickness READ outlineThickness WRITE setOutlineThickness NOTIFY changed FINAL)
+     // opacidade do fundo, 0 a 255 (freetype-background-opacity)
+     Q_PROPERTY(int backgroundOpacity READ backgroundOpacity WRITE setBackgroundOpacity NOTIFY changed FINAL)
++    // aplicar cor, contorno e fundo também às legendas com estilo (ASS/SSA)
++    Q_PROPERTY(bool overrideStyled READ overrideStyled WRITE setOverrideStyled NOTIFY changed FINAL)
+ 
+ public:
+     explicit VeyloSubtitleStyle(QObject *parent = nullptr);
+@@ -43,6 +45,9 @@ public:
+     int backgroundOpacity() const;
+     void setBackgroundOpacity(int opacity);
+ 
++    bool overrideStyled() const;
++    void setOverrideStyled(bool enabled);
++
+     Q_INVOKABLE void reload() { emit changed(); }
+ 
+ signals:
