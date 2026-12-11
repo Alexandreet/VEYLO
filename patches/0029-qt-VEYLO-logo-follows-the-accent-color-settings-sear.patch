@@ -1,0 +1,479 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 23:08:48 +0000
+Subject: [PATCH] qt: VEYLO logo follows the accent color; settings search
+ matches word stems
+
+The V mark (home banner, minimal view, no-library home), the window and
+taskbar icon, the tray icon and the launcher icons installed in
+~/.local/share/icons are regenerated in the chosen accent color and
+update live. Settings search now matches section/category names and
+simple word stems ("cache" finds the caching options).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013Nzb5pBsRMkXFLUNUKCBtP
+---
+ modules/gui/qt/Makefile.am                    |   2 +
+ modules/gui/qt/dialogs/systray/systray.cpp    |  14 +-
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  |  23 ++-
+ modules/gui/qt/maininterface/mainctx.cpp      |  21 +++
+ modules/gui/qt/maininterface/mainctx.hpp      |  12 ++
+ .../qt/maininterface/qml/NoMedialibHome.qml   |   2 +-
+ modules/gui/qt/meson.build                    |   2 +
+ modules/gui/qt/player/qml/MinimalView.qml     |   2 +-
+ modules/gui/qt/style/veylologo.cpp            | 160 ++++++++++++++++++
+ modules/gui/qt/style/veylologo.hpp            |  30 ++++
+ modules/gui/qt/widgets/qml/BannerCone.qml     |   2 +-
+ 11 files changed, 258 insertions(+), 12 deletions(-)
+ create mode 100644 modules/gui/qt/style/veylologo.cpp
+ create mode 100644 modules/gui/qt/style/veylologo.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 62d74e8..cf1bf4b 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -284,6 +284,8 @@ libqt_plugin_la_SOURCES = \
+ 	style/systempalette.cpp \
+ 	style/systempalette.hpp \
+ 	style/veylotokens.hpp \
++	style/veylologo.cpp \
++	style/veylologo.hpp \
+ 	style/vlcicons.cpp 	style/vlcicons.hpp \
+ 	style/defaultthemeproviders.hpp \
+ 	style/systempalettethemeprovider.cpp \
+diff --git a/modules/gui/qt/dialogs/systray/systray.cpp b/modules/gui/qt/dialogs/systray/systray.cpp
+index b14830c..f10fff2 100644
+--- a/modules/gui/qt/dialogs/systray/systray.cpp
++++ b/modules/gui/qt/dialogs/systray/systray.cpp
+@@ -40,7 +40,7 @@ VLCSystray::VLCSystray(MainCtx* ctx, QObject* parent)
+     m_notificationSetting = var_InheritInteger(m_intf, "qt-notification");
+ 
+     /* VEYLO: marca do VEYLO (V de barras) na bandeja do sistema */
+-    QIcon iconVLC( ":/misc/veylo-mark.svg" );
++    QIcon iconVLC( ctx->veyloMarkFile() );
+ 
+     setIcon(iconVLC);
+     setToolTip( QStringLiteral( "VEYLO" ));
+@@ -51,6 +51,14 @@ VLCSystray::VLCSystray(MainCtx* ctx, QObject* parent)
+     update();
+     show();
+ 
++    /* VEYLO: a marca acompanha a cor de destaque */
++    connect( ctx, &MainCtx::veyloLogoChanged, this, [this]() {
++        const QIcon icon( m_ctx->veyloMarkFile() );
++        setIcon( icon );
++        m_menu->setIcon( icon );
++        update();
++    });
++
+     connect( this, &QSystemTrayIcon::activated,
+             this, &VLCSystray::handleClick );
+ 
+@@ -172,13 +180,13 @@ void VLCSystray::update()
+     if( m_ctx->interfaceVisibility() != QWindow::Hidden )
+     {
+         m_menu->addAction(
+-            QIcon( ":/misc/veylo-mark.svg" ), qtr( "&Hide VEYLO in taskbar" ),
++            QIcon( m_ctx->veyloMarkFile() ), qtr( "&Hide VEYLO in taskbar" ),
+             this, &VLCSystray::hideUpdateMenu);
+     }
+     else
+     {
+         m_menu->addAction(
+-            QIcon( ":/misc/veylo-mark.svg" ), qtr( "Sho&w VEYLO" ),
++            QIcon( m_ctx->veyloMarkFile() ), qtr( "Sho&w VEYLO" ),
+             this, &VLCSystray::showUpdateMenu);
+     }
+     m_menu->addSeparator();
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+index fe69041..d34657f 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -84,14 +84,24 @@ FocusScope {
+         }
+     }
+ 
+-    function rowVisible(spec, ignoreAdvanced) {
++    // radical simples: "cache" acha "caching", "subtitles" acha "subtitle"
++    function stem(w) {
++        for (const suf of ["ing", "es", "e", "s"])
++            if (w.length > suf.length + 2 && w.endsWith(suf))
++                return w.slice(0, -suf.length)
++        return w
++    }
++
++    // cada palavra da busca precisa aparecer no rótulo, na variável, na
++    // descrição, no título da seção ou no nome da categoria
++    function rowVisible(spec, ignoreAdvanced, context) {
+         if (spec.var && !veyloConfig.exists(spec.var))
+             return false
+         if (root.searchText !== "") {
+-            const s = root.searchText
+-            return spec.label.toLowerCase().includes(s)
+-                || (spec.var ?? "").includes(s)
+-                || (spec.var ? veyloConfig.description(spec.var).toLowerCase().includes(s) : false)
++            const hay = [spec.label, spec.var ?? "",
++                         spec.var ? veyloConfig.description(spec.var) : "",
++                         context ?? ""].join(" ").toLowerCase()
++            return root.searchText.split(/\s+/).every((w) => hay.includes(root.stem(w)))
+         }
+         return ignoreAdvanced || !spec.advanced || root.showAdvanced
+     }
+@@ -107,7 +117,8 @@ FocusScope {
+                 continue
+             const cat = cats[c]
+             for (const sec of cat.sections) {
+-                const rows = sec.rows.filter((r) => root.rowVisible(r, false))
++                const context = (sec.title ?? "") + " " + cat.name + " " + (cat.title ?? "")
++                const rows = sec.rows.filter((r) => root.rowVisible(r, false, context))
+                 if (rows.length === 0)
+                     continue
+                 let title = sec.title
+diff --git a/modules/gui/qt/maininterface/mainctx.cpp b/modules/gui/qt/maininterface/mainctx.cpp
+index ea37926..089d4b2 100644
+--- a/modules/gui/qt/maininterface/mainctx.cpp
++++ b/modules/gui/qt/maininterface/mainctx.cpp
+@@ -59,6 +59,7 @@
+ 
+ #include "dialogs/toolbar/controlbar_profile_model.hpp"
+ #include "dialogs/help/help.hpp"
++#include "style/veylologo.hpp"
+ 
+ #include <QKeyEvent>
+ 
+@@ -76,6 +77,7 @@
+ #include <QOperatingSystemVersion>
+ 
+ #include <QStyleHints>
++#include <QIcon>
+ 
+ #ifdef _WIN32
+ #include <QFileInfo>
+@@ -185,6 +187,11 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
+ 
+     m_sort = new SortCtx(this);
+     m_search = new SearchCtx(this);
++
++    /* VEYLO: logo (marca, ícone da janela, bandeja, atalho instalado) segue
++     * a cor de destaque */
++    updateVeyloLogo();
++    connect(this, &MainCtx::veyloAccentChanged, this, &MainCtx::updateVeyloLogo);
+     m_playqueuePanel = new SidePanelCtx(this);
+     m_navigationPanel = new SidePanelCtx(this);
+ 
+@@ -1285,3 +1292,17 @@ UpdateModel* MainCtx::getUpdateModel() const
+     return m_updateModel.get();
+ }
+ #endif
++
++/* VEYLO: recolore o logo com a cor de destaque atual */
++void MainCtx::updateVeyloLogo()
++{
++    const QColor accent = veylo::logoAccent(p_intf);
++    m_veyloMarkFile = veylo::markFile(accent);
++    m_veyloMarkSource = m_veyloMarkFile.startsWith(':')
++        ? QUrl(QStringLiteral("qrc") + m_veyloMarkFile)
++        : QUrl::fromLocalFile(m_veyloMarkFile);
++    if (!useXmasCone())
++        qApp->setWindowIcon(QIcon(veylo::appFile(accent)));
++    veylo::updateInstalledIcons(accent);
++    emit veyloLogoChanged();
++}
+diff --git a/modules/gui/qt/maininterface/mainctx.hpp b/modules/gui/qt/maininterface/mainctx.hpp
+index f8f2d0e..9ead5c1 100644
+--- a/modules/gui/qt/maininterface/mainctx.hpp
++++ b/modules/gui/qt/maininterface/mainctx.hpp
+@@ -31,6 +31,7 @@
+ #include <QApplication>
+ #include <QQuickItem>
+ #include <QTimer>
++#include <QUrl>
+ 
+ Q_MOC_INCLUDE( "dialogs/toolbar/controlbar_profile_model.hpp" )
+ Q_MOC_INCLUDE( "util/csdbuttonmodel.hpp" )
+@@ -118,6 +119,7 @@ class MainCtx : public QObject, public QMLSingleton<MainCtx>
+     Q_PROPERTY(bool hasGridListMode MEMBER m_hasGridListMode NOTIFY hasGridListModeChanged FINAL)
+     Q_PROPERTY(Grouping grouping READ grouping WRITE setGrouping NOTIFY groupingChanged FINAL)
+     Q_PROPERTY(ColorSchemeModel* colorScheme READ getColorScheme CONSTANT FINAL)
++    Q_PROPERTY(QUrl veyloMarkSource READ veyloMarkSource NOTIFY veyloLogoChanged FINAL)
+     Q_PROPERTY(bool hasVLM READ hasVLM CONSTANT FINAL)
+     Q_PROPERTY(bool clientSideDecoration READ useClientSideDecoration NOTIFY useClientSideDecorationChanged FINAL)
+     Q_PROPERTY(bool hasFirstrun READ hasFirstrun CONSTANT FINAL)
+@@ -556,6 +558,15 @@ public slots:
+ 
+     bool pasteFromClipboard();
+ 
++public:
++    // VEYLO: logo na cor de destaque
++    QUrl veyloMarkSource() const { return m_veyloMarkSource; }
++    QString veyloMarkFile() const { return m_veyloMarkFile; }
++    void updateVeyloLogo();
++private:
++    QUrl m_veyloMarkSource;
++    QString m_veyloMarkFile;
++
+ protected slots:
+     void onInputChanged( bool );
+     void onVOutChanged( bool );
+@@ -582,6 +593,7 @@ signals:
+     void lyricsModeChanged( bool );
+     void colorSchemeChanged( QString );
+     void veyloAccentChanged(); // VEYLO: qt-accent-color mudou nas configurações
++    void veyloLogoChanged();   // VEYLO: logo recolorido (marca, janela, bandeja)
+     void useClientSideDecorationChanged();
+     void hasToolbarMenuChanged();
+ 
+diff --git a/modules/gui/qt/maininterface/qml/NoMedialibHome.qml b/modules/gui/qt/maininterface/qml/NoMedialibHome.qml
+index 8cc127d..ef671d6 100644
+--- a/modules/gui/qt/maininterface/qml/NoMedialibHome.qml
++++ b/modules/gui/qt/maininterface/qml/NoMedialibHome.qml
+@@ -103,7 +103,7 @@ FocusScope {
+                                                                : button.implicitHeight * 1.618 * _eDPR) // 1.618 = golden ratio approximation
+ 
+             source: MainCtx.useXmasCone() ? "qrc:///logo/vlc48-xmas.png" // TODO: new xmas cone designs
+-                                          : "qrc:///misc/veylo-mark.svg"
++                                          : MainCtx.veyloMarkSource
+ 
+             Connections {
+                 target: MainCtx
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index 1538394..d2c919c 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -414,6 +414,8 @@ qt_plugin_sources = files(
+     'style/systempalette.cpp',
+     'style/systempalette.hpp',
+     'style/veylotokens.hpp',
++    'style/veylologo.cpp',
++    'style/veylologo.hpp',
+     'style/vlcicons.cpp',
+     'style/vlcicons.hpp',
+     'style/defaultthemeproviders.hpp',
+diff --git a/modules/gui/qt/player/qml/MinimalView.qml b/modules/gui/qt/player/qml/MinimalView.qml
+index c37bd27..3399f6d 100644
+--- a/modules/gui/qt/player/qml/MinimalView.qml
++++ b/modules/gui/qt/player/qml/MinimalView.qml
+@@ -97,7 +97,7 @@ FocusScope {
+ 
+             source: MainCtx.useXmasCone()
+                     ? "qrc:///logo/vlc48-xmas.png"
+-                    : "qrc:///misc/veylo-mark.svg"
++                    : MainCtx.veyloMarkSource
+ 
+             anchors.centerIn: parent
+             width: Math.min(parent.width / 2, sourceSize.width)
+diff --git a/modules/gui/qt/style/veylologo.cpp b/modules/gui/qt/style/veylologo.cpp
+new file mode 100644
+index 0000000..f009ac0
+--- /dev/null
++++ b/modules/gui/qt/style/veylologo.cpp
+@@ -0,0 +1,160 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylologo.cpp: logo do VEYLO na cor de destaque escolhida
++ *****************************************************************************/
++
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylologo.hpp"
++#include "veylotokens.hpp"
++
++#include "qt.hpp"
++
++#include <vlc_common.h>
++#include <vlc_variables.h>
++
++#include <algorithm>
++#include <utime.h>
++
++#include <QDir>
++#include <QFile>
++#include <QFileInfo>
++#include <QGuiApplication>
++#include <QIcon>
++#include <QPalette>
++#include <QPixmap>
++#include <QStandardPaths>
++
++namespace veylo {
++
++namespace {
++
++// [figma] o laranja original usa #F5A03A -> #D37918; para as outras cores,
++// o topo do degradê é a cor um pouco mais clara e menos saturada
++QColor gradientTop(const QColor &accent)
++{
++    if (accent == QColor("#D37918"))
++        return QColor("#F5A03A");
++    float h, s, v, a;
++    accent.getHsvF(&h, &s, &v, &a);
++    return QColor::fromHsvF(h, s * 0.9f, std::min(1.f, v * 1.16f), a);
++}
++
++QString gradientDefs(const QColor &accent)
++{
++    return QStringLiteral(
++        "<linearGradient id=\"accent\" x1=\"100\" y1=\"110\" x2=\"412\" y2=\"400\" gradientUnits=\"userSpaceOnUse\">"
++        "<stop offset=\"0\" stop-color=\"%1\"/><stop offset=\"1\" stop-color=\"%2\"/></linearGradient>")
++        .arg(gradientTop(accent).name(), accent.name());
++}
++
++QString markSvg(const QColor &accent)
++{
++    return QStringLiteral(
++        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"96 96 320 320\" width=\"320\" height=\"320\">"
++        "<title>VEYLO</title><defs>%1</defs>"
++        "<g stroke=\"url(#accent)\" stroke-width=\"44\" stroke-linecap=\"round\">"
++        "<line x1=\"136\" y1=\"136\" x2=\"136\" y2=\"220\"/><line x1=\"196\" y1=\"136\" x2=\"196\" y2=\"300\"/>"
++        "<line x1=\"256\" y1=\"226\" x2=\"256\" y2=\"380\"/><line x1=\"316\" y1=\"136\" x2=\"316\" y2=\"300\"/>"
++        "<line x1=\"376\" y1=\"136\" x2=\"376\" y2=\"220\"/></g></svg>\n").arg(gradientDefs(accent));
++}
++
++QString appSvg(const QColor &accent)
++{
++    return QStringLiteral(
++        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" width=\"512\" height=\"512\">"
++        "<title>VEYLO</title><defs>"
++        "<linearGradient id=\"bg\" x1=\"0\" y1=\"16\" x2=\"0\" y2=\"496\" gradientUnits=\"userSpaceOnUse\">"
++        "<stop offset=\"0\" stop-color=\"#232323\"/><stop offset=\"1\" stop-color=\"#0E0E0E\"/></linearGradient>%1</defs>"
++        "<rect x=\"16\" y=\"16\" width=\"480\" height=\"480\" rx=\"112\" fill=\"url(#bg)\"/>"
++        "<rect x=\"16.5\" y=\"16.5\" width=\"479\" height=\"479\" rx=\"111.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-opacity=\"0.06\"/>"
++        "<g stroke=\"url(#accent)\" stroke-width=\"30\" stroke-linecap=\"round\">"
++        "<line x1=\"124\" y1=\"140\" x2=\"124\" y2=\"212\"/><line x1=\"168\" y1=\"128\" x2=\"168\" y2=\"262\"/>"
++        "<line x1=\"212\" y1=\"168\" x2=\"212\" y2=\"318\"/><line x1=\"256\" y1=\"222\" x2=\"256\" y2=\"376\"/>"
++        "<line x1=\"300\" y1=\"168\" x2=\"300\" y2=\"318\"/><line x1=\"344\" y1=\"128\" x2=\"344\" y2=\"262\"/>"
++        "<line x1=\"388\" y1=\"140\" x2=\"388\" y2=\"212\"/></g></svg>\n").arg(gradientDefs(accent));
++}
++
++bool writeIfChanged(const QString &path, const QByteArray &data)
++{
++    QFile f(path);
++    if (f.open(QIODevice::ReadOnly) && f.readAll() == data)
++        return true;
++    f.close();
++    QDir().mkpath(QFileInfo(path).absolutePath());
++    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
++        return false;
++    return f.write(data) == data.size();
++}
++
++QString cachedFile(const QString &kind, const QString &svg, const QColor &accent)
++{
++    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
++                        + QStringLiteral("/veylo");
++    // nome com a cor: a imagem do QML recarrega quando a cor muda
++    const QString path = dir + QStringLiteral("/%1-%2.svg").arg(kind, accent.name().mid(1));
++    if (!writeIfChanged(path, svg.toUtf8()))
++        return kind == QLatin1String("mark") ? QStringLiteral(":/misc/veylo-mark.svg")
++                                             : QStringLiteral(":/misc/veylo-app.svg");
++    return path;
++}
++
++} // namespace
++
++QColor logoAccent(qt_intf_t *intf)
++{
++    char *opt = var_InheritString(intf, "qt-accent-color");
++    QColor c;
++    if (opt && !strcmp(opt, "system"))
++        c = QGuiApplication::palette().color(QPalette::Accent);
++    else
++        c = resolveAccent(opt, darkTokens()).main;
++    free(opt);
++    if (!c.isValid())
++        c = QColor(findAccentPreset(nullptr)->dark);
++    return c;
++}
++
++QString markFile(const QColor &accent)
++{
++    return cachedFile(QStringLiteral("mark"), markSvg(accent), accent);
++}
++
++QString appFile(const QColor &accent)
++{
++    return cachedFile(QStringLiteral("app"), appSvg(accent), accent);
++}
++
++void updateInstalledIcons(const QColor &accent)
++{
++    // só mexe se o atalho foi instalado (scripts/install-launcher.sh)
++    const QString hicolor = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
++                            + QStringLiteral("/icons/hicolor");
++    const QString scalable = hicolor + QStringLiteral("/scalable/apps/veylo.svg");
++    if (!QFileInfo::exists(scalable))
++        return;
++
++    const QString svg = appSvg(accent);
++    bool changed = false;
++    {
++        QFile f(scalable);
++        changed = !f.open(QIODevice::ReadOnly) || f.readAll() != svg.toUtf8();
++    }
++    if (!changed)
++        return;
++    writeIfChanged(scalable, svg.toUtf8());
++
++    const QIcon icon(appFile(accent));
++    for (int size : { 16, 22, 24, 32, 48, 64, 128, 256, 512 })
++    {
++        const QString png = hicolor + QStringLiteral("/%1x%1/apps/veylo.png").arg(size);
++        if (QFileInfo::exists(png))
++            icon.pixmap(size, size).save(png, "PNG");
++    }
++    // avisa os painéis (KDE/GNOME) que os ícones mudaram
++    utime(QFile::encodeName(hicolor).constData(), nullptr);
++}
++
++} // namespace veylo
+diff --git a/modules/gui/qt/style/veylologo.hpp b/modules/gui/qt/style/veylologo.hpp
+new file mode 100644
+index 0000000..46e6271
+--- /dev/null
++++ b/modules/gui/qt/style/veylologo.hpp
+@@ -0,0 +1,30 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylologo.hpp: logo do VEYLO (V de barras de áudio) na cor de destaque
++ * escolhida: marca do app, ícone da janela/barra de tarefas, bandeja e o
++ * ícone do atalho instalado por scripts/install-launcher.sh
++ *****************************************************************************/
++#ifndef VEYLO_LOGO_HPP
++#define VEYLO_LOGO_HPP
++
++#include <QColor>
++#include <QString>
++
++struct qt_intf_t;
++
++namespace veylo {
++
++// cor do logo para o valor atual de qt-accent-color
++QColor logoAccent(qt_intf_t *intf);
++
++// grava (em ~/.cache/veylo) e devolve o caminho dos SVG na cor dada
++QString markFile(const QColor &accent); // só a marca, sem fundo
++QString appFile(const QColor &accent);  // ícone do app, com fundo
++
++// reescreve o ícone instalado em ~/.local/share/icons (se existir), para o
++// menu de aplicativos, a área de trabalho e a barra de tarefas
++void updateInstalledIcons(const QColor &accent);
++
++} // namespace veylo
++
++#endif
+diff --git a/modules/gui/qt/widgets/qml/BannerCone.qml b/modules/gui/qt/widgets/qml/BannerCone.qml
+index 1956115..9eb300f 100644
+--- a/modules/gui/qt/widgets/qml/BannerCone.qml
++++ b/modules/gui/qt/widgets/qml/BannerCone.qml
+@@ -33,7 +33,7 @@ Image {
+ 
+     mipmap: MainCtx.useXmasCone()
+     source: MainCtx.useXmasCone() ? "qrc:///logo/vlc48-xmas.png" // TODO: new xmas cone for designs?
+-                                  : "qrc:///misc/veylo-mark.svg"
++                                  : MainCtx.veyloMarkSource
+ 
+     focus: false
+ }
