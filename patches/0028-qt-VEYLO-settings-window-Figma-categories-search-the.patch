@@ -1,0 +1,1938 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 01:30:32 +0000
+Subject: [PATCH] qt: VEYLO settings window (Figma): categories, search, theme
+ and accent
+
+---
+ modules/gui/qt/Makefile.am                    |   7 +-
+ modules/gui/qt/dialogs/dialogs_provider.cpp   |  13 +
+ modules/gui/qt/dialogs/dialogs_provider.hpp   |   4 +
+ .../qt/dialogs/veylo/qml/VeyloSettingRow.qml  | 512 ++++++++++++++++++
+ .../dialogs/veylo/qml/VeyloSettingsModel.qml  | 320 +++++++++++
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  | 456 ++++++++++++++++
+ modules/gui/qt/dialogs/veylo/veylo_config.cpp | 310 +++++++++++
+ modules/gui/qt/dialogs/veylo/veylo_config.hpp |  78 +++
+ modules/gui/qt/maininterface/mainctx.hpp      |   1 +
+ modules/gui/qt/maininterface/mainui.cpp       |   2 +
+ .../qt/maininterface/qml/MainInterface.qml    |  22 +
+ modules/gui/qt/meson.build                    |   8 +-
+ modules/gui/qt/style/systempalette.cpp        |  10 +
+ 13 files changed, 1741 insertions(+), 2 deletions(-)
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/veylo_config.cpp
+ create mode 100644 modules/gui/qt/dialogs/veylo/veylo_config.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index f5cd10d..62d74e8 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -293,6 +293,7 @@ libqt_plugin_la_SOURCES = \
+ 	player/player_controller.cpp player/player_controller.hpp player/player_controller_p.hpp \
+ 	player/veylo_equalizer.cpp player/veylo_equalizer.hpp \
+ 	player/veylo_filter.cpp player/veylo_filter.hpp \
++	dialogs/veylo/veylo_config.cpp dialogs/veylo/veylo_config.hpp \
+ 	player/veylo_substyle.cpp player/veylo_substyle.hpp \
+ 	player/player_controlbar_model.cpp player/player_controlbar_model.hpp \
+ 	player/control_list_model.cpp player/control_list_model.hpp \
+@@ -507,6 +508,7 @@ nodist_libqt_plugin_la_SOURCES = \
+ 	player/player_controller.moc.cpp \
+ 	player/veylo_equalizer.moc.cpp \
+ 	player/veylo_filter.moc.cpp \
++	dialogs/veylo/veylo_config.moc.cpp \
+ 	player/veylo_substyle.moc.cpp \
+ 	player/player_controlbar_model.moc.cpp \
+ 	player/control_list_model.moc.cpp \
+@@ -1075,7 +1077,10 @@ libqml_module_dialogs_a_QML = \
+ 	dialogs/toolbar/qml/EditorTabButton.qml \
+ 	dialogs/toolbar/qml/ToolbarEditor.qml \
+ 	dialogs/toolbar/qml/ToolbarEditorDialog.qml \
+-	dialogs/toolbar/qml/ToolbarEditorButtonList.qml
++	dialogs/toolbar/qml/ToolbarEditorButtonList.qml \
++	dialogs/veylo/qml/VeyloSettingRow.qml \
++	dialogs/veylo/qml/VeyloSettingsModel.qml \
++	dialogs/veylo/qml/VeyloSettingsPanel.qml
+ libqml_module_dialogs_a_Singleton_QML =
+ libqml_module_dialogs_a_SOURCES = $(QML_MODULE_dialogs_SRC)
+ nodist_libqml_module_dialogs_a_SOURCES = dialogs/qmlassets.cpp $(QML_MODULE_dialogs_NODIST_EXTRA)
+diff --git a/modules/gui/qt/dialogs/dialogs_provider.cpp b/modules/gui/qt/dialogs/dialogs_provider.cpp
+index 1cbecc9..99d2e24 100644
+--- a/modules/gui/qt/dialogs/dialogs_provider.cpp
++++ b/modules/gui/qt/dialogs/dialogs_provider.cpp
+@@ -32,6 +32,7 @@
+ 
+ #include "qt.hpp"
+ #include "dialogs_provider.hpp"
++#include <QMetaMethod>
+ #include "player/player_controller.hpp" /* Load Subtitles */
+ #include "playlist/playlist_controller.hpp"
+ #include "menus/menus.hpp"
+@@ -288,6 +289,18 @@ const QEvent::Type DialogEvent::DialogEvent_Type =
+         (QEvent::Type)QEvent::registerEventType();
+ 
+ void DialogsProvider::prefsDialog()
++{
++    // VEYLO: a janela de configurações do Figma (QML) substitui a do VLC
++    // quando a interface QML está ouvindo; senão, cai na clássica
++    if (isSignalConnected(QMetaMethod::fromSignal(&DialogsProvider::showVeyloSettings)))
++    {
++        emit showVeyloSettings();
++        return;
++    }
++    classicPrefsDialog();
++}
++
++void DialogsProvider::classicPrefsDialog()
+ {
+     if (Q_LIKELY(!m_prefsDialog))
+     {
+diff --git a/modules/gui/qt/dialogs/dialogs_provider.hpp b/modules/gui/qt/dialogs/dialogs_provider.hpp
+index 4d9cd1a..c5d9412 100644
+--- a/modules/gui/qt/dialogs/dialogs_provider.hpp
++++ b/modules/gui/qt/dialogs/dialogs_provider.hpp
+@@ -212,6 +212,8 @@ public slots:
+                                               const QMessageBox::StandardButton defaultButton = QMessageBox::NoButton,
+                                               const QMessageBox::Icon icon = QMessageBox::NoIcon);
+     void prefsDialog();
++    // VEYLO: janela de preferências clássica do VLC ("Advanced Options")
++    void classicPrefsDialog();
+     void firstRunDialog();
+     void extendedDialog();
+     void synchroDialog();
+@@ -282,6 +284,8 @@ public:
+ signals:
+     void releaseMouseEvents();
+     void showToolbarEditorDialog();
++    // VEYLO: pede ao QML a janela de configurações nova
++    void showVeyloSettings();
+ 
+     //visiblity signal
+     void openDialogVisibleChanged();
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
+new file mode 100644
+index 0000000..94801d5
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
+@@ -0,0 +1,512 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloSettingRow.qml: uma linha da janela de configurações (rótulo à
++ * esquerda, controle de 320 px à direita), no estilo do Figma
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Layouts
++import QtQuick.Templates as T
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Dialogs
++
++Item {
++    id: row
++
++    required property var spec      // linha do VeyloSettingsModel
++    required property VeyloConfig config
++
++    signal actionRequested(string action)
++
++    readonly property string kind: spec.type
++    readonly property string varName: spec.var ?? ""
++    readonly property bool available: !varName || config.exists(varName)
++
++    // valor atual (relido depois de "Reset all settings")
++    readonly property var current: {
++        config.revision
++        return varName ? config.value(varName) : undefined
++    }
++
++    // escolhas: as do modelo ou as que o VLC declara para a opção
++    readonly property var options: {
++        if (spec.options)
++            return spec.options
++        if (kind === "choice" && varName)
++            return config.choices(varName)
++        return []
++    }
++
++    // [figma] linha 42 (toggle) ou 46 (dropdown/campos); slider tem marcas
++    implicitHeight: VLCStyle.dp(kind === "slider" ? 57 : (kind === "toggle" ? 42 : 46), VLCStyle.scale)
++
++    readonly property real controlWidth: VLCStyle.dp(320, VLCStyle.scale)
++    readonly property real controlHeight: VLCStyle.dp(36, VLCStyle.scale)
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    readonly property ColorContext panelTheme: ColorContext {
++        colorSet: ColorContext.ComboBox
++    }
++
++    readonly property ColorContext switchTheme: ColorContext {
++        colorSet: ColorContext.Switch
++    }
++
++    function setValue(v) {
++        config.setValue(varName, v)
++    }
++
++    RowLayout {
++        anchors.fill: parent
++        anchors.topMargin: VLCStyle.dp(5, VLCStyle.scale)
++        anchors.bottomMargin: VLCStyle.dp(5, VLCStyle.scale)
++        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++        // rótulo + ícone de informação (dica com o texto do VLC)
++        RowLayout {
++            Layout.fillWidth: true
++            Layout.alignment: Qt.AlignVCenter
++            spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++            T.Label {
++                text: row.spec.label
++                color: theme.fg.secondary
++                font.pixelSize: VLCStyle.fontSize_normal
++            }
++
++            Widgets.IconLabel {
++                id: infoIcon
++
++                visible: row.varName !== ""
++                text: VLCIcons.info
++                font.pixelSize: VLCStyle.dp(17, VLCStyle.scale)
++                color: theme.fg.secondary
++                opacity: infoHover.hovered ? 1 : 0.45
++
++                HoverHandler { id: infoHover }
++
++                Widgets.ToolTipExt {
++                    visible: infoHover.hovered
++                    delay: 300
++                    text: row.varName ? row.config.description(row.varName).trim() : ""
++                }
++            }
++
++            Item { Layout.fillWidth: true }
++        }
++
++        Loader {
++            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
++            sourceComponent: {
++                switch (row.kind) {
++                case "toggle": return toggleComp
++                case "choice": return row.options.length > 0 ? choiceComp
++                                                             : (typeof row.current === "number" ? numberComp : textComp)
++                case "segmented": return segmentedComp
++                case "slider": return sliderComp
++                case "text":
++                case "password": return textComp
++                case "number": return numberComp
++                case "browse": return browseComp
++                case "color": return colorComp
++                case "action": return actionComp
++                case "theme": return themeComp
++                case "accent": return accentComp
++                }
++                return null
++            }
++        }
++    }
++
++    Component {
++        id: toggleComp
++
++        Widgets.CheckButton {
++            checked: row.spec.invert ? !row.current : !!row.current
++            onToggled: row.setValue(row.spec.invert ? !checked : checked)
++        }
++    }
++
++    Component {
++        id: choiceComp
++
++        Widgets.ComboBoxExt {
++            implicitWidth: row.controlWidth
++            implicitHeight: row.controlHeight
++            model: row.options
++            textRole: "text"
++            currentIndex: {
++                const opts = row.options
++                for (let i = 0; i < opts.length; ++i)
++                    if (opts[i].value == row.current) // "==": 1 e 1.0, "1" e 1
++                        return i
++                return -1
++            }
++            displayText: currentIndex < 0 ? String(row.current ?? "") : currentText
++            onActivated: (index) => row.setValue(row.options[index].value)
++        }
++    }
++
++    // [figma] segmentos: caixa 6 #090909, segmento selecionado tint + destaque
++    component Segment: T.AbstractButton {
++        id: seg
++
++        property bool selected: false
++
++        Layout.fillWidth: true
++        Layout.fillHeight: true
++
++        background: Rectangle {
++            radius: VLCStyle.dp(4, VLCStyle.scale)
++            color: seg.selected ? row.switchTheme.bg.secondary
++                                : (seg.hovered ? Qt.lighter(row.panelTheme.bg.secondary, 1.15)
++                                               : row.panelTheme.bg.secondary)
++        }
++
++        contentItem: T.Label {
++            text: seg.text
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++            color: seg.selected ? theme.accent : theme.fg.primary.darker(1.4)
++            font.pixelSize: VLCStyle.fontSize_normal
++            elide: Text.ElideRight
++        }
++    }
++
++    component SegmentBox: Rectangle {
++        default property alias content: segRow.data
++
++        implicitWidth: row.controlWidth
++        implicitHeight: row.controlHeight
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++        color: row.panelTheme.bg.primary
++
++        RowLayout {
++            id: segRow
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(2, VLCStyle.scale)
++            spacing: VLCStyle.dp(2, VLCStyle.scale)
++        }
++    }
++
++    Component {
++        id: segmentedComp
++
++        SegmentBox {
++            Repeater {
++                model: row.options
++
++                Segment {
++                    required property var modelData
++                    text: modelData.text
++                    selected: Math.abs(Number(row.current) - Number(modelData.value)) < 0.001
++                    onClicked: row.setValue(modelData.value)
++                }
++            }
++        }
++    }
++
++    Component {
++        id: sliderComp
++
++        ColumnLayout {
++            implicitWidth: row.controlWidth
++            spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++            Widgets.SliderExt {
++                Layout.preferredWidth: row.controlWidth
++                from: row.spec.min
++                to: row.spec.max
++                stepSize: row.spec.step
++                value: Number(row.current)
++                toolTipTextProvider: (v) => (Math.round(v * row.spec.scale * 10) / 10) + row.spec.unit
++                onMoved: row.setValue(value)
++            }
++
++            RowLayout {
++                Layout.preferredWidth: row.controlWidth
++
++                Repeater {
++                    model: row.spec.marks ?? []
++
++                    T.Label {
++                        required property int index
++                        required property var modelData
++
++                        Layout.fillWidth: true
++                        horizontalAlignment: index === 0 ? Text.AlignLeft
++                                                         : (index === (row.spec.marks.length - 1) ? Text.AlignRight
++                                                                                                   : Text.AlignHCenter)
++                        text: modelData
++                        color: theme.fg.primary.darker(1.4)
++                        font.pixelSize: VLCStyle.fontSize_small
++                    }
++                }
++            }
++        }
++    }
++
++    component Field: Widgets.TextFieldExt {
++        id: field
++
++        implicitWidth: row.controlWidth
++        implicitHeight: row.controlHeight
++        leftPadding: VLCStyle.dp(14, VLCStyle.scale)
++        rightPadding: VLCStyle.dp(14, VLCStyle.scale)
++        topPadding: 0
++        bottomPadding: 0
++        verticalAlignment: Text.AlignVCenter
++        font.pixelSize: VLCStyle.fontSize_normal
++        selectByMouse: true
++        color: theme.fg.secondary
++        placeholderText: row.spec.placeholder ?? ""
++
++        background: Rectangle {
++            radius: VLCStyle.dp(6, VLCStyle.scale)
++            color: row.panelTheme.bg.primary
++            border.width: field.activeFocus ? VLCStyle.border : 0
++            border.color: theme.accent
++        }
++    }
++
++    Component {
++        id: textComp
++
++        Field {
++            text: row.current ?? ""
++            echoMode: row.kind === "password" ? TextInput.Password : TextInput.Normal
++            onEditingFinished: if (text !== String(row.current ?? "")) row.setValue(text)
++        }
++    }
++
++    Component {
++        id: numberComp
++
++        Field {
++            readonly property bool isFloat: !Number.isInteger(Number(row.current))
++            text: String(row.current ?? "")
++            validator: isFloat ? floatValidator : intValidator
++            onEditingFinished: {
++                const v = isFloat ? parseFloat(text.replace(",", ".")) : parseInt(text)
++                if (!isNaN(v) && v !== Number(row.current))
++                    row.setValue(v)
++            }
++
++            IntValidator { id: intValidator }
++            DoubleValidator { id: floatValidator; locale: "C" }
++        }
++    }
++
++    component SmallButton: T.Button {
++        id: btn
++
++        implicitWidth: Math.max(VLCStyle.dp(80, VLCStyle.scale), implicitContentWidth + leftPadding + rightPadding)
++        implicitHeight: row.controlHeight
++        leftPadding: VLCStyle.dp(14, VLCStyle.scale)
++        rightPadding: leftPadding
++        font.pixelSize: VLCStyle.fontSize_normal
++
++        background: Rectangle {
++            radius: VLCStyle.dp(6, VLCStyle.scale)
++            color: row.panelTheme.bg.primary
++
++            Rectangle {
++                anchors.fill: parent
++                anchors.margins: VLCStyle.dp(2, VLCStyle.scale)
++                radius: VLCStyle.dp(4, VLCStyle.scale)
++                color: btn.hovered || btn.visualFocus ? Qt.lighter(row.panelTheme.bg.secondary, 1.15)
++                                                      : row.panelTheme.bg.secondary
++            }
++        }
++
++        contentItem: T.Label {
++            text: btn.text
++            font: btn.font
++            color: btn.hovered ? theme.fg.secondary.lighter(1.3) : theme.fg.secondary
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++        }
++    }
++
++    Component {
++        id: browseComp
++
++        RowLayout {
++            implicitWidth: row.controlWidth
++            spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++            Field {
++                id: pathField
++                Layout.preferredWidth: row.controlWidth - (browseButton.visible ? browseButton.implicitWidth + VLCStyle.dp(8, VLCStyle.scale) : 0)
++                text: row.current ?? ""
++                onEditingFinished: if (text !== String(row.current ?? "")) row.setValue(text)
++            }
++
++            SmallButton {
++                id: browseButton
++                visible: ["directory", "file"].includes(row.config.kind(row.varName))
++                text: qsTr("Browse")
++                onClicked: {
++                    const picked = row.config.browse(row.varName, pathField.text)
++                    if (picked !== "")
++                        row.setValue(picked)
++                }
++            }
++        }
++    }
++
++    Component {
++        id: colorComp
++
++        RowLayout {
++            implicitWidth: row.controlWidth
++            spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++            readonly property string hex: "#" + ("000000" + Number(row.current ?? 0).toString(16).toUpperCase()).slice(-6)
++
++            Rectangle {
++                implicitWidth: row.controlHeight
++                implicitHeight: row.controlHeight
++                radius: VLCStyle.dp(6, VLCStyle.scale)
++                color: row.panelTheme.bg.primary
++
++                Rectangle {
++                    anchors.fill: parent
++                    anchors.margins: VLCStyle.dp(8, VLCStyle.scale)
++                    radius: VLCStyle.dp(2, VLCStyle.scale)
++                    color: parent.parent.hex
++                    border.width: 1
++                    border.color: theme.border
++                }
++            }
++
++            Field {
++                Layout.preferredWidth: row.controlWidth - row.controlHeight - VLCStyle.dp(8, VLCStyle.scale)
++                text: parent.hex
++                validator: RegularExpressionValidator { regularExpression: /#?[0-9A-Fa-f]{6}/ }
++                onEditingFinished: {
++                    const v = parseInt(text.replace("#", ""), 16)
++                    if (!isNaN(v) && v !== Number(row.current))
++                        row.setValue(v)
++                }
++            }
++        }
++    }
++
++    Component {
++        id: actionComp
++
++        SmallButton {
++            id: actionButton
++
++            // "Reset all settings" pede um segundo clique para confirmar
++            property bool armed: false
++
++            text: armed ? qsTr("Click again to confirm") : row.spec.button
++            onClicked: {
++                if (row.spec.action === "resetAll" && !armed) {
++                    armed = true
++                    disarmTimer.restart()
++                    return
++                }
++                armed = false
++                row.actionRequested(row.spec.action)
++            }
++
++            Timer {
++                id: disarmTimer
++                interval: 4000
++                onTriggered: actionButton.armed = false
++            }
++        }
++    }
++
++    // [figma] Theme: Dark | Light | System
++    Component {
++        id: themeComp
++
++        SegmentBox {
++            id: themeBox
++
++            property int scheme: row.config.colorScheme()
++
++            Connections {
++                target: row.config
++                function onColorSchemeChanged() { themeBox.scheme = row.config.colorScheme() }
++            }
++
++            Repeater {
++                // ColorSchemeModel: 0 sistema, 1 claro (Day), 2 escuro (Night)
++                model: [ { value: 2, text: qsTr("Dark") }, { value: 1, text: qsTr("Light") }, { value: 0, text: qsTr("System") } ]
++
++                Segment {
++                    required property var modelData
++                    text: modelData.text
++                    selected: themeBox.scheme === modelData.value
++                    onClicked: row.config.setColorScheme(modelData.value)
++                }
++            }
++        }
++    }
++
++    // [figma] seletor de amostras 320x36, célula selecionada com tint
++    Component {
++        id: accentComp
++
++        SegmentBox {
++            id: accentBox
++
++            property string currentId: row.config.accent()
++
++            Connections {
++                target: row.config
++                function onAccentChanged() { accentBox.currentId = row.config.accent() }
++            }
++
++            Repeater {
++                model: row.config.accentPresets()
++
++                T.AbstractButton {
++                    id: swatch
++
++                    required property var modelData
++                    readonly property bool selected: accentBox.currentId === modelData.id
++
++                    Layout.fillWidth: true
++                    Layout.fillHeight: true
++
++                    Widgets.ToolTipExt {
++                        visible: swatch.hovered
++                        delay: 300
++                        text: swatch.modelData.label
++                    }
++
++                    background: Rectangle {
++                        radius: VLCStyle.dp(4, VLCStyle.scale)
++                        color: swatch.selected ? row.switchTheme.bg.secondary
++                                               : (swatch.hovered ? Qt.lighter(row.panelTheme.bg.secondary, 1.15)
++                                                                 : row.panelTheme.bg.secondary)
++                    }
++
++                    contentItem: Item {
++                        Rectangle {
++                            anchors.centerIn: parent
++                            width: VLCStyle.dp(20, VLCStyle.scale)
++                            height: width
++                            radius: VLCStyle.dp(1, VLCStyle.scale)
++                            color: swatch.modelData.color
++                        }
++                    }
++
++                    onClicked: row.config.setAccent(modelData.id)
++                }
++            }
++        }
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+new file mode 100644
+index 0000000..6d214b5
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+@@ -0,0 +1,320 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloSettingsModel.qml: categorias, seções e linhas da janela de
++ * configurações, na ordem do Figma (Settings - global ... - recording)
++ *
++ * Cada linha aponta para uma opção do VLC ("var"). Linhas cuja opção não
++ * existe neste build (módulo não compilado) são escondidas.
++ * Tipos: toggle, choice, segmented, slider, text, password, number, browse,
++ * color, action, theme, accent. "advanced: true" só aparece depois de
++ * "Advanced Options".
++ *****************************************************************************/
++import QtQml
++
++QtObject {
++    readonly property var groups: [ qsTr("App"), qsTr("Media"), qsTr("System") ]
++
++    readonly property var categories: [
++    {
++        id: "general", group: 0, name: qsTr("General"), title: qsTr("Global Settings"), icon: "settings",
++        sections: [
++            { title: qsTr("Appearance"), rows: [
++                { type: "theme", label: qsTr("Theme") },
++                { type: "accent", label: qsTr("Accent color") },
++            ]},
++            { title: qsTr("Startup"), rows: [
++                { type: "toggle", label: qsTr("Show confirmation and error dialogs"), var: "qt-error-dialogs" },
++                { type: "toggle", label: qsTr("Check for updates automatically"), var: "qt-updates-notif" },
++            ]},
++            { title: qsTr("Diagnostics"), rows: [
++                { type: "toggle", label: qsTr("Save a log"), var: "file-logging" },
++                { type: "browse", label: qsTr("Log file"), var: "logfile" },
++                { type: "choice", label: qsTr("Log details"), var: "log-verbose" },
++                { type: "action", label: qsTr("Open configurations folder"), button: qsTr("Open"), action: "openConfig", advanced: true },
++                { type: "action", label: qsTr("All VLC preferences"), button: qsTr("Open"), action: "classicPrefs", advanced: true },
++                { type: "action", label: qsTr("Reset all settings"), button: qsTr("Reset"), action: "resetAll", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "interface", group: 0, name: qsTr("Interface"), title: qsTr("Interface Settings"), icon: "panel_left",
++        sections: [
++            { title: qsTr("Window"), rows: [
++                { type: "toggle", label: qsTr("Play video inside main window"), var: "embedded-video" },
++                { type: "toggle", label: qsTr("Resize window to fit video"), var: "qt-video-autoresize" },
++                { type: "toggle", label: qsTr("Keep window above other windows"), var: "video-on-top" },
++                { type: "toggle", label: qsTr("Show window decorations"), var: "video-deco" },
++                { type: "toggle", label: qsTr("Show the file name in the title bar"), var: "qt-name-in-title" },
++                { type: "choice", label: qsTr("Open fullscreen on"), var: "qt-fullscreen-screennumber",
++                  options: [ {value: -1, text: qsTr("Current screen")}, {value: 0, text: qsTr("Screen 1")},
++                             {value: 1, text: qsTr("Screen 2")}, {value: 2, text: qsTr("Screen 3")} ] },
++            ]},
++            { title: qsTr("Playback Controls"), rows: [
++                { type: "toggle", label: qsTr("Start in compact mode"), var: "qt-minimal-view" },
++                { type: "slider", label: qsTr("Hide controls after"), var: "mouse-hide-timeout",
++                  min: 0, max: 10000, step: 500, scale: 0.001, unit: " s", marks: ["0 s", "5 s", "10 s"] },
++                { type: "toggle", label: qsTr("Show controls in fullscreen"), var: "qt-fs-controller" },
++            ]},
++            { title: qsTr("Notifications and System Tray"), rows: [
++                { type: "toggle", label: qsTr("Show a system tray icon"), var: "qt-system-tray" },
++                { type: "toggle", label: qsTr("Start minimized to the tray"), var: "qt-start-minimized" },
++                { type: "choice", label: qsTr("Show a popup when the track changes"), var: "qt-notification" },
++            ]},
++            { title: "", rows: [
++                { type: "slider", label: qsTr("Window opacity"), var: "qt-opacity", min: 0.1, max: 1, step: 0.05,
++                  scale: 100, unit: "%", marks: ["10%", "100%"], advanced: true },
++                { type: "toggle", label: qsTr("Pause video when window is minimized"), var: "qt-pause-minimized", advanced: true },
++                { type: "toggle", label: qsTr("Bring the window to the front when playback starts"), var: "qt-auto-raise", advanced: true },
++                { type: "slider", label: qsTr("Fullscreen controls opacity"), var: "qt-fs-opacity", min: 0.1, max: 1, step: 0.05,
++                  scale: 100, unit: "%", marks: ["10%", "100%"], advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "privacy", group: 0, name: qsTr("Privacy"), title: qsTr("Privacy Settings"), icon: "info",
++        sections: [
++            { title: qsTr("History"), rows: [
++                { type: "toggle", label: qsTr("Save recently played items"), var: "save-recentplay" },
++                { type: "choice", label: qsTr("Remember the playback position"), var: "restore-playback-pos" },
++            ]},
++            { title: qsTr("Network"), rows: [
++                { type: "toggle", label: qsTr("Fetch titles and cover art from the internet"), var: "metadata-network-access" },
++                { type: "text", label: qsTr("Last.fm username"), var: "lastfm-username" },
++                { type: "password", label: qsTr("Last.fm password"), var: "lastfm-password" },
++                { type: "text", label: qsTr("Last.fm submission URL"), var: "scrobbler-url", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "controls", group: 0, name: qsTr("Controls"), title: qsTr("Mouse, Keyboard & Remote Controls"), icon: "ic_fluent_arrow_move",
++        sections: [
++            { title: qsTr("Keyboard Shortcuts"), rows: [
++                { type: "action", label: qsTr("Edit keyboard shortcuts"), button: qsTr("Edit"), action: "classicPrefs" },
++            ]},
++            { title: qsTr("Skip Amounts"), rows: [
++                { type: "number", label: qsTr("Very short skip (s)"), var: "extrashort-jump-size" },
++                { type: "number", label: qsTr("Short skip (s)"), var: "short-jump-size" },
++                { type: "number", label: qsTr("Medium skip (s)"), var: "medium-jump-size" },
++                { type: "number", label: qsTr("Long skip (s)"), var: "long-jump-size" },
++            ]},
++            { title: qsTr("Mouse"), rows: [
++                { type: "choice", label: qsTr("Scroll wheel"), var: "hotkeys-y-wheel-mode" },
++                { type: "choice", label: qsTr("Horizontal scroll"), var: "hotkeys-x-wheel-mode" },
++            ]},
++            { title: qsTr("Remotes"), rows: [
++                { type: "number", label: qsTr("Web remote control port"), var: "http-port", advanced: true },
++                { type: "password", label: qsTr("Web remote control password"), var: "http-password", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "playback", group: 1, name: qsTr("Playback"), title: qsTr("Playback Preferences"), icon: "play",
++        sections: [
++            { title: qsTr("Startup"), rows: [
++                { type: "choice", label: qsTr("Continue where you left off"), var: "restore-playback-pos" },
++                { type: "toggle", label: qsTr("Start playing as soon as a file opens"), var: "playlist-autostart" },
++                { type: "segmented", label: qsTr("Default playback speed"), var: "rate",
++                  options: [ {value: 0.5, text: "0.5"}, {value: 0.75, text: "0.75"}, {value: 1, text: "1"},
++                             {value: 1.25, text: "1.25"}, {value: 1.5, text: "1.5"}, {value: 2, text: "2"} ] },
++            ]},
++            { title: qsTr("Tracks"), rows: [
++                { type: "choice", label: qsTr("Preferred video quality"), var: "preferred-resolution" },
++                { type: "text", label: qsTr("Preferred menu language"), var: "menu-language" },
++                { type: "choice", label: qsTr("Default audio track"), var: "audio-track",
++                  options: [ {value: -1, text: qsTr("Automatic")}, {value: 0, text: "1"}, {value: 1, text: "2"}, {value: 2, text: "3"} ] },
++                { type: "choice", label: qsTr("Default subtitle track"), var: "sub-track",
++                  options: [ {value: -1, text: qsTr("Automatic")}, {value: 0, text: "1"}, {value: 1, text: "2"}, {value: 2, text: "3"} ] },
++            ]},
++            { title: qsTr("Order"), rows: [
++                { type: "toggle", label: qsTr("Repeat all"), var: "loop" },
++                { type: "toggle", label: qsTr("Repeat current item"), var: "repeat" },
++                { type: "toggle", label: qsTr("Shuffle"), var: "random" },
++                { type: "toggle", label: qsTr("Stop after each item"), var: "play-and-stop" },
++                { type: "toggle", label: qsTr("Quit when playback finishes"), var: "play-and-exit" },
++            ]},
++            { title: qsTr("Seeking"), rows: [
++                { type: "toggle", label: qsTr("Seek precisely"), var: "input-fast-seek", invert: true },
++            ]},
++            { title: qsTr("Files & Discs"), rows: [
++                { type: "browse", label: qsTr("Default optical drive"), var: "dvd" },
++                { type: "choice", label: qsTr("Repair damaged AVI files"), var: "avi-index" },
++                { type: "toggle", label: qsTr("Load matching .mkv files from the same folder"), var: "mkv-preload-local-dir" },
++                { type: "browse", label: qsTr("Time-shift buffer folder"), var: "input-timeshift-path", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "video", group: 1, name: qsTr("Video"), title: qsTr("Video Defaults"), icon: "veylo_video",
++        sections: [
++            { title: qsTr("Output"), rows: [
++                { type: "toggle", label: qsTr("Enable video"), var: "video" },
++                { type: "toggle", label: qsTr("Start videos in fullscreen"), var: "fullscreen" },
++                { type: "toggle", label: qsTr("Stop the screensaver during playback"), var: "disable-screensaver" },
++                { type: "toggle", label: qsTr("Play video as desktop wallpaper"), var: "video-wallpaper" },
++            ]},
++            { title: qsTr("Deinterlacing"), rows: [
++                { type: "choice", label: qsTr("Deinterlacing"), var: "deinterlace" },
++                { type: "choice", label: qsTr("Method"), var: "deinterlace-mode" },
++            ]},
++            { title: qsTr("Framing"), rows: [
++                { type: "text", label: qsTr("Aspect ratio"), var: "aspect-ratio", placeholder: qsTr("Automatic (e.g. 16:9)") },
++                { type: "text", label: qsTr("Crop"), var: "crop", placeholder: qsTr("None (e.g. 16:9)") },
++                { type: "toggle", label: qsTr("Scale video to the window"), var: "autoscale" },
++                { type: "choice", label: qsTr("Position in the window"), var: "align" },
++            ]},
++            { title: qsTr("Snapshots"), rows: [
++                { type: "browse", label: qsTr("Save to"), var: "snapshot-path" },
++                { type: "text", label: qsTr("File name prefix"), var: "snapshot-prefix" },
++                { type: "choice", label: qsTr("Format"), var: "snapshot-format" },
++                { type: "toggle", label: qsTr("Number files sequentially"), var: "snapshot-sequential" },
++                { type: "toggle", label: qsTr("Show a preview after capture"), var: "snapshot-preview" },
++            ]},
++            { title: "", rows: [
++                { type: "text", label: qsTr("Custom aspect ratios"), var: "custom-aspect-ratios", advanced: true },
++                { type: "text", label: qsTr("Custom crop ratios"), var: "custom-crop-ratios", advanced: true },
++                { type: "text", label: qsTr("Monitor pixel aspect ratio"), var: "monitor-par", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "audio", group: 1, name: qsTr("Audio"), title: qsTr("Audio Defaults"), icon: "veylo_audio",
++        sections: [
++            { title: qsTr("Output"), rows: [
++                { type: "toggle", label: qsTr("Enable audio"), var: "audio" },
++                { type: "choice", label: qsTr("Output module"), var: "aout" },
++                { type: "choice", label: qsTr("Speaker setup"), var: "stereo-mode" },
++            ]},
++            { title: qsTr("Volume"), rows: [
++                { type: "segmented", label: qsTr("Maximum volume"), var: "qt-max-volume",
++                  options: [ {value: 100, text: "100%"}, {value: 125, text: "125%"}, {value: 200, text: "200%"}, {value: 300, text: "300%"} ] },
++                { type: "toggle", label: qsTr("Remember last volume"), var: "volume-save" },
++            ]},
++            { title: qsTr("Loudness"), rows: [
++                { type: "choice", label: qsTr("Replay gain"), var: "audio-replay-gain-mode" },
++                { type: "slider", label: qsTr("Replay gain preamp"), var: "audio-replay-gain-preamp",
++                  min: -20, max: 20, step: 0.5, scale: 1, unit: " dB", marks: ["-20 dB", "0", "+20 dB"] },
++            ]},
++            { title: qsTr("Effects"), rows: [
++                { type: "choice", label: qsTr("Equalizer preset"), var: "equalizer-preset" },
++                { type: "toggle", label: qsTr("Equalizer two-pass"), var: "equalizer-2pass" },
++            ]},
++            { title: qsTr("Tracks"), rows: [
++                { type: "text", label: qsTr("Preferred audio language"), var: "audio-language", placeholder: qsTr("System language") },
++                { type: "number", label: qsTr("Audio delay (ms)"), var: "audio-desync" },
++            ]},
++            { title: qsTr("Visualization"), rows: [
++                { type: "choice", label: qsTr("Visualizer"), var: "audio-visual" },
++            ]},
++            { title: "", rows: [
++                { type: "choice", label: qsTr("Detect Dolby Surround"), var: "force-dolby-surround", advanced: true },
++                { type: "choice", label: qsTr("Resampling"), var: "audio-resampler", advanced: true },
++                { type: "choice", label: qsTr("Media role"), var: "role", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "subtitles", group: 1, name: qsTr("Subtitles"), title: qsTr("Subtitle Defaults"), icon: "audiosub",
++        sections: [
++            { title: qsTr("Tracks & Languages"), rows: [
++                { type: "toggle", label: qsTr("Enable subtitles"), var: "spu" },
++                { type: "text", label: qsTr("Preferred language"), var: "sub-language", placeholder: qsTr("System language") },
++                { type: "choice", label: qsTr("Text encoding"), var: "subsdec-encoding" },
++            ]},
++            { title: qsTr("Loading Subtitles"), rows: [
++                { type: "toggle", label: qsTr("Load subtitle files automatically"), var: "sub-autodetect-file" },
++                { type: "choice", label: qsTr("File name matching"), var: "sub-autodetect-fuzzy" },
++            ]},
++            { title: qsTr("Appearance"), rows: [
++                { type: "browse", label: qsTr("Font"), var: "freetype-font" },
++                { type: "toggle", label: qsTr("Bold"), var: "freetype-bold" },
++                { type: "color", label: qsTr("Text color"), var: "freetype-color" },
++                { type: "slider", label: qsTr("Text opacity"), var: "freetype-opacity", min: 0, max: 255, step: 1,
++                  scale: 100 / 255, unit: "%", marks: ["0%", "50%", "100%"] },
++                { type: "slider", label: qsTr("Outline thickness"), var: "freetype-outline-thickness", min: 0, max: 50, step: 1,
++                  scale: 1, unit: "", marks: ["0", "25", "50"] },
++                { type: "color", label: qsTr("Outline color"), var: "freetype-outline-color" },
++                { type: "slider", label: qsTr("Shadow opacity"), var: "freetype-shadow-opacity", min: 0, max: 255, step: 1,
++                  scale: 100 / 255, unit: "%", marks: ["0%", "50%", "100%"] },
++                { type: "color", label: qsTr("Shadow color"), var: "freetype-shadow-color" },
++                { type: "color", label: qsTr("Background color"), var: "freetype-background-color" },
++                { type: "slider", label: qsTr("Background opacity"), var: "freetype-background-opacity", min: 0, max: 255, step: 1,
++                  scale: 100 / 255, unit: "%", marks: ["0%", "50%", "100%"] },
++            ]},
++            { title: qsTr("On-Screen Messages"), rows: [
++                { type: "toggle", label: qsTr("Show feedback for shortcuts"), var: "osd" },
++                { type: "toggle", label: qsTr("Show filename when a video starts"), var: "video-title-show" },
++                { type: "slider", label: qsTr("Show filename for"), var: "video-title-timeout", min: 1000, max: 10000, step: 500,
++                  scale: 0.001, unit: " s", marks: ["1 s", "10 s"] },
++            ]},
++            { title: "", rows: [
++                { type: "text", label: qsTr("Load subtitles from these folders"), var: "sub-autodetect-path", advanced: true },
++                { type: "toggle", label: qsTr("Apply VEYLO style to ASS and SSA subtitles"), var: "ssa-veylo-override", advanced: true },
++                { type: "browse", label: qsTr("Monospace font"), var: "freetype-monofont", advanced: true },
++                { type: "choice", label: qsTr("Text direction"), var: "freetype-text-direction", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "library", group: 1, name: qsTr("Library"), title: qsTr("Playlists, Folders & Files"), icon: "ic_fluent_folder_open_24_regular",
++        sections: [
++            { title: qsTr("Opening Files"), rows: [
++                { type: "toggle", label: qsTr("Only allow one window"), var: "one-instance" },
++                { type: "toggle", label: qsTr("Apply to files opened from the file manager"), var: "one-instance-when-started-from-file" },
++                { type: "toggle", label: qsTr("Add to the queue instead of replacing it"), var: "playlist-enqueue" },
++                { type: "choice", label: qsTr("When opening a folder"), var: "recursive" },
++                { type: "toggle", label: qsTr("Show hidden files"), var: "show-hiddenfiles" },
++            ]},
++            { title: qsTr("Metadata & Artwork"), rows: [
++                { type: "toggle", label: qsTr("Use the media library"), var: "media-library" },
++            ]},
++        ]
++    },
++    {
++        id: "network", group: 2, name: qsTr("Network"), title: qsTr("Network Connections & Security"), icon: "topbar_network",
++        sections: [
++            { title: qsTr("Buffering"), rows: [
++                { type: "number", label: qsTr("Local files (ms)"), var: "file-caching" },
++                { type: "number", label: qsTr("Discs (ms)"), var: "disc-caching" },
++                { type: "number", label: qsTr("Network streams (ms)"), var: "network-caching" },
++                { type: "number", label: qsTr("Live capture (ms)"), var: "live-caching" },
++            ]},
++            { title: qsTr("Security"), rows: [
++                { type: "toggle", label: qsTr("Verify certificates against the system trust store"), var: "gnutls-system-trust" },
++                { type: "choice", label: qsTr("Cipher preference"), var: "gnutls-priorities" },
++            ]},
++        ]
++    },
++    {
++        id: "performance", group: 2, name: qsTr("Performance"), title: qsTr("Performance Settings"), icon: "veylo_speed",
++        sections: [
++            { title: qsTr("Decoding"), rows: [
++                { type: "choice", label: qsTr("Hardware-accelerated decoding"), var: "dec-dev" },
++                { type: "choice", label: qsTr("Skip the H.264 loop filter"), var: "avcodec-skiploopfilter" },
++                { type: "number", label: qsTr("Decoding threads (0 = automatic)"), var: "avcodec-threads" },
++            ]},
++            { title: qsTr("Smooth Playback"), rows: [
++                { type: "toggle", label: qsTr("Drop frames when the system can't keep up"), var: "drop-late-frames" },
++            ]},
++            { title: "", rows: [
++                { type: "choice", label: qsTr("Clock synchronisation"), var: "clock-synchro", advanced: true },
++                { type: "number", label: qsTr("Clock jitter (ms)"), var: "clock-jitter", advanced: true },
++            ]},
++        ]
++    },
++    {
++        id: "recording", group: 2, name: qsTr("Recording"), title: qsTr("Recording, Casting & Streaming Out"), icon: "record",
++        sections: [
++            { title: qsTr("Recording"), rows: [
++                { type: "browse", label: qsTr("Save recordings to"), var: "input-record-path" },
++                { type: "toggle", label: qsTr("Record without re-encoding when possible"), var: "input-record-native" },
++            ]},
++            { title: qsTr("Streaming"), rows: [
++                { type: "toggle", label: qsTr("Play locally while streaming"), var: "sout-display" },
++                { type: "toggle", label: qsTr("Include audio"), var: "sout-audio" },
++                { type: "toggle", label: qsTr("Include video"), var: "sout-video" },
++                { type: "toggle", label: qsTr("Include subtitles"), var: "sout-spu" },
++            ]},
++        ]
++    },
++    ]
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+new file mode 100644
+index 0000000..fe69041
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -0,0 +1,456 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloSettingsPanel.qml: configurações do VEYLO (Figma "Settings - global"
++ * ... "Settings - recording"), num cartão sobre a própria janela do player
++ * (como no Figma, raio 14): busca e título no topo, categorias em três
++ * grupos à esquerda, seções com as opções à direita e "Advanced Options"
++ * no fim de cada categoria.
++ *
++ * É um cartão e não uma janela separada: no KDE a janela solta abria atrás
++ * do player ou sumia ao trocar tema/cor.
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Window
++import QtQuick.Layouts
++import QtQuick.Templates as T
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Dialogs
++
++FocusScope {
++    id: root
++
++    visible: false
++
++    property int currentCategory: 0
++    property bool showAdvanced: false
++    readonly property string searchText: searchField.searchPattern.trim().toLowerCase()
++
++    function open() {
++        visible = true
++        root.forceActiveFocus()
++    }
++
++    function close() {
++        veyloConfig.saveNow()
++        visible = false
++    }
++
++    onCurrentCategoryChanged: {
++        showAdvanced = false
++        content.contentY = 0
++    }
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    readonly property ColorContext windowTheme: ColorContext {
++        colorSet: ColorContext.Window
++    }
++
++    readonly property ColorContext panelTheme: ColorContext {
++        colorSet: ColorContext.ComboBox
++    }
++
++    readonly property ColorContext itemTheme: ColorContext {
++        colorSet: ColorContext.Item
++    }
++
++    VeyloConfig {
++        id: veyloConfig
++        ctx: MainCtx
++    }
++
++    VeyloSettingsModel {
++        id: settingsModel
++    }
++
++    function runAction(action) {
++        switch (action) {
++        case "openConfig":
++            veyloConfig.openConfigFolder()
++            break
++        case "classicPrefs":
++            veyloConfig.saveNow()
++            DialogsProvider.classicPrefsDialog()
++            break
++        case "resetAll":
++            veyloConfig.resetAll()
++            break
++        }
++    }
++
++    function rowVisible(spec, ignoreAdvanced) {
++        if (spec.var && !veyloConfig.exists(spec.var))
++            return false
++        if (root.searchText !== "") {
++            const s = root.searchText
++            return spec.label.toLowerCase().includes(s)
++                || (spec.var ?? "").includes(s)
++                || (spec.var ? veyloConfig.description(spec.var).toLowerCase().includes(s) : false)
++        }
++        return ignoreAdvanced || !spec.advanced || root.showAdvanced
++    }
++
++    // seções mostradas: as da categoria atual, ou o resultado da busca em todas
++    readonly property var shownSections: {
++        veyloConfig.revision
++        const out = []
++        const cats = settingsModel.categories
++        const searching = root.searchText !== ""
++        for (let c = 0; c < cats.length; ++c) {
++            if (!searching && c !== root.currentCategory)
++                continue
++            const cat = cats[c]
++            for (const sec of cat.sections) {
++                const rows = sec.rows.filter((r) => root.rowVisible(r, false))
++                if (rows.length === 0)
++                    continue
++                let title = sec.title
++                if (searching)
++                    title = title ? (cat.name + "  ▸  " + title) : cat.name
++                else if (!title)
++                    title = "" // seção só com avançadas: sem título
++                out.push({ title: title, rows: rows })
++            }
++        }
++        return out
++    }
++
++    readonly property bool categoryHasAdvanced: {
++        if (root.searchText !== "")
++            return false
++        const cat = settingsModel.categories[root.currentCategory]
++        for (const sec of cat.sections)
++            for (const r of sec.rows)
++                if (r.advanced && root.rowVisible(r, true))
++                    return true
++        return false
++    }
++
++    Shortcut {
++        enabled: root.visible
++        sequences: [ StandardKey.Find ]
++        onActivated: searchField.expandAndFocus()
++    }
++
++    Shortcut {
++        enabled: root.visible
++        sequence: "Esc"
++        onActivated: {
++            if (searchField.searchPattern !== "")
++                searchField.searchPattern = ""
++            else
++                root.close()
++        }
++    }
++
++    // fundo escurecido: segura cliques e rolagem; clique fora fecha
++    Rectangle {
++        anchors.fill: parent
++        color: windowTheme.bg.primary
++        opacity: 0.6
++
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            hoverEnabled: true
++            onClicked: root.close()
++            onWheel: (wheel) => wheel.accepted = true
++        }
++    }
++
++    // [figma] cartão 1048x865, raio 14
++    Rectangle {
++        id: card
++
++        anchors.centerIn: parent
++        width: Math.min(VLCStyle.dp(1048, VLCStyle.scale), parent.width - VLCStyle.dp(32, VLCStyle.scale))
++        height: Math.min(VLCStyle.dp(865, VLCStyle.scale), parent.height - VLCStyle.dp(32, VLCStyle.scale))
++        radius: VLCStyle.dp(14, VLCStyle.scale)
++        color: theme.bg.primary
++        clip: true
++
++        // cliques dentro do cartão não chegam ao fundo
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            onWheel: (wheel) => wheel.accepted = false
++        }
++
++    ColumnLayout {
++        anchors.fill: parent
++        spacing: 0
++
++        // [figma] topo 50 px #090909: busca 200x34, título central, fechar
++        Rectangle {
++            Layout.fillWidth: true
++            Layout.preferredHeight: VLCStyle.dp(50, VLCStyle.scale)
++            color: windowTheme.bg.primary
++            radius: card.radius
++
++            // cantos de baixo retos (só o topo do cartão é arredondado)
++            Rectangle {
++                anchors.left: parent.left
++                anchors.right: parent.right
++                anchors.bottom: parent.bottom
++                height: card.radius
++                color: parent.color
++            }
++
++            Widgets.VeyloSearchField {
++                id: searchField
++
++                anchors.left: parent.left
++                anchors.leftMargin: VLCStyle.dp(8, VLCStyle.scale)
++                anchors.verticalCenter: parent.verticalCenter
++                width: VLCStyle.dp(200, VLCStyle.scale)
++            }
++
++            T.Label {
++                anchors.centerIn: parent
++                width: parent.width - 2 * (searchField.width + VLCStyle.dp(40, VLCStyle.scale))
++                horizontalAlignment: Text.AlignHCenter
++                elide: Text.ElideRight
++                text: root.searchText !== "" ? qsTr("Search results")
++                                             : settingsModel.categories[root.currentCategory].title
++                color: theme.fg.primary
++                font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++            }
++
++            Widgets.IconToolButton {
++                anchors.right: parent.right
++                anchors.rightMargin: VLCStyle.dp(14, VLCStyle.scale)
++                anchors.verticalCenter: parent.verticalCenter
++                text: VLCIcons.close
++                description: qsTr("Close")
++                onClicked: root.close()
++            }
++        }
++
++        RowLayout {
++            Layout.fillWidth: true
++            Layout.fillHeight: true
++            spacing: 0
++
++            // [figma] coluna 216: painel #191919 r6, grupos App/Media/System
++            Item {
++                Layout.preferredWidth: VLCStyle.dp(216, VLCStyle.scale)
++                Layout.fillHeight: true
++
++                Rectangle {
++                    anchors.fill: parent
++                    anchors.margins: VLCStyle.dp(8, VLCStyle.scale)
++                    radius: VLCStyle.dp(6, VLCStyle.scale)
++                    color: panelTheme.bg.secondary
++
++                    Flickable {
++                        anchors.fill: parent
++                        anchors.margins: VLCStyle.dp(6, VLCStyle.scale)
++                        clip: true
++                        contentHeight: catColumn.implicitHeight
++                        boundsBehavior: Flickable.StopAtBounds
++
++                        Column {
++                            id: catColumn
++
++                            width: parent.width
++                            spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                            Repeater {
++                                model: settingsModel.groups
++
++                                Column {
++                                    id: groupColumn
++
++                                    required property int index
++                                    required property var modelData
++
++                                    width: catColumn.width
++                                    spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                                    T.Label {
++                                        width: parent.width
++                                        topPadding: VLCStyle.dp(8, VLCStyle.scale)
++                                        bottomPadding: VLCStyle.dp(8, VLCStyle.scale)
++                                        leftPadding: VLCStyle.dp(10, VLCStyle.scale)
++                                        text: groupColumn.modelData
++                                        color: itemTheme.fg.secondary
++                                        font.pixelSize: VLCStyle.fontSize_normal
++                                    }
++
++                                    Repeater {
++                                        model: settingsModel.categories
++
++                                        T.AbstractButton {
++                                            id: catButton
++
++                                            required property int index
++                                            required property var modelData
++                                            readonly property bool selected: root.searchText === "" && root.currentCategory === index
++
++                                            visible: modelData.group === groupColumn.index
++                                            width: groupColumn.width
++                                            height: visible ? VLCStyle.dp(40, VLCStyle.scale) : 0
++                                            padding: VLCStyle.dp(4, VLCStyle.scale)
++
++                                            background: Rectangle {
++                                                radius: VLCStyle.dp(2, VLCStyle.scale)
++                                                color: catButton.selected ? theme.border
++                                                                          : (catButton.hovered ? itemTheme.bg.highlight : "transparent")
++                                            }
++
++                                            contentItem: RowLayout {
++                                                spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                                                Widgets.IconLabel {
++                                                    Layout.preferredWidth: VLCStyle.dp(32, VLCStyle.scale)
++                                                    horizontalAlignment: Text.AlignHCenter
++                                                    text: VLCIcons[catButton.modelData.icon] ?? ""
++                                                    font.pixelSize: VLCStyle.icon_normal
++                                                    color: catButton.selected ? theme.accent : theme.fg.secondary
++                                                }
++
++                                                T.Label {
++                                                    Layout.fillWidth: true
++                                                    text: catButton.modelData.name
++                                                    color: catButton.selected || catButton.hovered ? itemTheme.fg.highlight
++                                                                                                   : theme.fg.secondary
++                                                    font.pixelSize: VLCStyle.fontSize_normal
++                                                    elide: Text.ElideRight
++                                                }
++                                            }
++
++                                            onClicked: {
++                                                searchField.searchPattern = ""
++                                                root.currentCategory = index
++                                            }
++                                        }
++                                    }
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++
++            // [figma] conteúdo: padding 20 24 40 24, seções a cada 20 px
++            Flickable {
++                id: content
++
++                Layout.fillWidth: true
++                Layout.fillHeight: true
++                clip: true
++                contentWidth: width
++                contentHeight: contentColumn.implicitHeight + VLCStyle.dp(60, VLCStyle.scale)
++                boundsBehavior: Flickable.StopAtBounds
++
++                T.ScrollBar.vertical: Widgets.ScrollBarExt { }
++
++                ColumnLayout {
++                    id: contentColumn
++
++                    x: VLCStyle.dp(24, VLCStyle.scale)
++                    y: VLCStyle.dp(20, VLCStyle.scale)
++                    width: content.width - 2 * VLCStyle.dp(24, VLCStyle.scale)
++                    spacing: VLCStyle.dp(20, VLCStyle.scale)
++
++                    Repeater {
++                        model: root.shownSections
++
++                        ColumnLayout {
++                            id: sectionColumn
++
++                            required property var modelData
++
++                            Layout.fillWidth: true
++                            spacing: 0
++
++                            T.Label {
++                                visible: text !== ""
++                                Layout.fillWidth: true
++                                topPadding: VLCStyle.dp(10, VLCStyle.scale)
++                                bottomPadding: VLCStyle.dp(10, VLCStyle.scale)
++                                text: sectionColumn.modelData.title
++                                color: theme.fg.primary.lighter(1.3)
++                                font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++                                font.weight: Font.Medium
++                            }
++
++                            Repeater {
++                                model: sectionColumn.modelData.rows
++
++                                VeyloSettingRow {
++                                    required property var modelData
++
++                                    Layout.fillWidth: true
++                                    spec: modelData
++                                    config: veyloConfig
++                                    onActionRequested: (action) => root.runAction(action)
++                                }
++                            }
++                        }
++                    }
++
++                    T.Label {
++                        visible: root.shownSections.length === 0
++                        Layout.fillWidth: true
++                        Layout.topMargin: VLCStyle.dp(40, VLCStyle.scale)
++                        horizontalAlignment: Text.AlignHCenter
++                        text: qsTr("No settings match \"%1\"").arg(searchField.searchPattern)
++                        color: theme.fg.secondary
++                        font.pixelSize: VLCStyle.fontSize_normal
++                    }
++
++                    // [figma] barra "Advanced Options" 38 px #191919 r2
++                    T.AbstractButton {
++                        id: advancedButton
++
++                        visible: root.categoryHasAdvanced
++                        Layout.fillWidth: true
++                        Layout.preferredHeight: VLCStyle.dp(38, VLCStyle.scale)
++
++                        background: Rectangle {
++                            radius: VLCStyle.dp(2, VLCStyle.scale)
++                            color: advancedButton.hovered ? itemTheme.bg.highlight : panelTheme.bg.secondary
++                        }
++
++                        contentItem: Item {
++                            RowLayout {
++                                anchors.centerIn: parent
++                                spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++                                T.Label {
++                                    text: root.showAdvanced ? qsTr("Hide Advanced Options") : qsTr("Advanced Options")
++                                    color: theme.fg.secondary
++                                    font.pixelSize: VLCStyle.fontSize_normal
++                                }
++
++                                Widgets.IconLabel {
++                                    text: root.showAdvanced ? VLCIcons.chevron_up : VLCIcons.chevron_down
++                                    font.pixelSize: VLCStyle.icon_normal
++                                    color: theme.fg.secondary
++                                }
++                            }
++                        }
++
++                        onClicked: root.showAdvanced = !root.showAdvanced
++                    }
++
++                    T.Label {
++                        Layout.fillWidth: true
++                        visible: root.searchText === ""
++                        text: qsTr("Most changes apply to the next video you open.")
++                        color: theme.fg.primary.darker(1.4)
++                        font.pixelSize: VLCStyle.fontSize_small
++                    }
++                }
++            }
++        }
++    }
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.cpp b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
+new file mode 100644
+index 0000000..b5f3977
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
+@@ -0,0 +1,310 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_config.cpp: acesso às opções do VLC (vlcrc) para a janela de
++ * configurações do VEYLO
++ *****************************************************************************/
++
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_config.hpp"
++
++#include "qt.hpp"
++#include "maininterface/mainctx.hpp"
++#include "util/color_scheme_model.hpp"
++#include "style/veylotokens.hpp"
++
++#include <vlc_common.h>
++#include <vlc_configuration.h>
++#include <vlc_plugin.h>
++
++#include <QDesktopServices>
++#include <QDir>
++#include <QFileDialog>
++#include <QUrl>
++
++namespace {
++
++QByteArray key(const QString &name) { return name.toUtf8(); }
++
++} // namespace
++
++VeyloConfig::VeyloConfig(QObject *parent)
++    : QObject(parent)
++{
++    // grava o vlcrc um pouco depois da última mudança (sliders mandam
++    // muitos valores seguidos)
++    m_saveTimer.setSingleShot(true);
++    m_saveTimer.setInterval(800);
++    connect(&m_saveTimer, &QTimer::timeout, this, &VeyloConfig::saveNow);
++}
++
++VeyloConfig::~VeyloConfig()
++{
++    if (m_saveTimer.isActive())
++        saveNow();
++}
++
++void VeyloConfig::setCtx(MainCtx *ctx)
++{
++    if (m_ctx == ctx)
++        return;
++    m_ctx = ctx;
++    if (m_ctx)
++        connect(m_ctx->getColorScheme(), &ColorSchemeModel::currentChanged,
++                this, &VeyloConfig::colorSchemeChanged);
++    emit ctxChanged();
++}
++
++bool VeyloConfig::exists(const QString &name) const
++{
++    // opções obsoletas continuam registradas, mas sem texto
++    const module_config_t *c = config_FindConfig(key(name).constData());
++    return c && c->psz_text;
++}
++
++QString VeyloConfig::kind(const QString &name) const
++{
++    const module_config_t *c = config_FindConfig(key(name).constData());
++    if (!c)
++        return {};
++    switch (c->i_type)
++    {
++    case CONFIG_ITEM_BOOL:      return QStringLiteral("bool");
++    case CONFIG_ITEM_RGB:       return QStringLiteral("rgb");
++    case CONFIG_ITEM_FLOAT:     return QStringLiteral("float");
++    case CONFIG_ITEM_DIRECTORY: return QStringLiteral("directory");
++    case CONFIG_ITEM_LOADFILE:
++    case CONFIG_ITEM_SAVEFILE:  return QStringLiteral("file");
++    case CONFIG_ITEM_FONT:      return QStringLiteral("font");
++    case CONFIG_ITEM_PASSWORD:  return QStringLiteral("password");
++    default:
++        if (IsConfigIntegerType(c->i_type))
++            return QStringLiteral("int");
++        return QStringLiteral("string");
++    }
++}
++
++QVariant VeyloConfig::value(const QString &name) const
++{
++    const QByteArray k = key(name);
++    switch (config_GetType(k.constData()))
++    {
++    case VLC_VAR_BOOL:
++        return config_GetInt(k.constData()) != 0;
++    case VLC_VAR_INTEGER:
++        return static_cast<qlonglong>(config_GetInt(k.constData()));
++    case VLC_VAR_FLOAT:
++        return static_cast<double>(config_GetFloat(k.constData()));
++    case VLC_VAR_STRING:
++    {
++        char *s = config_GetPsz(k.constData());
++        const QString v = qfu(s);
++        free(s);
++        return v;
++    }
++    default:
++        return {};
++    }
++}
++
++void VeyloConfig::setValue(const QString &name, const QVariant &value)
++{
++    const QByteArray k = key(name);
++    switch (config_GetType(k.constData()))
++    {
++    case VLC_VAR_BOOL:
++        config_PutInt(k.constData(), value.toBool() ? 1 : 0);
++        break;
++    case VLC_VAR_INTEGER:
++        config_PutInt(k.constData(), value.toLongLong());
++        break;
++    case VLC_VAR_FLOAT:
++        config_PutFloat(k.constData(), value.toFloat());
++        break;
++    case VLC_VAR_STRING:
++        config_PutPsz(k.constData(), qtu(value.toString()));
++        break;
++    default:
++        return;
++    }
++    scheduleSave();
++}
++
++void VeyloConfig::resetValue(const QString &name)
++{
++    const module_config_t *c = config_FindConfig(key(name).constData());
++    if (!c)
++        return;
++    if (IsConfigStringType(c->i_type))
++        setValue(name, qfu(c->orig.psz));
++    else if (IsConfigFloatType(c->i_type))
++        setValue(name, static_cast<double>(c->orig.f));
++    else if (c->i_type == CONFIG_ITEM_BOOL)
++        setValue(name, c->orig.i != 0);
++    else
++        setValue(name, static_cast<qlonglong>(c->orig.i));
++}
++
++QVariantList VeyloConfig::choices(const QString &name) const
++{
++    QVariantList list;
++    const QByteArray k = key(name);
++    const int type = config_GetType(k.constData());
++
++    if (type == VLC_VAR_INTEGER)
++    {
++        int64_t *values = nullptr;
++        char **texts = nullptr;
++        const ssize_t n = config_GetIntChoices(k.constData(), &values, &texts);
++        for (ssize_t i = 0; i < n; ++i)
++        {
++            list.append(QVariantMap{ { "value", static_cast<qlonglong>(values[i]) },
++                                     { "text", qfu(texts[i]) } });
++            free(texts[i]);
++        }
++        free(values);
++        free(texts);
++    }
++    else if (type == VLC_VAR_STRING)
++    {
++        char **values = nullptr;
++        char **texts = nullptr;
++        const ssize_t n = config_GetPszChoices(k.constData(), &values, &texts);
++        for (ssize_t i = 0; i < n; ++i)
++        {
++            const QString v = qfu(values[i]);
++            QString t = qfu(texts[i]);
++            if (t.isEmpty())
++                t = v;
++            list.append(QVariantMap{ { "value", v }, { "text", t } });
++            free(values[i]);
++            free(texts[i]);
++        }
++        free(values);
++        free(texts);
++    }
++    return list;
++}
++
++QVariantMap VeyloConfig::range(const QString &name) const
++{
++    const module_config_t *c = config_FindConfig(key(name).constData());
++    if (!c)
++        return {};
++    if (IsConfigFloatType(c->i_type))
++        return { { "min", c->min.f }, { "max", c->max.f } };
++    if (IsConfigIntegerType(c->i_type))
++        return { { "min", static_cast<qlonglong>(c->min.i) },
++                 { "max", static_cast<qlonglong>(c->max.i) } };
++    return {};
++}
++
++QString VeyloConfig::description(const QString &name) const
++{
++    const module_config_t *c = config_FindConfig(key(name).constData());
++    if (!c)
++        return {};
++    return qfut(c->psz_text) + QLatin1Char('\n') + qfut(c->psz_longtext);
++}
++
++int VeyloConfig::colorScheme() const
++{
++    if (!m_ctx)
++        return ColorSchemeModel::Night;
++    return m_ctx->getColorScheme()->currentScheme();
++}
++
++void VeyloConfig::setColorScheme(int scheme)
++{
++    if (!m_ctx)
++        return;
++    ColorSchemeModel *model = m_ctx->getColorScheme();
++    const auto schemes = model->getSchemes();
++    for (int i = 0; i < schemes.size(); ++i)
++    {
++        if (schemes[i].scheme == scheme)
++        {
++            model->setCurrentIndex(i);
++            return;
++        }
++    }
++}
++
++QVariantList VeyloConfig::accentPresets() const
++{
++    QVariantList list;
++    for (const auto &p : veylo::accentPresets)
++        list.append(QVariantMap{ { "id", QString::fromLatin1(p.id) },
++                                 { "label", qfu(p.label) },
++                                 { "color", QString::fromLatin1(p.dark) } });
++    return list;
++}
++
++QString VeyloConfig::accent() const
++{
++    char *s = config_GetPsz("qt-accent-color");
++    QString v = qfu(s);
++    free(s);
++    if (v.isEmpty() || v == QLatin1String("default"))
++        v = QString::fromLatin1(veylo::defaultAccentId);
++    return v;
++}
++
++void VeyloConfig::setAccent(const QString &id)
++{
++    config_PutPsz("qt-accent-color", qtu(id));
++    scheduleSave();
++    emit accentChanged();
++    if (m_ctx)
++        emit m_ctx->veyloAccentChanged(); // a paleta se refaz na hora
++}
++
++void VeyloConfig::resetAll()
++{
++    config_ResetAll();
++    saveNow();
++    ++m_revision;
++    emit revisionChanged();
++    emit accentChanged();
++    if (m_ctx)
++        emit m_ctx->veyloAccentChanged();
++}
++
++void VeyloConfig::openConfigFolder() const
++{
++    char *dir = config_GetUserDir(VLC_CONFIG_DIR);
++    if (!dir)
++        return;
++    QDesktopServices::openUrl(QUrl::fromLocalFile(qfu(dir)));
++    free(dir);
++}
++
++QString VeyloConfig::browse(const QString &name, const QString &current) const
++{
++    const QString k = kind(name);
++    const QString start = current.isEmpty() ? QDir::homePath() : current;
++    if (k == QLatin1String("directory"))
++        return QFileDialog::getExistingDirectory(nullptr, qtr("Choose a folder"), start);
++    if (k == QLatin1String("file"))
++    {
++        const module_config_t *c = config_FindConfig(key(name).constData());
++        if (c && c->i_type == CONFIG_ITEM_SAVEFILE)
++            return QFileDialog::getSaveFileName(nullptr, qtr("Choose a file"), start);
++        return QFileDialog::getOpenFileName(nullptr, qtr("Choose a file"), start);
++    }
++    return {};
++}
++
++void VeyloConfig::saveNow()
++{
++    m_saveTimer.stop();
++    if (m_ctx)
++        config_SaveConfigFile(m_ctx->getIntf());
++}
++
++void VeyloConfig::scheduleSave()
++{
++    m_saveTimer.start();
++}
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.hpp b/modules/gui/qt/dialogs/veylo/veylo_config.hpp
+new file mode 100644
+index 0000000..2054d58
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/veylo_config.hpp
+@@ -0,0 +1,78 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_config.hpp: acesso às opções do VLC (vlcrc) para a janela de
++ * configurações do VEYLO
++ *****************************************************************************/
++#ifndef VEYLO_CONFIG_HPP
++#define VEYLO_CONFIG_HPP
++
++#include <QObject>
++#include <QString>
++#include <QVariant>
++#include <QTimer>
++#include <QQmlEngine>
++
++#include "maininterface/mainctx.hpp"
++
++class VeyloConfig : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    Q_PROPERTY(MainCtx* ctx READ ctx WRITE setCtx NOTIFY ctxChanged FINAL)
++    // muda depois de "Reset all settings": os controles releem os valores
++    Q_PROPERTY(int revision READ revision NOTIFY revisionChanged FINAL)
++
++public:
++    explicit VeyloConfig(QObject *parent = nullptr);
++    ~VeyloConfig() override;
++
++    MainCtx* ctx() const { return m_ctx; }
++    void setCtx(MainCtx *ctx);
++    int revision() const { return m_revision; }
++
++    // a opção existe neste build (módulo compilado)?
++    Q_INVOKABLE bool exists(const QString &name) const;
++    // "bool", "int", "float", "string", "rgb", "directory", "file", "font",
++    // "password" ou "" se não existir
++    Q_INVOKABLE QString kind(const QString &name) const;
++    Q_INVOKABLE QVariant value(const QString &name) const;
++    Q_INVOKABLE void setValue(const QString &name, const QVariant &value);
++    // volta a opção ao padrão do VLC
++    Q_INVOKABLE void resetValue(const QString &name);
++    // [{value, text}] da lista de escolhas da opção (vazio se não tiver)
++    Q_INVOKABLE QVariantList choices(const QString &name) const;
++    // {min, max} para números (0/0 se não houver faixa)
++    Q_INVOKABLE QVariantMap range(const QString &name) const;
++    // texto curto e longo da opção, para a busca e dicas
++    Q_INVOKABLE QString description(const QString &name) const;
++
++    // tema: 0 sistema, 1 claro, 2 escuro (ColorSchemeModel::ColorScheme)
++    Q_INVOKABLE int colorScheme() const;
++    Q_INVOKABLE void setColorScheme(int scheme);
++    // cores de destaque do Figma: [{id, label, color}]
++    Q_INVOKABLE QVariantList accentPresets() const;
++    Q_INVOKABLE QString accent() const;
++    Q_INVOKABLE void setAccent(const QString &id);
++
++    Q_INVOKABLE void resetAll();
++    Q_INVOKABLE void openConfigFolder() const;
++    // seletor de pasta/arquivo; devolve "" se cancelado
++    Q_INVOKABLE QString browse(const QString &name, const QString &current) const;
++    Q_INVOKABLE void saveNow();
++
++signals:
++    void ctxChanged();
++    void revisionChanged();
++    void accentChanged();
++    void colorSchemeChanged();
++
++private:
++    void scheduleSave();
++
++    MainCtx *m_ctx = nullptr;
++    int m_revision = 0;
++    QTimer m_saveTimer;
++};
++
++#endif
+diff --git a/modules/gui/qt/maininterface/mainctx.hpp b/modules/gui/qt/maininterface/mainctx.hpp
+index 7e30b96..f8f2d0e 100644
+--- a/modules/gui/qt/maininterface/mainctx.hpp
++++ b/modules/gui/qt/maininterface/mainctx.hpp
+@@ -581,6 +581,7 @@ signals:
+     void albumSectionsChanged( bool );
+     void lyricsModeChanged( bool );
+     void colorSchemeChanged( QString );
++    void veyloAccentChanged(); // VEYLO: qt-accent-color mudou nas configurações
+     void useClientSideDecorationChanged();
+     void hasToolbarMenuChanged();
+ 
+diff --git a/modules/gui/qt/maininterface/mainui.cpp b/modules/gui/qt/maininterface/mainui.cpp
+index e9366ad..03633d3 100644
+--- a/modules/gui/qt/maininterface/mainui.cpp
++++ b/modules/gui/qt/maininterface/mainui.cpp
+@@ -27,6 +27,7 @@
+ #include "player/player_controller.hpp"
+ #include "player/veylo_equalizer.hpp"
+ #include "player/veylo_filter.hpp"
++#include "dialogs/veylo/veylo_config.hpp"
+ #include "player/veylo_substyle.hpp"
+ #include "player/player_controlbar_model.hpp"
+ #include "player/control_list_model.hpp"
+@@ -279,6 +280,7 @@ void MainUI::registerQMLTypes()
+         qmlRegisterTypesAndRevisions<DialogsProvider>(uri, versionMajor);
+         assert(DialogErrorModel::getInstance());
+         qmlRegisterTypesAndRevisions<DialogErrorModel>(uri, versionMajor);
++        qmlRegisterTypesAndRevisions<VeyloConfig>(uri, versionMajor); // VEYLO
+ 
+         qmlRegisterModule(uri, versionMajor, versionMinor);
+         qmlProtectModule(uri, versionMajor);
+diff --git a/modules/gui/qt/maininterface/qml/MainInterface.qml b/modules/gui/qt/maininterface/qml/MainInterface.qml
+index 5c7fcd3..e4effd9 100644
+--- a/modules/gui/qt/maininterface/qml/MainInterface.qml
++++ b/modules/gui/qt/maininterface/qml/MainInterface.qml
+@@ -227,6 +227,28 @@ Item {
+             }
+         }
+ 
++        // VEYLO: configurações (Ctrl+P, menu Preferências, engrenagem do
++        // trilho) num cartão sobre toda a interface, fora das janelas do KDE
++        Loader {
++            id: veyloSettingsLoader
++
++            anchors.fill: parent
++            z: 98
++            active: false
++            source: "qrc:///qt/qml/VLC/Dialogs/VeyloSettingsPanel.qml"
++
++            Connections {
++                target: DialogsProvider
++
++                function onShowVeyloSettings() {
++                    // só abre (nunca alterna): no KDE o Ctrl+P chega duas
++                    // vezes (atalho do QML + ação do menu) e abria e fechava
++                    veyloSettingsLoader.active = true
++                    veyloSettingsLoader.item.open()
++                }
++            }
++        }
++
+         Loader {
+             id: playlistWindowLoader
+             asynchronous: true
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index 540587f..1538394 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -122,6 +122,7 @@ moc_headers = files(
+     'player/player_controller.hpp',
+     'player/veylo_equalizer.hpp',
+     'player/veylo_filter.hpp',
++    'dialogs/veylo/veylo_config.hpp',
+     'player/veylo_substyle.hpp',
+     'player/player_controlbar_model.hpp',
+     'player/control_list_model.hpp',
+@@ -426,6 +427,8 @@ qt_plugin_sources = files(
+     'player/veylo_equalizer.hpp',
+     'player/veylo_filter.cpp',
+     'player/veylo_filter.hpp',
++    'dialogs/veylo/veylo_config.cpp',
++    'dialogs/veylo/veylo_config.hpp',
+     'player/veylo_substyle.cpp',
+     'player/veylo_substyle.hpp',
+     'player/player_controller_p.hpp',
+@@ -636,7 +639,10 @@ qml_modules += {
+         'dialogs/toolbar/qml/EditorTabButton.qml',
+         'dialogs/toolbar/qml/ToolbarEditor.qml',
+         'dialogs/toolbar/qml/ToolbarEditorDialog.qml',
+-        'dialogs/toolbar/qml/ToolbarEditorButtonList.qml'
++        'dialogs/toolbar/qml/ToolbarEditorButtonList.qml',
++        'dialogs/veylo/qml/VeyloSettingRow.qml',
++        'dialogs/veylo/qml/VeyloSettingsModel.qml',
++        'dialogs/veylo/qml/VeyloSettingsPanel.qml'
+     ),
+ }
+ 
+diff --git a/modules/gui/qt/style/systempalette.cpp b/modules/gui/qt/style/systempalette.cpp
+index 3ad81c9..5f51bcb 100644
+--- a/modules/gui/qt/style/systempalette.cpp
++++ b/modules/gui/qt/style/systempalette.cpp
+@@ -358,7 +358,17 @@ void SystemPalette::setCtx(MainCtx* ctx)
+ {
+     if (ctx == m_ctx)
+         return;
++    if (m_ctx)
++        disconnect(m_ctx, &MainCtx::veyloAccentChanged, this, nullptr);
+     m_ctx = ctx;
++    // VEYLO: troca de cor de destaque na janela de configurações, sem reiniciar
++    if (m_ctx)
++        connect(m_ctx, &MainCtx::veyloAccentChanged, this, [this]() {
++            char* accentColor = var_InheritString(m_ctx->getIntf(), "qt-accent-color");
++            m_accentOption = accentColor ? accentColor : "default";
++            free(accentColor);
++            updatePalette();
++        });
+     emit ctxChanged();
+     updatePalette();
+ }
