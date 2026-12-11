@@ -11,14 +11,14 @@ Subject: [PATCH] qt: VEYLO settings window (Figma): categories, search, theme
  modules/gui/qt/dialogs/dialogs_provider.hpp   |   4 +
  .../qt/dialogs/veylo/qml/VeyloSettingRow.qml  | 512 ++++++++++++++++++
  .../dialogs/veylo/qml/VeyloSettingsModel.qml  | 320 +++++++++++
- .../dialogs/veylo/qml/VeyloSettingsWindow.qml | 412 ++++++++++++++
+ .../dialogs/veylo/qml/VeyloSettingsWindow.qml | 415 ++++++++++++++
  modules/gui/qt/dialogs/veylo/veylo_config.cpp | 310 +++++++++++
  modules/gui/qt/dialogs/veylo/veylo_config.hpp |  78 +++
  modules/gui/qt/maininterface/mainctx.hpp      |   1 +
  modules/gui/qt/maininterface/mainui.cpp       |   2 +
  modules/gui/qt/meson.build                    |   8 +-
  modules/gui/qt/style/systempalette.cpp        |  10 +
- 13 files changed, 1691 insertions(+), 2 deletions(-)
+ 13 files changed, 1694 insertions(+), 2 deletions(-)
  create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
  create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
  create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml
@@ -983,10 +983,10 @@ index 0000000..6d214b5
 +}
 diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml
 new file mode 100644
-index 0000000..e35c799
+index 0000000..abf380b
 --- /dev/null
 +++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml
-@@ -0,0 +1,412 @@
+@@ -0,0 +1,415 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +/*****************************************************************************
 + * VeyloSettingsWindow.qml: janela de configurações do VEYLO (Figma
@@ -1015,7 +1015,10 @@ index 0000000..e35c799
 +
 +    title: qsTr("Settings")
 +    color: theme.bg.primary
-+    flags: Qt.Window
++    // presa à janela principal: abre e fica na frente dela (no KDE, uma
++    // janela solta podia abrir atrás ou sumir atrás ao trocar tema/cor)
++    transientParent: MainCtx.intfMainWindow
++    flags: Qt.Dialog
 +
 +    property int currentCategory: 0
 +    property bool showAdvanced: false
