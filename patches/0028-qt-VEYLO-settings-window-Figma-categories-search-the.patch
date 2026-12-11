@@ -6,27 +6,27 @@ Subject: [PATCH] qt: VEYLO settings window (Figma): categories, search, theme
 
 ---
  modules/gui/qt/Makefile.am                    |   7 +-
- .../gui/qt/dialogs/dialogs/qml/Dialogs.qml    |  16 +
  modules/gui/qt/dialogs/dialogs_provider.cpp   |  13 +
  modules/gui/qt/dialogs/dialogs_provider.hpp   |   4 +
  .../qt/dialogs/veylo/qml/VeyloSettingRow.qml  | 512 ++++++++++++++++++
  .../dialogs/veylo/qml/VeyloSettingsModel.qml  | 320 +++++++++++
- .../dialogs/veylo/qml/VeyloSettingsWindow.qml | 415 ++++++++++++++
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  | 456 ++++++++++++++++
  modules/gui/qt/dialogs/veylo/veylo_config.cpp | 310 +++++++++++
  modules/gui/qt/dialogs/veylo/veylo_config.hpp |  78 +++
  modules/gui/qt/maininterface/mainctx.hpp      |   1 +
  modules/gui/qt/maininterface/mainui.cpp       |   2 +
+ .../qt/maininterface/qml/MainInterface.qml    |  23 +
  modules/gui/qt/meson.build                    |   8 +-
  modules/gui/qt/style/systempalette.cpp        |  10 +
- 13 files changed, 1694 insertions(+), 2 deletions(-)
+ 13 files changed, 1742 insertions(+), 2 deletions(-)
  create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
  create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
- create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
  create mode 100644 modules/gui/qt/dialogs/veylo/veylo_config.cpp
  create mode 100644 modules/gui/qt/dialogs/veylo/veylo_config.hpp
 
 diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
-index f5cd10d..babc746 100644
+index f5cd10d..62d74e8 100644
 --- a/modules/gui/qt/Makefile.am
 +++ b/modules/gui/qt/Makefile.am
 @@ -293,6 +293,7 @@ libqt_plugin_la_SOURCES = \
@@ -53,37 +53,10 @@ index f5cd10d..babc746 100644
 +	dialogs/toolbar/qml/ToolbarEditorButtonList.qml \
 +	dialogs/veylo/qml/VeyloSettingRow.qml \
 +	dialogs/veylo/qml/VeyloSettingsModel.qml \
-+	dialogs/veylo/qml/VeyloSettingsWindow.qml
++	dialogs/veylo/qml/VeyloSettingsPanel.qml
  libqml_module_dialogs_a_Singleton_QML =
  libqml_module_dialogs_a_SOURCES = $(QML_MODULE_dialogs_SRC)
  nodist_libqml_module_dialogs_a_SOURCES = dialogs/qmlassets.cpp $(QML_MODULE_dialogs_NODIST_EXTRA)
-diff --git a/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml b/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml
-index 8d12bb8..cd34caa 100644
---- a/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml
-+++ b/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml
-@@ -566,6 +566,22 @@ Item {
-         onAboutToHide: restoreFocus()
-     }
- 
-+    // VEYLO: janela de configurações (Ctrl+P, menu Ferramentas > Preferências)
-+    Loader {
-+        id: veyloSettingsLoader
-+        active: false
-+        source: "qrc:///qt/qml/VLC/Dialogs/VeyloSettingsWindow.qml"
-+
-+        Connections {
-+            target: DialogsProvider
-+
-+            function onShowVeyloSettings() {
-+                veyloSettingsLoader.active = true
-+                veyloSettingsLoader.item.open()
-+            }
-+        }
-+    }
-+
-     Loader {
-         id: toolbarEditorDialogLoader
-         active: false
 diff --git a/modules/gui/qt/dialogs/dialogs_provider.cpp b/modules/gui/qt/dialogs/dialogs_provider.cpp
 index 1cbecc9..99d2e24 100644
 --- a/modules/gui/qt/dialogs/dialogs_provider.cpp
@@ -981,18 +954,22 @@ index 0000000..6d214b5
 +    },
 +    ]
 +}
-diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
 new file mode 100644
-index 0000000..abf380b
+index 0000000..fe69041
 --- /dev/null
-+++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsWindow.qml
-@@ -0,0 +1,415 @@
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -0,0 +1,456 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +/*****************************************************************************
-+ * VeyloSettingsWindow.qml: janela de configurações do VEYLO (Figma
-+ * "Settings - global" ... "Settings - recording"): busca e título no topo,
-+ * categorias em três grupos à esquerda, seções com as opções à direita e
-+ * "Advanced Options" no fim de cada categoria
++ * VeyloSettingsPanel.qml: configurações do VEYLO (Figma "Settings - global"
++ * ... "Settings - recording"), num cartão sobre a própria janela do player
++ * (como no Figma, raio 14): busca e título no topo, categorias em três
++ * grupos à esquerda, seções com as opções à direita e "Advanced Options"
++ * no fim de cada categoria.
++ *
++ * É um cartão e não uma janela separada: no KDE a janela solta abria atrás
++ * do player ou sumia ao trocar tema/cor.
 + *****************************************************************************/
 +import QtQuick
 +import QtQuick.Window
@@ -1004,30 +981,23 @@ index 0000000..abf380b
 +import VLC.Style
 +import VLC.Dialogs
 +
-+Window {
++FocusScope {
 +    id: root
 +
-+    // [figma] 1048x865
-+    width: VLCStyle.dp(1048, VLCStyle.scale)
-+    height: Math.min(VLCStyle.dp(865, VLCStyle.scale), Screen.desktopAvailableHeight * 0.9)
-+    minimumWidth: VLCStyle.dp(760, VLCStyle.scale)
-+    minimumHeight: VLCStyle.dp(480, VLCStyle.scale)
-+
-+    title: qsTr("Settings")
-+    color: theme.bg.primary
-+    // presa à janela principal: abre e fica na frente dela (no KDE, uma
-+    // janela solta podia abrir atrás ou sumir atrás ao trocar tema/cor)
-+    transientParent: MainCtx.intfMainWindow
-+    flags: Qt.Dialog
++    visible: false
 +
 +    property int currentCategory: 0
 +    property bool showAdvanced: false
 +    readonly property string searchText: searchField.searchPattern.trim().toLowerCase()
 +
 +    function open() {
-+        show()
-+        raise()
-+        requestActivate()
++        visible = true
++        root.forceActiveFocus()
++    }
++
++    function close() {
++        veyloConfig.saveNow()
++        visible = false
 +    }
 +
 +    onCurrentCategoryChanged: {
@@ -1125,11 +1095,13 @@ index 0000000..abf380b
 +    }
 +
 +    Shortcut {
++        enabled: root.visible
 +        sequences: [ StandardKey.Find ]
 +        onActivated: searchField.expandAndFocus()
 +    }
 +
 +    Shortcut {
++        enabled: root.visible
 +        sequence: "Esc"
 +        onActivated: {
 +            if (searchField.searchPattern !== "")
@@ -1139,7 +1111,38 @@ index 0000000..abf380b
 +        }
 +    }
 +
-+    onClosing: veyloConfig.saveNow()
++    // fundo escurecido: segura cliques e rolagem; clique fora fecha
++    Rectangle {
++        anchors.fill: parent
++        color: windowTheme.bg.primary
++        opacity: 0.6
++
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            hoverEnabled: true
++            onClicked: root.close()
++            onWheel: (wheel) => wheel.accepted = true
++        }
++    }
++
++    // [figma] cartão 1048x865, raio 14
++    Rectangle {
++        id: card
++
++        anchors.centerIn: parent
++        width: Math.min(VLCStyle.dp(1048, VLCStyle.scale), parent.width - VLCStyle.dp(32, VLCStyle.scale))
++        height: Math.min(VLCStyle.dp(865, VLCStyle.scale), parent.height - VLCStyle.dp(32, VLCStyle.scale))
++        radius: VLCStyle.dp(14, VLCStyle.scale)
++        color: theme.bg.primary
++        clip: true
++
++        // cliques dentro do cartão não chegam ao fundo
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            onWheel: (wheel) => wheel.accepted = false
++        }
 +
 +    ColumnLayout {
 +        anchors.fill: parent
@@ -1150,6 +1153,16 @@ index 0000000..abf380b
 +            Layout.fillWidth: true
 +            Layout.preferredHeight: VLCStyle.dp(50, VLCStyle.scale)
 +            color: windowTheme.bg.primary
++            radius: card.radius
++
++            // cantos de baixo retos (só o topo do cartão é arredondado)
++            Rectangle {
++                anchors.left: parent.left
++                anchors.right: parent.right
++                anchors.bottom: parent.bottom
++                height: card.radius
++                color: parent.color
++            }
 +
 +            Widgets.VeyloSearchField {
 +                id: searchField
@@ -1400,6 +1413,7 @@ index 0000000..abf380b
 +                }
 +            }
 +        }
++    }
 +    }
 +}
 diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.cpp b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
@@ -1834,8 +1848,42 @@ index e9366ad..03633d3 100644
  
          qmlRegisterModule(uri, versionMajor, versionMinor);
          qmlProtectModule(uri, versionMajor);
+diff --git a/modules/gui/qt/maininterface/qml/MainInterface.qml b/modules/gui/qt/maininterface/qml/MainInterface.qml
+index 5c7fcd3..698bca9 100644
+--- a/modules/gui/qt/maininterface/qml/MainInterface.qml
++++ b/modules/gui/qt/maininterface/qml/MainInterface.qml
+@@ -227,6 +227,29 @@ Item {
+             }
+         }
+ 
++        // VEYLO: configurações (Ctrl+P, menu Preferências, engrenagem do
++        // trilho) num cartão sobre toda a interface, fora das janelas do KDE
++        Loader {
++            id: veyloSettingsLoader
++
++            anchors.fill: parent
++            z: 98
++            active: false
++            source: "qrc:///qt/qml/VLC/Dialogs/VeyloSettingsPanel.qml"
++
++            Connections {
++                target: DialogsProvider
++
++                function onShowVeyloSettings() {
++                    veyloSettingsLoader.active = true
++                    if (veyloSettingsLoader.item.visible)
++                        veyloSettingsLoader.item.close()
++                    else
++                        veyloSettingsLoader.item.open()
++                }
++            }
++        }
++
+         Loader {
+             id: playlistWindowLoader
+             asynchronous: true
 diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
-index 540587f..516a373 100644
+index 540587f..1538394 100644
 --- a/modules/gui/qt/meson.build
 +++ b/modules/gui/qt/meson.build
 @@ -122,6 +122,7 @@ moc_headers = files(
@@ -1863,7 +1911,7 @@ index 540587f..516a373 100644
 +        'dialogs/toolbar/qml/ToolbarEditorButtonList.qml',
 +        'dialogs/veylo/qml/VeyloSettingRow.qml',
 +        'dialogs/veylo/qml/VeyloSettingsModel.qml',
-+        'dialogs/veylo/qml/VeyloSettingsWindow.qml'
++        'dialogs/veylo/qml/VeyloSettingsPanel.qml'
      ),
  }
  
