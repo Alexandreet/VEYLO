@@ -1,0 +1,605 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 12 Dec 2026 00:28:52 +0000
+Subject: [PATCH] qt: VEYLO video thumbnails above the seek bar
+
+VeyloSeekPreview makes small JPEG thumbnails of the current local file with
+the preparser thumbnailer, one at a time and cached per 1/120 of the video,
+and SliderBar shows them above the time tooltip. New option
+qt-veylo-seek-preview (Interface > Playback Controls).
+---
+ modules/gui/qt/Makefile.am                    |   2 +
+ .../dialogs/veylo/qml/VeyloSettingsModel.qml  |   1 +
+ modules/gui/qt/maininterface/mainui.cpp       |   2 +
+ modules/gui/qt/meson.build                    |   3 +
+ modules/gui/qt/player/qml/SliderBar.qml       |  66 ++++
+ modules/gui/qt/player/veylo_seekpreview.cpp   | 291 ++++++++++++++++++
+ modules/gui/qt/player/veylo_seekpreview.hpp   | 107 +++++++
+ modules/gui/qt/qt.cpp                         |   5 +
+ 8 files changed, 477 insertions(+)
+ create mode 100644 modules/gui/qt/player/veylo_seekpreview.cpp
+ create mode 100644 modules/gui/qt/player/veylo_seekpreview.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index cf1bf4b..655de8d 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -297,6 +297,7 @@ libqt_plugin_la_SOURCES = \
+ 	player/veylo_filter.cpp player/veylo_filter.hpp \
+ 	dialogs/veylo/veylo_config.cpp dialogs/veylo/veylo_config.hpp \
+ 	player/veylo_substyle.cpp player/veylo_substyle.hpp \
++	player/veylo_seekpreview.cpp player/veylo_seekpreview.hpp \
+ 	player/player_controlbar_model.cpp player/player_controlbar_model.hpp \
+ 	player/control_list_model.cpp player/control_list_model.hpp \
+ 	player/control_list_filter.cpp \
+@@ -512,6 +513,7 @@ nodist_libqt_plugin_la_SOURCES = \
+ 	player/veylo_filter.moc.cpp \
+ 	dialogs/veylo/veylo_config.moc.cpp \
+ 	player/veylo_substyle.moc.cpp \
++	player/veylo_seekpreview.moc.cpp \
+ 	player/player_controlbar_model.moc.cpp \
+ 	player/control_list_model.moc.cpp \
+ 	player/control_list_filter.moc.cpp \
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+index 6d214b5..c70c433 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+@@ -54,6 +54,7 @@ QtObject {
+                 { type: "slider", label: qsTr("Hide controls after"), var: "mouse-hide-timeout",
+                   min: 0, max: 10000, step: 500, scale: 0.001, unit: " s", marks: ["0 s", "5 s", "10 s"] },
+                 { type: "toggle", label: qsTr("Show controls in fullscreen"), var: "qt-fs-controller" },
++                { type: "toggle", label: qsTr("Show video thumbnails on the seek bar"), var: "qt-veylo-seek-preview" },
+             ]},
+             { title: qsTr("Notifications and System Tray"), rows: [
+                 { type: "toggle", label: qsTr("Show a system tray icon"), var: "qt-system-tray" },
+diff --git a/modules/gui/qt/maininterface/mainui.cpp b/modules/gui/qt/maininterface/mainui.cpp
+index 03633d3..2b25cd6 100644
+--- a/modules/gui/qt/maininterface/mainui.cpp
++++ b/modules/gui/qt/maininterface/mainui.cpp
+@@ -29,6 +29,7 @@
+ #include "player/veylo_filter.hpp"
+ #include "dialogs/veylo/veylo_config.hpp"
+ #include "player/veylo_substyle.hpp"
++#include "player/veylo_seekpreview.hpp"
+ #include "player/player_controlbar_model.hpp"
+ #include "player/control_list_model.hpp"
+ #include "player/control_list_filter.hpp"
+@@ -331,6 +332,7 @@ void MainUI::registerQMLTypes()
+         qmlRegisterTypesAndRevisions<VeyloFilter>( uri, versionMajor ); // VEYLO
+         qmlRegisterTypesAndRevisions<VeyloSubtitleStyle>( uri, versionMajor ); // VEYLO
+         qmlRegisterTypesAndRevisions<VeyloEqualizer>( uri, versionMajor ); // VEYLO
++        qmlRegisterTypesAndRevisions<VeyloSeekPreview>( uri, versionMajor ); // VEYLO
+ 
+         qmlRegisterModule(uri, versionMajor, versionMinor);
+         qmlProtectModule(uri, versionMajor);
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index d2c919c..97f78bd 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -124,6 +124,7 @@ moc_headers = files(
+     'player/veylo_filter.hpp',
+     'dialogs/veylo/veylo_config.hpp',
+     'player/veylo_substyle.hpp',
++    'player/veylo_seekpreview.hpp',
+     'player/player_controlbar_model.hpp',
+     'player/control_list_model.hpp',
+     'player/control_list_filter.hpp',
+@@ -433,6 +434,8 @@ qt_plugin_sources = files(
+     'dialogs/veylo/veylo_config.hpp',
+     'player/veylo_substyle.cpp',
+     'player/veylo_substyle.hpp',
++    'player/veylo_seekpreview.cpp',
++    'player/veylo_seekpreview.hpp',
+     'player/player_controller_p.hpp',
+     'player/player_controlbar_model.cpp',
+     'player/player_controlbar_model.hpp',
+diff --git a/modules/gui/qt/player/qml/SliderBar.qml b/modules/gui/qt/player/qml/SliderBar.qml
+index a0b6cac..d5eeaf1 100644
+--- a/modules/gui/qt/player/qml/SliderBar.qml
++++ b/modules/gui/qt/player/qml/SliderBar.qml
+@@ -227,6 +227,72 @@ T.ProgressBar {
+         }
+     }
+ 
++    // VEYLO: miniatura do vídeo acima do tempo ao passar o mouse na barra
++    // grossa (só arquivos locais; gerada em segundo plano, uma por vez)
++    VeyloSeekPreview {
++        id: seekPreview
++
++        ctx: MainCtx
++        url: Player.url
++        enabled: control._thick && Player.hasVideoOutput
++        thumbnailWidth: Math.round(seekPreviewFrame._imageWidth * Screen.devicePixelRatio)
++    }
++
++    readonly property bool _seekPreviewActive: seekPreview.available
++                                               && (hoverHandler.hovered || dragHandler.active)
++
++    on_TooltipPositionChanged: {
++        if (_seekPreviewActive)
++            seekPreview.request(_tooltipPosition)
++    }
++
++    on_SeekPreviewActiveChanged: {
++        if (_seekPreviewActive)
++            seekPreview.request(_tooltipPosition)
++    }
++
++    Rectangle {
++        id: seekPreviewFrame
++
++        readonly property int _imageWidth: VLCStyle.dp(176, VLCStyle.scale)
++        readonly property int _border: VLCStyle.dp(2, VLCStyle.scale)
++        readonly property var _tooltip: Widgets.PointingToolTipAttached.instance
++
++        visible: control._seekPreviewActive && seekPreviewImage.status === Image.Ready
++        z: 10
++
++        width: _imageWidth + 2 * _border
++        height: (seekPreviewImage.implicitWidth > 0
++                 ? Math.round(_imageWidth * seekPreviewImage.implicitHeight / seekPreviewImage.implicitWidth)
++                 : Math.round(_imageWidth * 9 / 16)) + 2 * _border
++
++        x: Helpers.clamp(control._tooltipPosition * control.width - width / 2,
++                         -VLCStyle.margin_small, control.width - width + VLCStyle.margin_small)
++        // logo acima do balão do tempo (mesma conta do PointingTooltip). Usa
++        // só a altura do texto do balão: o y e o height dele seguem a janela
++        // do popup, que o gerenciador de janelas pode mover ou esticar
++        y: -((_tooltip?.implicitHeight ?? VLCStyle.dp(26, VLCStyle.scale))
++             + (_tooltip?.background?.arrowHeight ?? VLCStyle.dp(6, VLCStyle.scale))
++             + VLCStyle.dp(7.5, VLCStyle.scale) + VLCStyle.dp(4, VLCStyle.scale) + height)
++
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++        color: theme.bg.primary
++        border.width: VLCStyle.dp(1, VLCStyle.scale)
++        border.color: theme.border
++
++        Image {
++            id: seekPreviewImage
++
++            anchors.fill: parent
++            anchors.margins: seekPreviewFrame._border
++            source: seekPreview.source
++            cache: false
++            asynchronous: false
++            smooth: true
++            fillMode: Image.PreserveAspectCrop
++        }
++    }
++
+     contentItem: Item {
+         implicitHeight: control.implicitHeight
+         implicitWidth: control.implicitWidth
+diff --git a/modules/gui/qt/player/veylo_seekpreview.cpp b/modules/gui/qt/player/veylo_seekpreview.cpp
+new file mode 100644
+index 0000000..c94498f
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_seekpreview.cpp
+@@ -0,0 +1,291 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_seekpreview.cpp: miniaturas da barra de progresso (VEYLO)
++ *****************************************************************************/
++
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_seekpreview.hpp"
++
++#include "qt.hpp"
++
++#include <QDir>
++#include <QPointer>
++
++#include <vlc_common.h>
++#include <vlc_input_item.h>
++#include <vlc_preparser.h>
++#include <vlc_configuration.h>
++
++#include <cmath>
++#include <sys/stat.h>
++
++namespace {
++
++// depois de tantas falhas seguidas o vídeo é dado como sem miniaturas
++constexpr int maxFailures = 3;
++
++struct EndedContext
++{
++    QPointer<VeyloSeekPreview> self;
++    quint64 generation;
++    int bucket;
++};
++
++}
++
++VeyloSeekPreview::VeyloSeekPreview(QObject *parent)
++    : QObject(parent)
++{
++}
++
++VeyloSeekPreview::~VeyloSeekPreview()
++{
++    if (m_req)
++    {
++        vlc_preparser_Cancel(m_preparser, m_req);
++        vlc_preparser_req_Release(m_req);
++        m_req = nullptr;
++    }
++    // espera a miniatura em andamento terminar ou ser cancelada
++    if (m_preparser)
++        vlc_preparser_Delete(m_preparser);
++}
++
++void VeyloSeekPreview::setCtx(MainCtx *ctx)
++{
++    if (m_ctx == ctx)
++        return;
++    m_ctx = ctx;
++    emit ctxChanged();
++    reset();
++}
++
++void VeyloSeekPreview::setUrl(const QUrl &url)
++{
++    if (m_url == url)
++        return;
++    m_url = url;
++    emit urlChanged();
++    reset();
++}
++
++void VeyloSeekPreview::setEnabled(bool enabled)
++{
++    if (m_enabled == enabled)
++        return;
++    const bool wasAvailable = isAvailable();
++    m_enabled = enabled;
++    emit enabledChanged();
++    if (wasAvailable != isAvailable())
++        emit availableChanged();
++}
++
++void VeyloSeekPreview::setThumbnailWidth(int width)
++{
++    if (width <= 0 || m_width == width)
++        return;
++    m_width = width;
++    emit thumbnailWidthChanged();
++    reset();
++}
++
++bool VeyloSeekPreview::isAvailable() const
++{
++    return m_ctx && m_enabled && m_url.isLocalFile() && m_failures < maxFailures;
++}
++
++void VeyloSeekPreview::setSource(const QUrl &source)
++{
++    if (m_source == source)
++        return;
++    m_source = source;
++    emit sourceChanged();
++}
++
++QString VeyloSeekPreview::pathFor(quint64 generation, int bucket) const
++{
++    return m_dir->filePath(QStringLiteral("%1-%2.jpg").arg(generation).arg(bucket));
++}
++
++void VeyloSeekPreview::reset()
++{
++    const bool wasAvailable = isAvailable();
++
++    // respostas de pedidos antigos chegam com outra geração e são ignoradas
++    ++m_generation;
++    if (m_req)
++    {
++        vlc_preparser_Cancel(m_preparser, m_req);
++        vlc_preparser_req_Release(m_req);
++        m_req = nullptr;
++    }
++    m_running = m_pending = m_wanted = -1;
++    m_failures = 0;
++    m_ready.clear();
++    // apaga as imagens do vídeo anterior
++    m_dir.reset();
++    setSource(QUrl());
++
++    if (wasAvailable != isAvailable())
++        emit availableChanged();
++}
++
++void VeyloSeekPreview::request(double position)
++{
++    if (!isAvailable() || !std::isfinite(position))
++        return;
++
++    // opção "Show video thumbnails on the seek bar" (lida a cada pedido para
++    // valer na hora, sem reabrir o vídeo)
++    if (!config_GetInt("qt-veylo-seek-preview"))
++    {
++        setSource(QUrl());
++        return;
++    }
++
++    const int bucket = qBound(0, int(std::lround(position * (buckets - 1))), buckets - 1);
++    m_wanted = bucket;
++
++    const auto it = m_ready.constFind(bucket);
++    if (it != m_ready.constEnd())
++    {
++        setSource(*it);
++        return;
++    }
++
++    if (m_running >= 0)
++    {
++        // atende só o último pedido quando a miniatura atual terminar
++        m_pending = (bucket == m_running) ? -1 : bucket;
++        return;
++    }
++    submit(bucket);
++}
++
++void VeyloSeekPreview::submit(int bucket)
++{
++    qt_intf_t *intf = m_ctx->getIntf();
++
++    if (!m_preparser)
++    {
++        vlc_preparser_cfg cfg{};
++        cfg.types = VLC_PREPARSER_TYPE_THUMBNAIL_TO_FILES;
++        cfg.max_thumbnailer_threads = 1;
++        cfg.timeout = VLC_TICK_FROM_SEC(5);
++        m_preparser = vlc_preparser_New(VLC_OBJECT(intf), &cfg);
++        if (!m_preparser)
++        {
++            m_failures = maxFailures;
++            emit availableChanged();
++            return;
++        }
++    }
++
++    if (!m_dir)
++    {
++        m_dir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/veylo-seek-XXXXXX"));
++        if (!m_dir->isValid())
++        {
++            m_dir.reset();
++            return;
++        }
++    }
++
++    const QByteArray uri = m_url.toString(QUrl::FullyEncoded).toUtf8();
++    input_item_t *item = input_item_New(uri.constData(), nullptr);
++    if (!item)
++        return;
++
++    vlc_thumbnailer_arg arg{};
++    arg.seek.type = vlc_thumbnailer_arg::seek::VLC_THUMBNAILER_SEEK_POS;
++    arg.seek.pos = double(bucket) / (buckets - 1);
++    arg.seek.speed = vlc_thumbnailer_arg::seek::VLC_THUMBNAILER_SEEK_FAST;
++    arg.hw_dec = false;
++
++    const QByteArray path = QFile::encodeName(pathFor(m_generation, bucket));
++    vlc_thumbnailer_output output{};
++    output.format = VLC_THUMBNAILER_FORMAT_JPEG;
++    output.width = m_width;
++    output.height = 0;  // mantém a proporção do vídeo
++    output.crop = false;
++    output.file_path = path.constData();
++    output.creat_mode = S_IRUSR | S_IWUSR;
++
++    static const vlc_thumbnailer_to_files_cbs cbs = [] {
++        vlc_thumbnailer_to_files_cbs c{};
++        c.on_ended = &VeyloSeekPreview::onEndedCallback;
++        return c;
++    }();
++
++    auto *ctx = new EndedContext{ this, m_generation, bucket };
++    vlc_preparser_req *req = vlc_preparser_req_NewThumbnailToFiles(
++        m_preparser, item, &arg, &output, 1, &cbs, ctx);
++    input_item_Release(item);
++    if (!req)
++    {
++        delete ctx;
++        return;
++    }
++    if (vlc_preparser_Submit(m_preparser, req) != VLC_SUCCESS)
++    {
++        vlc_preparser_req_Release(req);
++        delete ctx;
++        return;
++    }
++    m_req = req;
++    m_running = bucket;
++}
++
++void VeyloSeekPreview::onEndedCallback(vlc_preparser_req *, int status,
++                                       const bool *results, size_t count, void *data)
++{
++    // roda na thread do preparser: volta para a thread da interface
++    auto *ctx = static_cast<EndedContext *>(data);
++    const bool ok = status == VLC_SUCCESS && results && count > 0 && results[0];
++    QPointer<VeyloSeekPreview> self = ctx->self;
++    const quint64 generation = ctx->generation;
++    const int bucket = ctx->bucket;
++    delete ctx;
++
++    if (!self)
++        return;
++    QMetaObject::invokeMethod(self, [self, generation, bucket, ok]() {
++        if (self)
++            self->onEnded(generation, bucket, ok);
++    }, Qt::QueuedConnection);
++}
++
++void VeyloSeekPreview::onEnded(quint64 generation, int bucket, bool ok)
++{
++    if (generation != m_generation)
++        return;
++
++    if (m_req)
++    {
++        vlc_preparser_req_Release(m_req);
++        m_req = nullptr;
++    }
++    m_running = -1;
++
++    if (ok)
++    {
++        m_failures = 0;
++        const QUrl file = QUrl::fromLocalFile(pathFor(generation, bucket));
++        m_ready.insert(bucket, file);
++        if (bucket == m_wanted)
++            setSource(file);
++    }
++    else if (++m_failures >= maxFailures)
++    {
++        emit availableChanged();
++        return;
++    }
++
++    const int next = m_pending;
++    m_pending = -1;
++    if (next >= 0 && !m_ready.contains(next))
++        submit(next);
++}
+diff --git a/modules/gui/qt/player/veylo_seekpreview.hpp b/modules/gui/qt/player/veylo_seekpreview.hpp
+new file mode 100644
+index 0000000..b77c559
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_seekpreview.hpp
+@@ -0,0 +1,107 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_seekpreview.hpp: miniaturas da barra de progresso (VEYLO)
++ *****************************************************************************/
++#ifndef VEYLO_SEEKPREVIEW_HPP
++#define VEYLO_SEEKPREVIEW_HPP
++
++#include <QObject>
++#include <QUrl>
++#include <QHash>
++#include <QQmlEngine>
++#include <QTemporaryDir>
++
++#include <memory>
++
++#include "maininterface/mainctx.hpp"
++
++struct vlc_preparser_t;
++struct vlc_preparser_req;
++
++/*
++ * Gera miniaturas do vídeo aberto para mostrar acima da barra de progresso.
++ *
++ * O vídeo é dividido em `buckets` trechos; cada trecho gera no máximo uma
++ * imagem JPEG (pequena, num diretório temporário). Só uma miniatura é feita
++ * por vez: enquanto uma está sendo gerada, os pedidos seguintes guardam só a
++ * última posição, que é atendida quando a atual termina. Só arquivos locais.
++ */
++class VeyloSeekPreview : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    Q_PROPERTY(MainCtx* ctx READ ctx WRITE setCtx NOTIFY ctxChanged FINAL)
++    // endereço do vídeo atual (Player.url)
++    Q_PROPERTY(QUrl url READ url WRITE setUrl NOTIFY urlChanged FINAL)
++    // desligado: não gera nada (ex.: sem saída de vídeo)
++    Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY enabledChanged FINAL)
++    // o vídeo atual aceita miniaturas (arquivo local, ligado, sem falha)
++    Q_PROPERTY(bool available READ isAvailable NOTIFY availableChanged FINAL)
++    // imagem do trecho pedido por último (vazio enquanto não está pronta)
++    Q_PROPERTY(QUrl source READ source NOTIFY sourceChanged FINAL)
++    // largura das miniaturas em pixels
++    Q_PROPERTY(int thumbnailWidth READ thumbnailWidth WRITE setThumbnailWidth NOTIFY thumbnailWidthChanged FINAL)
++
++public:
++    explicit VeyloSeekPreview(QObject *parent = nullptr);
++    ~VeyloSeekPreview() override;
++
++    MainCtx* ctx() const { return m_ctx; }
++    void setCtx(MainCtx *ctx);
++
++    QUrl url() const { return m_url; }
++    void setUrl(const QUrl &url);
++
++    bool isEnabled() const { return m_enabled; }
++    void setEnabled(bool enabled);
++
++    bool isAvailable() const;
++
++    QUrl source() const { return m_source; }
++
++    int thumbnailWidth() const { return m_width; }
++    void setThumbnailWidth(int width);
++
++    // posição de 0 a 1 na barra
++    Q_INVOKABLE void request(double position);
++
++    static constexpr int buckets = 120;
++
++signals:
++    void ctxChanged();
++    void urlChanged();
++    void enabledChanged();
++    void availableChanged();
++    void sourceChanged();
++    void thumbnailWidthChanged();
++
++private:
++    void reset();
++    void submit(int bucket);
++    void onEnded(quint64 generation, int bucket, bool ok);
++    void setSource(const QUrl &source);
++    QString pathFor(quint64 generation, int bucket) const;
++
++    static void onEndedCallback(vlc_preparser_req *req, int status,
++                                const bool *results, size_t count, void *data);
++
++    MainCtx *m_ctx = nullptr;
++    QUrl m_url;
++    bool m_enabled = true;
++    int m_width = 192;
++
++    vlc_preparser_t *m_preparser = nullptr;
++    vlc_preparser_req *m_req = nullptr;
++    std::unique_ptr<QTemporaryDir> m_dir;
++
++    quint64 m_generation = 0;   // muda a cada vídeo, descarta respostas antigas
++    int m_running = -1;         // trecho sendo gerado
++    int m_pending = -1;         // último trecho pedido enquanto outro rodava
++    int m_wanted = -1;          // trecho que a barra quer mostrar agora
++    int m_failures = 0;
++    QHash<int, QUrl> m_ready;   // trecho -> arquivo pronto
++    QUrl m_source;
++};
++
++#endif
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index 382c50d..c54cd26 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -299,6 +299,9 @@ static void ShowDialog   ( intf_thread_t *, int, int, intf_dialog_args_t * );
+ #define ACCENT_COLOR_TEXT N_( "Accent color" )
+ #define ACCENT_COLOR_LONGTEXT N_( "Adjusts the accent color: one of the VEYLO colors, 'system', or a color like #RRGGBB." )
+ 
++#define SEEK_PREVIEW_TEXT N_( "Show video thumbnails on the seek bar" )
++#define SEEK_PREVIEW_LONGTEXT N_( "Shows a small picture of the video above the seek bar while the mouse is over it. Only for local files." )
++
+ /* VEYLO: cores de destaque. Manter igual a veylo::accentPresets (style/veylotokens.hpp) */
+ static const char *const accent_color_values[] = { "default", "orange", "red", "yellow", "green", "cyan", "blue", "purple", "pink", "gray", "system" };
+ static const char *const accent_color_texts[] = { N_("Default (Orange)"), N_("Orange"), N_("Red"), N_("Yellow"), N_("Green"), N_("Cyan"), N_("Blue"), N_("Purple"), N_("Pink"), N_("Gray"), N_("System") };
+@@ -487,6 +490,8 @@ vlc_module_begin ()
+     add_string( "qt-accent-color", "default", ACCENT_COLOR_TEXT, ACCENT_COLOR_LONGTEXT )
+         change_string_list( accent_color_values, accent_color_texts )
+ 
++    add_bool( "qt-veylo-seek-preview", true, SEEK_PREVIEW_TEXT, SEEK_PREVIEW_LONGTEXT )
++
+     cannot_unload_broken_library()
+ 
+     add_submodule ()

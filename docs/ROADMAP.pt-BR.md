@@ -6,7 +6,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 
 ## Fase 1: ambiente de build
 - [x] Container Distrobox com Fedora no Bazzite (`scripts/setup-distrobox.sh`)
-- [ ] Dependências de build do VLC 4 instaladas (script pronto, falta testar num Fedora de verdade)
+- [x] Dependências de build do VLC 4 instaladas (`scripts/install-deps-fedora.sh`, usado na distrobox Fedora)
 - [x] VLC 4 compilando e abrindo (`scripts/build.sh` e `scripts/run.sh`)
 - [x] Primeira mudança visível ("olá mundo", `patches/0001`)
 
@@ -52,7 +52,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [ ] Modo de personalização (arrastar e soltar) com perfis
 - [ ] Onboarding
 - [ ] Linha do tempo de legendas e predefinições por série
-- [ ] Miniaturas na barra de progresso
+- [x] Miniaturas na barra de progresso: imagem do vídeo acima do tempo ao passar o mouse (`patches/0031`, arquivos locais; dá para desligar em Interface ▸ Playback Controls)
 
 ## Fase 9: distribuição em Flatpak
 - [ ] Manifesto Flatpak (runtime KDE com Qt 6) compilando o VLC 4 com os patches do VEYLO

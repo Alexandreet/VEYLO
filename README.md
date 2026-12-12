@@ -41,8 +41,10 @@ project.
 - **Built-in library:** videos, music, playlists and recent items in a side
   panel, with the queue kept separate from playlists.
 - **Organized settings:** categories with plain names, plus search.
-- **Later on:** a subtitle timeline, per-show presets, seek-bar thumbnails, an
-  interface customization mode and onboarding.
+- **Seek-bar thumbnails:** a small picture of the video above the time while
+  hovering.
+- **Later on:** a subtitle timeline, per-show presets, an interface
+  customization mode and onboarding.
 
 The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -50,14 +52,14 @@ The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 | Phase | Description | Status |
 |---|---|---|
-| 1 | Build environment (VLC 4 in Distrobox/Fedora) | 🚧 in progress |
-| 2 | Design tokens (colors, fonts, spacing) | 📝 specified |
-| 3 | Theme and icons | ⏳ to do |
-| 4 | Control bar, top bar and menus | ⏳ to do |
-| 5 | Sidebar and subtitle tools | ⏳ to do |
-| 6 | Library, queue and playlists | ⏳ to do |
-| 7 | Settings | ⏳ to do |
-| 8 | Extras (customization, onboarding, etc.) | ⏳ to do |
+| 1 | Build environment (VLC 4 in Distrobox/Fedora) | ✅ done |
+| 2 | Design tokens (colors, fonts, spacing) | ✅ done |
+| 3 | Theme and icons | ✅ done |
+| 4 | Control bar, top bar and menus | ✅ done |
+| 5 | Sidebar and subtitle tools | ✅ done |
+| 6 | Library, queue and playlists | ✅ done |
+| 7 | Settings | ✅ done |
+| 8 | Extras (customization, onboarding, etc.) | 🚧 in progress |
 
 ## How it works
 
