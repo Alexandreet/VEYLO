@@ -29,25 +29,94 @@ nunca precisar sair do vídeo.
 
 O VEYLO **não é um produto oficial do VideoLAN** nem tem ligação com o projeto VLC.
 
-## Principais ideias
+## O que o VEYLO traz a mais que o VLC
 
-- **Visual novo:** tema escuro (e claro) com cor de destaque à escolha, cantos
-  arredondados, fonte Inter e um conjunto próprio de ícones.
-- **Barra de controles repensada:** barra de progresso mais grossa, controle de
-  volume em cone e atalhos claros para áudio, legendas e fila.
-- **Barra lateral com abas:** legendas, áudio, vídeo e reprodução num só lugar,
-  sem menus escondidos.
-- **Biblioteca integrada:** vídeos, músicas, playlists e itens recentes num painel
-  lateral, com fila separada das playlists.
-- **Configurações organizadas:** categorias com nomes simples e busca.
-- **Miniaturas na barra de progresso:** uma imagem do vídeo acima do tempo ao
-  passar o mouse.
-- **Onboarding:** telas de boas-vindas na primeira execução para escolher a
-  pasta de mídia, o tema, a cor de destaque e conhecer os atalhos básicos.
-- **Mais adiante:** linha do tempo de legendas, predefinições por série e modo
-  de personalização da interface.
+Tudo abaixo já está no código atual e funcionando. A reprodução em si continua
+100% VLC.
 
-O roteiro completo está em [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
+### Visual novo, a partir de um design comunitário no Figma
+
+- **Tema escuro, claro ou do sistema**, com **9 cores de destaque** que mudam a
+  interface inteira na hora, sem reiniciar.
+- **O logo do VEYLO acompanha a cor de destaque**, inclusive nos ícones da
+  janela, da barra de tarefas e da bandeja do sistema.
+- **Fonte Inter** em toda a interface e **ícones novos** tirados do design do
+  Figma.
+- **Menus nas cores do tema** (sem o estilo azul do sistema), mostrando o
+  atalho de teclado ao lado de cada ação.
+
+<p align="center"><img src="docs/img/fase7-logo-cor.png" width="720" alt="Temas e cores de destaque"></p>
+
+### Player
+
+- **Barra de progresso grossa**, com o tempo dos dois lados, trilho contínuo em
+  vídeos com capítulos (cada capítulo vira uma marca fina) e **miniaturas do
+  vídeo** acima do tempo ao passar o mouse (arquivos locais; dá para desligar).
+- **Barra de controles numa linha só:** anterior / play / próximo, tempo,
+  volume até 200%, atalhos para efeitos, legendas e velocidade, e tela cheia.
+- **Barra superior simples**, com o título da mídia no centro e um botão
+  **Library** para abrir seus vídeos e músicas sem sair do vídeo.
+
+<p align="center"><img src="docs/img/fase8-miniaturas-barra.png" width="720" alt="Miniatura na barra de progresso"></p>
+
+### Barra lateral com abas
+
+Um trilho à esquerda do player com quatro abas, para não precisar caçar opções
+em menus e janelas:
+
+- **Legendas:** escolher a faixa, abrir arquivo de legenda, atraso da legenda
+  principal e da secundária, velocidade da legenda e **aparência** (tamanho,
+  cor, contorno e fundo), aplicada na hora. Também pode mudar o estilo de
+  legendas ASS/SSA (comuns em MKV), se você quiser.
+- **Áudio:** faixa, atraso do áudio, **equalizador embutido**, **compressor** e
+  **reverb**.
+- **Vídeo:** faixa e **ajustes de imagem** (brilho, contraste, saturação, matiz,
+  gama).
+- **Reprodução:** velocidade.
+
+Cada efeito tem liga/desliga, os valores podem ser digitados e o botão
+**Reset** volta ao padrão do VLC.
+
+<p align="center"><img src="docs/img/fase5-equalizador.png" width="360" alt="Equalizador na barra lateral"></p>
+
+### Biblioteca
+
+- **Trilho de ícones** com Vídeos, Música, **Playlists** e **Recentes**.
+- **Cartões de vídeo** no estilo do Figma, com selo de duração, agrupados por
+  pasta, contagem de itens e campo de busca sempre visível (Ctrl+F).
+- **Caminho de pastas** no topo ("Videos ▶ pasta"), clique para voltar.
+- **Fila separada das playlists:** salve a fila como playlist ou limpe a fila
+  sem mexer nas playlists salvas.
+- As pastas Vídeos e Música entram sozinhas na primeira vez.
+
+<p align="center"><img src="docs/img/fase6-videos.png" width="720" alt="Biblioteca"></p>
+
+### Configurações num cartão
+
+- Abrem como um cartão dentro do player com **Ctrl+P**, de qualquer tela.
+- **Busca** no nome e na descrição das opções.
+- Categorias com nomes simples em três grupos (App, Media, System): General,
+  Interface, Privacy, Controls, Playback, Video, Audio, Subtitles, Library,
+  Network, Performance, Recording.
+- Cada linha é uma opção real do VLC; as opções avançadas ficam a um clique, e
+  as preferências clássicas do VLC continuam lá se você precisar.
+
+<p align="center"><img src="docs/img/fase7-configuracoes.png" width="720" alt="Cartão de configurações"></p>
+
+### Telas de boas-vindas
+
+Na primeira execução, o VEYLO troca o assistente do VLC por três telas: escolher
+uma pasta de mídia para a biblioteca, escolher o tema e a cor de destaque e
+conhecer os atalhos básicos (lidos da sua configuração de teclas do VLC). Dá
+para ver de novo em Configurações ▸ General.
+
+<p align="center"><img src="docs/img/fase8-onboarding.png" width="720" alt="Telas de boas-vindas"></p>
+
+### Em seguida
+
+Linha do tempo de legendas, predefinições por série, modo de personalização da
+interface e pacote Flatpak. O roteiro completo está em
+[docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
 ## Status
 
@@ -80,19 +149,25 @@ como está; o trabalho do VEYLO fica concentrado na camada de interface.
 
 ## Compilando
 
-> As instruções detalhadas ainda estão sendo escritas e testadas. Esta seção
-> será atualizada assim que o primeiro build estiver validado.
-
 O alvo inicial é **Linux**, em especial o **Bazzite** e outros sistemas imutáveis
-(Fedora Silverblue, Kinoite etc.). Nesses sistemas o build acontece dentro de um
-container **Distrobox** com Fedora, para não mexer no sistema base.
+(Fedora Silverblue, Kinoite etc.). O build acontece dentro de um container
+**Distrobox** com Fedora, para não mexer no sistema base. O código do VLC não
+fica neste repositório: os scripts baixam o VLC 4 no commit fixado em
+`vlc.commit` e aplicam as mudanças do VEYLO que estão em `patches/`.
 
-Resumo do caminho:
+```bash
+git clone https://github.com/Alexandreet/VEYLO.git && cd VEYLO
+./scripts/setup-distrobox.sh        # no sistema: cria o container "veylo-dev"
+distrobox enter veylo-dev
+./scripts/build-medialibrary.sh     # opcional: liga a biblioteca (Vídeos, Música, Playlists)
+./scripts/fetch-vlc.sh              # baixa o VLC 4 e aplica os patches
+./scripts/build.sh
+./scripts/run.sh
+```
 
-1. Criar um container Fedora com o Distrobox.
-2. Instalar as dependências de build do VLC 4 dentro dele.
-3. Clonar este repositório e o código-fonte do VLC.
-4. Compilar e rodar o VEYLO a partir do container.
+Para ter o comando `veylo` e um atalho no menu, rode
+`./scripts/install-launcher.sh` no sistema depois do primeiro build. Um pacote
+pronto (Flatpak) está nos planos.
 
 ## Design
 

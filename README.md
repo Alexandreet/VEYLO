@@ -30,25 +30,93 @@ itself, so you never have to leave your video.
 VEYLO is **not an official VideoLAN product** and is not affiliated with the VLC
 project.
 
-## Key ideas
+## What VEYLO adds on top of VLC
 
-- **New look:** dark (and light) theme with a choice of accent color, rounded
-  corners, the Inter typeface and its own icon set.
-- **Reworked control bar:** a thicker seek bar, a cone-shaped volume control and
-  clear shortcuts for audio, subtitles and the queue.
-- **Tabbed sidebar:** subtitles, audio, video and playback settings in one place,
-  with no hidden menus.
-- **Built-in library:** videos, music, playlists and recent items in a side
-  panel, with the queue kept separate from playlists.
-- **Organized settings:** categories with plain names, plus search.
-- **Seek-bar thumbnails:** a small picture of the video above the time while
-  hovering.
-- **Onboarding:** welcome screens on first launch to pick a media folder, theme,
-  accent color and learn the basic shortcuts.
-- **Later on:** a subtitle timeline, per-show presets and an interface
-  customization mode.
+Everything below is already merged and working in the current code. Playback
+itself is still 100% VLC.
 
-The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
+### New look, from a community Figma design
+
+- **Dark, light or system theme**, with **9 accent colors** that change the
+  whole interface instantly, no restart needed.
+- **The VEYLO logo follows the accent color**, including the window, taskbar
+  and system tray icons.
+- **Inter typeface** throughout the interface and **new icons** drawn from the
+  Figma design.
+- **Menus in the theme's colors** (no more blue system style), showing the
+  keyboard shortcut next to each action.
+
+<p align="center"><img src="docs/img/fase7-logo-cor.png" width="720" alt="Themes and accent colors"></p>
+
+### Player
+
+- **Thick seek bar** with the time on each side, a continuous track for videos
+  with chapters (each chapter is a thin mark) and **video thumbnails** above the
+  time while you hover (local files; can be turned off).
+- **Single-row control bar:** previous / play / next, time, volume up to 200%,
+  shortcuts to effects, subtitles and speed, and fullscreen.
+- **Simple top bar** with the media title centered and a **Library** button to
+  open your videos and music without leaving the video.
+
+<p align="center"><img src="docs/img/fase8-miniaturas-barra.png" width="720" alt="Seek-bar thumbnail"></p>
+
+### Side panel with tabs
+
+A rail on the left of the player with four tabs, so you don't have to dig
+through menus and dialogs:
+
+- **Subtitles:** pick a track, open a subtitle file, main and secondary
+  subtitle delay, subtitle speed, and **appearance** (size, color, outline and
+  background), applied right away. Can also restyle ASS/SSA subtitles (common in
+  MKV) when you choose to.
+- **Audio:** track, audio delay, a **built-in equalizer**, **compressor** and
+  **reverb**.
+- **Video:** track and **picture adjustments** (brightness, contrast,
+  saturation, hue, gamma).
+- **Playback:** speed.
+
+Every effect can be switched on and off, values can be typed in directly, and
+a **Reset** button brings back VLC's defaults.
+
+<p align="center"><img src="docs/img/fase5-equalizador.png" width="360" alt="Equalizer in the side panel"></p>
+
+### Library
+
+- **Icon rail** with Videos, Music, **Playlists** and **Recent**.
+- **Video cards** in the Figma style, with duration badges, grouped by folder,
+  an item count and an always-visible search field (Ctrl+F).
+- **Folder path** at the top ("Videos ▶ folder"), click to go back.
+- **Queue separate from playlists:** save the queue as a playlist or clear it
+  without touching your saved playlists.
+- Your Videos and Music folders are added automatically the first time.
+
+<p align="center"><img src="docs/img/fase6-videos.png" width="720" alt="Library"></p>
+
+### Settings in a card
+
+- Opens as a card inside the player with **Ctrl+P**, from any screen.
+- **Search** across option names and descriptions.
+- Categories with plain names in three groups (App, Media, System): General,
+  Interface, Privacy, Controls, Playback, Video, Audio, Subtitles, Library,
+  Network, Performance, Recording.
+- Every row is a real VLC option; advanced options stay one click away and the
+  classic VLC preferences are still there if you need them.
+
+<p align="center"><img src="docs/img/fase7-configuracoes.png" width="720" alt="Settings card"></p>
+
+### Welcome screens
+
+On first launch, VEYLO replaces VLC's wizard with three screens: pick a media
+folder for the library, choose the theme and accent color, and learn the basic
+shortcuts (read from your actual VLC hotkey settings). You can show them again
+from Settings ▸ General.
+
+<p align="center"><img src="docs/img/fase8-onboarding.png" width="720" alt="Welcome screens"></p>
+
+### Coming next
+
+A subtitle timeline, per-show presets, an interface customization mode and a
+Flatpak package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Status
 
@@ -81,19 +149,25 @@ work is focused on the interface layer.
 
 ## Building
 
-> Detailed instructions are still being written and tested. This section will
-> be updated once the first build is validated.
-
 The initial target is **Linux**, especially **Bazzite** and other immutable
-systems (Fedora Silverblue, Kinoite, etc.). On those systems the build runs inside
-a Fedora **Distrobox** container, so the base system stays untouched.
+systems (Fedora Silverblue, Kinoite, etc.). The build runs inside a Fedora
+**Distrobox** container, so the base system stays untouched. The VLC source is
+not stored in this repository: the scripts download VLC 4 at the commit pinned
+in `vlc.commit` and apply VEYLO's changes from `patches/`.
 
-Overview:
+```bash
+git clone https://github.com/Alexandreet/VEYLO.git && cd VEYLO
+./scripts/setup-distrobox.sh        # on the host: creates the "veylo-dev" container
+distrobox enter veylo-dev
+./scripts/build-medialibrary.sh     # optional: enables the library (Videos, Music, Playlists)
+./scripts/fetch-vlc.sh              # downloads VLC 4 and applies the patches
+./scripts/build.sh
+./scripts/run.sh
+```
 
-1. Create a Fedora container with Distrobox.
-2. Install the VLC 4 build dependencies inside it.
-3. Clone this repository and the VLC source code.
-4. Build and run VEYLO from the container.
+To add a `veylo` command and a menu shortcut, run
+`./scripts/install-launcher.sh` on the host after the first build. A ready-made
+package (Flatpak) is planned for later.
 
 ## Design
 
