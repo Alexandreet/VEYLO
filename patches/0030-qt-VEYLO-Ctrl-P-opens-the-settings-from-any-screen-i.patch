@@ -1,0 +1,148 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 12 Dec 2026 00:28:51 +0000
+Subject: [PATCH] qt: VEYLO Ctrl+P opens the settings from any screen (issue
+ 30)
+
+Handle Ctrl+P in an application-wide event filter while the main window
+has focus, before QML shortcuts and VLC hotkeys (Ctrl+P is also VLC's
+'previous title' key). The search field gives the global shortcuts back
+when it is destroyed while focused.
+---
+ modules/gui/qt/dialogs/dialogs_provider.cpp   |  1 +
+ .../interface_window_handler.cpp              | 62 +++++++++++++++++++
+ modules/gui/qt/menus/qml/GlobalShortcuts.qml  |  3 +-
+ .../gui/qt/widgets/qml/VeyloSearchField.qml   |  7 +++
+ 4 files changed, 72 insertions(+), 1 deletion(-)
+
+diff --git a/modules/gui/qt/dialogs/dialogs_provider.cpp b/modules/gui/qt/dialogs/dialogs_provider.cpp
+index 99d2e24..4391650 100644
+--- a/modules/gui/qt/dialogs/dialogs_provider.cpp
++++ b/modules/gui/qt/dialogs/dialogs_provider.cpp
+@@ -294,6 +294,7 @@ void DialogsProvider::prefsDialog()
+     // quando a interface QML está ouvindo; senão, cai na clássica
+     if (isSignalConnected(QMetaMethod::fromSignal(&DialogsProvider::showVeyloSettings)))
+     {
++        msg_Dbg(p_intf, "VEYLO: abrindo o cartão de configurações");
+         emit showVeyloSettings();
+         return;
+     }
+diff --git a/modules/gui/qt/maininterface/interface_window_handler.cpp b/modules/gui/qt/maininterface/interface_window_handler.cpp
+index b2a9b9f..166d13e 100644
+--- a/modules/gui/qt/maininterface/interface_window_handler.cpp
++++ b/modules/gui/qt/maininterface/interface_window_handler.cpp
+@@ -24,6 +24,9 @@
+ #include "dialogs/systray/systray.hpp"
+ #include "widgets/native/qvlcframe.hpp"
+ #include "dialogs/dialogs/dialogmodel.hpp"
++#include "dialogs/dialogs_provider.hpp"
++#include <QGuiApplication>
++#include <QKeyEvent>
+ #include <QScreen>
+ #include <QQmlProperty>
+ #include <cmath>
+@@ -41,6 +44,63 @@ void setWindowState(QWindow *window, Qt::WindowState state)
+     window->setWindowStates(original | state);
+ }
+ 
++/*
++ * VEYLO: Ctrl+P abre as configurações (issue 30).
++ *
++ * O atalho do QML (Shortcut) não disparava no KDE do usuário, e o Ctrl+P
++ * também é a tecla do VLC para "título anterior". Este filtro fica na
++ * aplicação inteira e pega a tecla antes de qualquer item, atalho ou tecla
++ * do VLC, mas só quando a janela principal está em foco. Come o
++ * ShortcutOverride (assim nenhum outro atalho dispara junto) e o KeyPress
++ * (assim a tecla não vira "título anterior").
++ */
++class VeyloPrefsShortcut : public QObject
++{
++public:
++    VeyloPrefsShortcut(qt_intf_t *intf, QWindow *window, QObject *parent)
++        : QObject(parent), m_intf(intf), m_window(window)
++    {
++        qApp->installEventFilter(this);
++    }
++
++    ~VeyloPrefsShortcut() override
++    {
++        qApp->removeEventFilter(this);
++    }
++
++protected:
++    bool eventFilter(QObject *, QEvent *event) override
++    {
++        const QEvent::Type type = event->type();
++        if (type != QEvent::ShortcutOverride && type != QEvent::KeyPress)
++            return false;
++
++        auto *keyEvent = static_cast<QKeyEvent *>(event);
++        constexpr Qt::KeyboardModifiers mask = Qt::ControlModifier | Qt::AltModifier
++                                             | Qt::ShiftModifier | Qt::MetaModifier;
++        if (keyEvent->key() != Qt::Key_P || (keyEvent->modifiers() & mask) != Qt::ControlModifier)
++            return false;
++        if (QGuiApplication::focusWindow() != m_window)
++            return false;
++
++        if (type == QEvent::ShortcutOverride)
++        {
++            // abrir de novo não faz nada (o cartão só abre, nunca alterna)
++            if (!keyEvent->isAutoRepeat())
++            {
++                msg_Dbg(m_intf, "VEYLO: Ctrl+P, abrindo as configurações");
++                DialogsProvider::getInstance()->prefsDialog();
++            }
++            event->accept();
++        }
++        return true;
++    }
++
++private:
++    qt_intf_t *m_intf;
++    QWindow *m_window;
++};
++
+ }
+ 
+ const Qt::Key InterfaceWindowHandler::kc[10] =
+@@ -177,6 +237,8 @@ InterfaceWindowHandler::InterfaceWindowHandler(qt_intf_t *_p_intf, MainCtx* main
+     });
+ 
+     m_window->installEventFilter(this);
++
++    new VeyloPrefsShortcut(p_intf, m_window, this); // VEYLO: issue 30
+ }
+ 
+ InterfaceWindowHandler::~InterfaceWindowHandler()
+diff --git a/modules/gui/qt/menus/qml/GlobalShortcuts.qml b/modules/gui/qt/menus/qml/GlobalShortcuts.qml
+index 9ff028e..0a43e47 100644
+--- a/modules/gui/qt/menus/qml/GlobalShortcuts.qml
++++ b/modules/gui/qt/menus/qml/GlobalShortcuts.qml
+@@ -37,7 +37,8 @@ Item {
+     ShortcutExt{ sequence:"Ctrl+I"; onActivated: DialogsProvider.mediaInfoDialog(); }
+     ShortcutExt{ sequence:"Ctrl+J"; onActivated: DialogsProvider.mediaCodecDialog(); }
+     ShortcutExt{ sequence:"Ctrl+M"; onActivated: DialogsProvider.messagesDialog(); }
+-    ShortcutExt{ sequence:"Ctrl+P"; onActivated: DialogsProvider.prefsDialog(); }
++    // VEYLO: Ctrl+P (configurações) é tratado em C++, no
++    // InterfaceWindowHandler, para valer em qualquer tela (issue 30)
+     ShortcutExt{ sequence:"Ctrl+T"; onActivated: DialogsProvider.gotoTimeDialog(); }
+ 
+     ShortcutExt{ sequence:"Ctrl+Shift+W"; onActivated: DialogsProvider.vlmDialog(); }
+diff --git a/modules/gui/qt/widgets/qml/VeyloSearchField.qml b/modules/gui/qt/widgets/qml/VeyloSearchField.qml
+index 588920d..463bf5b 100644
+--- a/modules/gui/qt/widgets/qml/VeyloSearchField.qml
++++ b/modules/gui/qt/widgets/qml/VeyloSearchField.qml
+@@ -85,6 +85,13 @@ FocusScope {
+         // Enquanto digita, as teclas não viram atalhos do player
+         onActiveFocusChanged: MainCtx.useGlobalShortcuts = !activeFocus
+ 
++        // se o campo some com o foco (ex.: cartão de configurações fechado),
++        // o activeFocusChanged não chega: devolve os atalhos aqui
++        Component.onDestruction: {
++            if (activeFocus)
++                MainCtx.useGlobalShortcuts = true
++        }
++
+         Keys.onEscapePressed: (event) => {
+             if (text.length > 0) {
+                 text = ""

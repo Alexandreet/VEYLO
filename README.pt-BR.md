@@ -40,8 +40,10 @@ O VEYLO **não é um produto oficial do VideoLAN** nem tem ligação com o proje
 - **Biblioteca integrada:** vídeos, músicas, playlists e itens recentes num painel
   lateral, com fila separada das playlists.
 - **Configurações organizadas:** categorias com nomes simples e busca.
-- **Mais adiante:** linha do tempo de legendas, predefinições por série, miniaturas
-  na barra de progresso, modo de personalização da interface e onboarding.
+- **Miniaturas na barra de progresso:** uma imagem do vídeo acima do tempo ao
+  passar o mouse.
+- **Mais adiante:** linha do tempo de legendas, predefinições por série, modo
+  de personalização da interface e onboarding.
 
 O roteiro completo está em [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
@@ -49,14 +51,14 @@ O roteiro completo está em [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
 | Fase | Descrição | Situação |
 |---|---|---|
-| 1 | Ambiente de build (VLC 4 no Distrobox/Fedora) | 🚧 em andamento |
-| 2 | Tokens de design (cores, fontes, espaçamentos) | 📝 especificado |
-| 3 | Tema e ícones | ⏳ a fazer |
-| 4 | Barra de controles, barra superior e menus | ⏳ a fazer |
-| 5 | Barra lateral e ferramentas de legenda | ⏳ a fazer |
-| 6 | Biblioteca, fila e playlists | ⏳ a fazer |
-| 7 | Configurações | ⏳ a fazer |
-| 8 | Extras (personalização, onboarding etc.) | ⏳ a fazer |
+| 1 | Ambiente de build (VLC 4 no Distrobox/Fedora) | ✅ pronto |
+| 2 | Tokens de design (cores, fontes, espaçamentos) | ✅ pronto |
+| 3 | Tema e ícones | ✅ pronto |
+| 4 | Barra de controles, barra superior e menus | ✅ pronto |
+| 5 | Barra lateral e ferramentas de legenda | ✅ pronto |
+| 6 | Biblioteca, fila e playlists | ✅ pronto |
+| 7 | Configurações | ✅ pronto |
+| 8 | Extras (personalização, onboarding etc.) | 🚧 em andamento |
 
 ## Como funciona por dentro
 
