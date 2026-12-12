@@ -50,7 +50,7 @@ Planned build order. Each phase delivers something usable before the next one.
 
 ## Phase 8: extras
 - [ ] Customization mode (drag and drop) with profiles
-- [ ] Onboarding
+- [x] Onboarding (`patches/0032`): welcome and media folder, theme and accent color, basic keyboard shortcuts; replaces VLC's first-run wizard and can be shown again from Settings ▸ General
 - [ ] Subtitle timeline and per-show presets
 - [x] Seek-bar thumbnails: a small picture of the video above the time while hovering (`patches/0031`, local files; can be turned off in Interface ▸ Playback Controls)
 

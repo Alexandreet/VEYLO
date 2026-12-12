@@ -50,7 +50,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 
 ## Fase 8: extras
 - [ ] Modo de personalização (arrastar e soltar) com perfis
-- [ ] Onboarding
+- [x] Onboarding (`patches/0032`): boas-vindas e pasta de mídia, tema e cor de destaque, atalhos básicos; substitui o assistente de primeira execução do VLC e pode ser reaberto em Configurações ▸ General
 - [ ] Linha do tempo de legendas e predefinições por série
 - [x] Miniaturas na barra de progresso: imagem do vídeo acima do tempo ao passar o mouse (`patches/0031`, arquivos locais; dá para desligar em Interface ▸ Playback Controls)
 

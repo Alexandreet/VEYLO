@@ -43,8 +43,10 @@ project.
 - **Organized settings:** categories with plain names, plus search.
 - **Seek-bar thumbnails:** a small picture of the video above the time while
   hovering.
-- **Later on:** a subtitle timeline, per-show presets, an interface
-  customization mode and onboarding.
+- **Onboarding:** welcome screens on first launch to pick a media folder, theme,
+  accent color and learn the basic shortcuts.
+- **Later on:** a subtitle timeline, per-show presets and an interface
+  customization mode.
 
 The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
