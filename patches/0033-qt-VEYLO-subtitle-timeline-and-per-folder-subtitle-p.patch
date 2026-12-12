@@ -1,0 +1,1121 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 12 Dec 2026 01:18:59 +0000
+Subject: [PATCH] qt: VEYLO subtitle timeline and per-folder subtitle presets
+
+The Subtitles tab shows the lines of the selected subtitle file (SRT, VTT,
+ASS) on a 20 s strip around the current time. Dragging the strip shifts
+the subtitle delay; 'Line starts now' syncs the marked line to the current
+time. The file of the selected track is found by the MD5 of its slave URI
+in the track id. Delay and size can be remembered for the video's folder
+(a season or a show) and are applied to the other videos there.
+---
+ modules/gui/qt/Makefile.am                    |   3 +
+ modules/gui/qt/maininterface/mainui.cpp       |   2 +
+ modules/gui/qt/meson.build                    |   4 +
+ modules/gui/qt/player/qml/VeyloSidebar.qml    |  76 +++
+ .../player/qml/VeyloSubtitleTimelineView.qml  | 330 +++++++++++++
+ modules/gui/qt/player/veylo_subtimeline.cpp   | 466 ++++++++++++++++++
+ modules/gui/qt/player/veylo_subtimeline.hpp   | 112 +++++
+ 7 files changed, 993 insertions(+)
+ create mode 100644 modules/gui/qt/player/qml/VeyloSubtitleTimelineView.qml
+ create mode 100644 modules/gui/qt/player/veylo_subtimeline.cpp
+ create mode 100644 modules/gui/qt/player/veylo_subtimeline.hpp
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 472a7dc..3e4a7e9 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -298,6 +298,7 @@ libqt_plugin_la_SOURCES = \
+ 	dialogs/veylo/veylo_config.cpp dialogs/veylo/veylo_config.hpp \
+ 	player/veylo_substyle.cpp player/veylo_substyle.hpp \
+ 	player/veylo_seekpreview.cpp player/veylo_seekpreview.hpp \
++	player/veylo_subtimeline.cpp player/veylo_subtimeline.hpp \
+ 	player/player_controlbar_model.cpp player/player_controlbar_model.hpp \
+ 	player/control_list_model.cpp player/control_list_model.hpp \
+ 	player/control_list_filter.cpp \
+@@ -514,6 +515,7 @@ nodist_libqt_plugin_la_SOURCES = \
+ 	dialogs/veylo/veylo_config.moc.cpp \
+ 	player/veylo_substyle.moc.cpp \
+ 	player/veylo_seekpreview.moc.cpp \
++	player/veylo_subtimeline.moc.cpp \
+ 	player/player_controlbar_model.moc.cpp \
+ 	player/control_list_model.moc.cpp \
+ 	player/control_list_filter.moc.cpp \
+@@ -1227,6 +1229,7 @@ libqml_module_player_a_QML = \
+ 	player/qml/TracksPageAudio.qml \
+ 	player/qml/TracksPageSpeed.qml \
+ 	player/qml/VeyloSidebar.qml \
++	player/qml/VeyloSubtitleTimelineView.qml \
+ 	player/qml/VeyloLibraryPanel.qml \
+ 	player/qml/TracksPageSubtitle.qml \
+ 	player/qml/TracksListPage.qml \
+diff --git a/modules/gui/qt/maininterface/mainui.cpp b/modules/gui/qt/maininterface/mainui.cpp
+index 2b25cd6..4e9a061 100644
+--- a/modules/gui/qt/maininterface/mainui.cpp
++++ b/modules/gui/qt/maininterface/mainui.cpp
+@@ -30,6 +30,7 @@
+ #include "dialogs/veylo/veylo_config.hpp"
+ #include "player/veylo_substyle.hpp"
+ #include "player/veylo_seekpreview.hpp"
++#include "player/veylo_subtimeline.hpp"
+ #include "player/player_controlbar_model.hpp"
+ #include "player/control_list_model.hpp"
+ #include "player/control_list_filter.hpp"
+@@ -333,6 +334,7 @@ void MainUI::registerQMLTypes()
+         qmlRegisterTypesAndRevisions<VeyloSubtitleStyle>( uri, versionMajor ); // VEYLO
+         qmlRegisterTypesAndRevisions<VeyloEqualizer>( uri, versionMajor ); // VEYLO
+         qmlRegisterTypesAndRevisions<VeyloSeekPreview>( uri, versionMajor ); // VEYLO
++        qmlRegisterTypesAndRevisions<VeyloSubtitleTimeline>( uri, versionMajor ); // VEYLO
+ 
+         qmlRegisterModule(uri, versionMajor, versionMinor);
+         qmlProtectModule(uri, versionMajor);
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index e2defd5..2d96d1c 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -125,6 +125,7 @@ moc_headers = files(
+     'dialogs/veylo/veylo_config.hpp',
+     'player/veylo_substyle.hpp',
+     'player/veylo_seekpreview.hpp',
++    'player/veylo_subtimeline.hpp',
+     'player/player_controlbar_model.hpp',
+     'player/control_list_model.hpp',
+     'player/control_list_filter.hpp',
+@@ -436,6 +437,8 @@ qt_plugin_sources = files(
+     'player/veylo_substyle.hpp',
+     'player/veylo_seekpreview.cpp',
+     'player/veylo_seekpreview.hpp',
++    'player/veylo_subtimeline.cpp',
++    'player/veylo_subtimeline.hpp',
+     'player/player_controller_p.hpp',
+     'player/player_controlbar_model.cpp',
+     'player/player_controlbar_model.hpp',
+@@ -780,6 +783,7 @@ qml_modules += {
+        'player/qml/TracksPageAudio.qml',
+        'player/qml/TracksPageSpeed.qml',
+        'player/qml/VeyloSidebar.qml',
++       'player/qml/VeyloSubtitleTimelineView.qml',
+        'player/qml/TracksPageSubtitle.qml',
+        'player/qml/TracksListPage.qml',
+        'player/qml/ControlLayout.qml',
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index 6541a8f..02277a0 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -65,6 +65,49 @@ FocusScope {
+         ctx: MainCtx
+     }
+ 
++    // linha do tempo e predefinição de legendas por pasta (série)
++    VeyloSubtitleTimeline {
++        id: subTimeline
++        ctx: MainCtx
++        url: Player.url
++
++        // o atraso só vale depois que o vídeo novo começa
++        onPresetFound: (delayMs, textScale) => {
++            presetTimer.delayMs = delayMs
++            presetTimer.textScale = textScale
++            presetTimer.restart()
++        }
++    }
++
++    Timer {
++        id: presetTimer
++
++        property int delayMs: 0
++        property int textScale: 100
++
++        interval: 800
++        onTriggered: {
++            Player.subtitleDelayMS = delayMs
++            if (textScale > 0)
++                subStyle.textScale = textScale
++        }
++    }
++
++    function saveSubtitlePreset() {
++        if (subTimeline.rememberForFolder && !presetTimer.running)
++            subTimeline.savePreset(Player.subtitleDelayMS, subStyle.textScale)
++    }
++
++    Connections {
++        target: Player
++        function onSubtitleDelayChanged() { root.saveSubtitlePreset() }
++    }
++
++    Connections {
++        target: subStyle
++        function onChanged() { root.saveSubtitlePreset() }
++    }
++
+     onCurrentTabChanged: {
+         if (currentTab === VeyloSidebar.Tab.Subtitles) {
+             subStyle.reload()
+@@ -166,6 +209,39 @@ FocusScope {
+                         onClicked: DialogsProvider.loadSubtitlesFile()
+                     }
+ 
++                    VeyloSubtitleTimelineView {
++                        Layout.fillWidth: true
++                        Layout.topMargin: VLCStyle.dp(10, VLCStyle.scale)
++                        timeline: subTimeline
++                        active: root.currentTab === VeyloSidebar.Tab.Subtitles
++                    }
++
++                    // predefinição por pasta: atraso e tamanho valem para
++                    // todos os vídeos da pasta (uma temporada, uma série)
++                    RowLayout {
++                        Layout.fillWidth: true
++                        visible: subTimeline.folderName !== ""
++
++                        T.Label {
++                            Layout.fillWidth: true
++                            text: qsTr("Remember delay and size for “%1”").arg(subTimeline.folderName)
++                            color: viewTheme.fg.primary
++                            font.pixelSize: VLCStyle.fontSize_small
++                            wrapMode: Text.WordWrap
++                        }
++
++                        Widgets.CheckButton {
++                            checked: subTimeline.rememberForFolder
++                            onCheckedChanged: {
++                                if (subTimeline.rememberForFolder === checked)
++                                    return
++                                subTimeline.rememberForFolder = checked
++                                if (checked)
++                                    subTimeline.savePreset(Player.subtitleDelayMS, subStyle.textScale)
++                            }
++                        }
++                    }
++
+                     // aparência: tamanho, cor, contorno e fundo
+                     T.Label {
+                         Layout.topMargin: VLCStyle.dp(10, VLCStyle.scale)
+diff --git a/modules/gui/qt/player/qml/VeyloSubtitleTimelineView.qml b/modules/gui/qt/player/qml/VeyloSubtitleTimelineView.qml
+new file mode 100644
+index 0000000..ff156ba
+--- /dev/null
++++ b/modules/gui/qt/player/qml/VeyloSubtitleTimelineView.qml
+@@ -0,0 +1,330 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloSubtitleTimelineView.qml: linha do tempo de legendas (VEYLO)
++ *
++ * Mostra as falas do arquivo de legenda numa faixa de 20 s em volta do
++ * tempo atual (linha no meio = agora). Arrastar a faixa muda o atraso das
++ * legendas; "Line starts now" acerta o atraso para a fala marcada começar
++ * no tempo atual. As falas já aparecem com o atraso aplicado.
++ *****************************************************************************/
++
++import QtQuick
++import QtQuick.Templates as T
++import QtQuick.Layouts
++
++import VLC.MainInterface
++import VLC.Style
++import VLC.Widgets as Widgets
++import VLC.Player
++
++ColumnLayout {
++    id: root
++
++    required property VeyloSubtitleTimeline timeline
++    // a aba de legendas está aberta: só então atualiza
++    property bool active: true
++
++    // janela visível, em ms
++    readonly property int spanMs: 20000
++
++    property real nowMs: 0
++    // atraso das legendas enquanto arrasta (ms); fora do arrasto, o do player
++    property int dragDelayMs: 0
++    readonly property int delayMs: dragArea.pressed ? dragDelayMs : Player.subtitleDelayMS
++
++    // fala marcada para o "Line starts now" (índice nas falas do arquivo)
++    property int markedCue: -1
++
++    spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    ColorContext {
++        id: windowTheme
++        colorSet: ColorContext.Window
++    }
++
++    function update() {
++        root.nowMs = root.timeline.currentTimeMs()
++        if (!dragArea.pressed && !markLock.running) {
++            // marca a fala mais perto de agora (com o atraso aplicado)
++            root.markedCue = root.timeline.nearestCue(root.nowMs - Player.subtitleDelayMS)
++        }
++    }
++
++    // tempo do vídeo -> x na faixa
++    function xFor(ms) {
++        return (ms - (root.nowMs - root.spanMs / 2)) * strip.width / root.spanMs
++    }
++
++    function formatDelay(ms) {
++        const s = (ms / 1000).toFixed(ms % 100 === 0 ? 1 : 2)
++        return (ms > 0 ? "+" : "") + s + " s"
++    }
++
++    Timer {
++        interval: 100
++        repeat: true
++        running: root.active && root.visible && root.timeline.available
++        triggeredOnStart: true
++        onTriggered: root.update()
++    }
++
++    Timer {
++        interval: 1000
++        repeat: true
++        running: root.active
++        triggeredOnStart: true
++        onTriggered: root.timeline.refresh()
++    }
++
++    // depois de escolher uma fala com o mouse, ela fica marcada um tempo
++    Timer {
++        id: markLock
++        interval: 4000
++    }
++
++    RowLayout {
++        Layout.fillWidth: true
++
++        T.Label {
++            Layout.fillWidth: true
++            text: qsTr("Timeline")
++            color: theme.fg.secondary
++            font.pixelSize: VLCStyle.fontSize_normal
++        }
++
++        T.Label {
++            visible: root.timeline.available
++            text: qsTr("Delay %1").arg(root.formatDelay(root.delayMs))
++            color: root.delayMs !== 0 ? theme.accent : theme.fg.secondary
++            font.pixelSize: VLCStyle.fontSize_small
++        }
++    }
++
++    T.Label {
++        Layout.fillWidth: true
++        visible: !root.timeline.available
++        wrapMode: Text.WordWrap
++        color: theme.fg.secondary
++        font.pixelSize: VLCStyle.fontSize_small
++        text: root.timeline.embedded
++              ? qsTr("The timeline works with subtitle files (SRT, VTT, ASS). This subtitle is inside the video: use the synchronization below, or open a subtitle file.")
++              : qsTr("Choose a subtitle file to see its lines here.")
++    }
++
++    // faixa das falas
++    Rectangle {
++        id: strip
++
++        Layout.fillWidth: true
++        Layout.preferredHeight: VLCStyle.dp(56, VLCStyle.scale)
++        visible: root.timeline.available
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++        color: windowTheme.bg.primary
++        clip: true
++
++        // marcas de segundo
++        Repeater {
++            model: root.spanMs / 1000 + 1
++
++            Rectangle {
++                required property int index
++                readonly property real t: Math.ceil((root.nowMs - root.spanMs / 2) / 1000) * 1000 + index * 1000
++                x: root.xFor(t)
++                y: parent.height - height
++                width: VLCStyle.dp(1, VLCStyle.scale)
++                height: (t % 5000 === 0) ? VLCStyle.dp(10, VLCStyle.scale) : VLCStyle.dp(5, VLCStyle.scale)
++                color: theme.border
++            }
++        }
++
++        Repeater {
++            model: root.timeline.available
++                   ? root.timeline.cuesBetween(root.nowMs - root.delayMs - root.spanMs / 2,
++                                               root.nowMs - root.delayMs + root.spanMs / 2)
++                   : []
++
++            Rectangle {
++                id: cueBlock
++
++                required property var modelData
++                readonly property bool current: modelData.start + root.delayMs <= root.nowMs
++                                                && modelData.end + root.delayMs >= root.nowMs
++                readonly property bool marked: modelData.index === root.markedCue
++
++                x: root.xFor(modelData.start + root.delayMs)
++                width: Math.max(VLCStyle.dp(3, VLCStyle.scale),
++                                root.xFor(modelData.end + root.delayMs) - x)
++                y: VLCStyle.dp(8, VLCStyle.scale)
++                height: parent.height - VLCStyle.dp(22, VLCStyle.scale)
++                radius: VLCStyle.dp(3, VLCStyle.scale)
++                color: current ? theme.accent : Qt.alpha(theme.accent, 0.35)
++                border.width: marked ? VLCStyle.dp(2, VLCStyle.scale) : 0
++                border.color: theme.fg.primary
++
++                T.Label {
++                    anchors.fill: parent
++                    anchors.leftMargin: VLCStyle.dp(4, VLCStyle.scale)
++                    anchors.rightMargin: VLCStyle.dp(4, VLCStyle.scale)
++                    verticalAlignment: Text.AlignVCenter
++                    elide: Text.ElideRight
++                    maximumLineCount: 1
++                    visible: width > VLCStyle.dp(24, VLCStyle.scale)
++                    text: cueBlock.modelData.text.replace(/\n/g, " ")
++                    color: cueBlock.current ? "#161616" : theme.fg.primary
++                    font.pixelSize: VLCStyle.fontSize_xsmall
++                }
++            }
++        }
++
++        // agora
++        Rectangle {
++            x: parent.width / 2 - width / 2
++            width: VLCStyle.dp(2, VLCStyle.scale)
++            height: parent.height
++            color: theme.fg.primary
++        }
++
++        // arrastar muda o atraso; clique escolhe a fala
++        MouseArea {
++            id: dragArea
++
++            anchors.fill: parent
++            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
++
++            property real startX
++            property int startDelay
++            property bool moved
++
++            onPressed: (mouse) => {
++                startX = mouse.x
++                startDelay = Player.subtitleDelayMS
++                root.dragDelayMs = startDelay
++                moved = false
++            }
++            onPositionChanged: (mouse) => {
++                const dx = mouse.x - startX
++                if (Math.abs(dx) > VLCStyle.dp(3, VLCStyle.scale))
++                    moved = true
++                if (moved) {
++                    // passos de 50 ms
++                    const d = startDelay + dx * root.spanMs / strip.width
++                    root.dragDelayMs = Math.round(d / 50) * 50
++                }
++            }
++            onReleased: (mouse) => {
++                if (moved) {
++                    Player.subtitleDelayMS = root.dragDelayMs
++                } else {
++                    // clique: marca a fala mais perto do ponto clicado
++                    const t = root.nowMs - root.spanMs / 2 + mouse.x * root.spanMs / strip.width
++                    root.markedCue = root.timeline.nearestCue(t - Player.subtitleDelayMS)
++                    markLock.restart()
++                }
++            }
++        }
++    }
++
++    // fala marcada
++    T.Label {
++        Layout.fillWidth: true
++        visible: root.timeline.available
++        wrapMode: Text.WordWrap
++        maximumLineCount: 3
++        elide: Text.ElideRight
++        horizontalAlignment: Text.AlignHCenter
++        color: theme.fg.primary
++        font.pixelSize: VLCStyle.fontSize_normal
++        text: {
++            const c = root.timeline.cue(root.markedCue)
++            return c.text ?? ""
++        }
++    }
++
++    RowLayout {
++        Layout.fillWidth: true
++        visible: root.timeline.available
++        spacing: VLCStyle.dp(6, VLCStyle.scale)
++
++        Widgets.IconToolButton {
++            text: VLCIcons.ic_fluent_chevron_left_24
++            description: qsTr("Previous line")
++            onClicked: {
++                root.markedCue = Math.max(0, root.markedCue - 1)
++                markLock.restart()
++            }
++        }
++
++        Widgets.IconToolButton {
++            text: VLCIcons.ic_fluent_chevron_right_24
++            description: qsTr("Next line")
++            onClicked: {
++                root.markedCue = Math.min(root.timeline.cueCount - 1, root.markedCue + 1)
++                markLock.restart()
++            }
++        }
++
++        // acerta o atraso para a fala marcada começar agora
++        SmallButton {
++            Layout.fillWidth: true
++            primary: true
++            text: qsTr("Line starts now")
++            enabled: root.markedCue >= 0
++            onClicked: {
++                const c = root.timeline.cue(root.markedCue)
++                Player.subtitleDelayMS = Math.round(root.timeline.currentTimeMs() - c.start)
++                markLock.stop()
++            }
++        }
++
++        SmallButton {
++            text: qsTr("Reset")
++            enabled: Player.subtitleDelayMS !== 0
++            onClicked: Player.subtitleDelayMS = 0
++        }
++    }
++
++    T.Label {
++        Layout.fillWidth: true
++        visible: root.timeline.available
++        elide: Text.ElideMiddle
++        color: theme.fg.secondary
++        font.pixelSize: VLCStyle.fontSize_xsmall
++        text: qsTr("%1 · %2 lines · drag to shift").arg(root.timeline.fileName).arg(root.timeline.cueCount)
++    }
++
++    component SmallButton: T.Button {
++        id: btn
++
++        property bool primary: false
++
++        implicitHeight: VLCStyle.dp(32, VLCStyle.scale)
++        implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
++        leftPadding: VLCStyle.dp(12, VLCStyle.scale)
++        rightPadding: leftPadding
++        font.pixelSize: VLCStyle.fontSize_normal
++
++        background: Rectangle {
++            radius: VLCStyle.dp(4, VLCStyle.scale)
++            opacity: btn.enabled ? 1 : 0.5
++            color: btn.primary ? (btn.hovered ? Qt.lighter(theme.accent, 1.1) : theme.accent)
++                               : (btn.hovered ? windowTheme.bg.secondary : theme.bg.secondary)
++            border.width: btn.visualFocus ? VLCStyle.border : 0
++            border.color: theme.visualFocus
++        }
++
++        contentItem: T.Label {
++            text: btn.text
++            font: btn.font
++            opacity: btn.enabled ? 1 : 0.5
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++            elide: Text.ElideRight
++            color: btn.primary ? "#161616" : theme.fg.primary
++        }
++    }
++}
+diff --git a/modules/gui/qt/player/veylo_subtimeline.cpp b/modules/gui/qt/player/veylo_subtimeline.cpp
+new file mode 100644
+index 0000000..b247c0f
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_subtimeline.cpp
+@@ -0,0 +1,466 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_subtimeline.cpp: linha do tempo de legendas e predefinições por
++ * pasta/série (VEYLO)
++ *****************************************************************************/
++
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_subtimeline.hpp"
++
++#include "qt.hpp"
++
++#include <QDir>
++#include <QFile>
++#include <QFileInfo>
++#include <QRegularExpression>
++#include <QSettings>
++#include <QStringDecoder>
++
++#include <vlc_common.h>
++#include <vlc_player.h>
++#include <vlc_input_item.h>
++#include <vlc_hash.h>
++#include <vlc_url.h>
++
++#include <algorithm>
++
++namespace {
++
++// arquivos maiores que isso não são legendas
++constexpr qint64 maxFileSize = 8 * 1024 * 1024;
++
++const QString presetGroup = QStringLiteral("VEYLO/subtitle-presets");
++
++// "01:02:03,456", "02:03.456", "1:02:03.45" (ASS, centésimos) -> ms
++qint64 parseTime(QStringView s)
++{
++    s = s.trimmed();
++    const auto parts = s.split(QLatin1Char(':'));
++    if (parts.size() < 2 || parts.size() > 3)
++        return -1;
++
++    qint64 h = 0;
++    int i = 0;
++    bool ok = true;
++    if (parts.size() == 3)
++    {
++        h = parts[0].toLongLong(&ok);
++        if (!ok)
++            return -1;
++        i = 1;
++    }
++    const qint64 m = parts[i].toLongLong(&ok);
++    if (!ok)
++        return -1;
++
++    QStringView sec = parts[i + 1];
++    qsizetype dot = sec.indexOf(QLatin1Char(','));
++    if (dot < 0)
++        dot = sec.indexOf(QLatin1Char('.'));
++    qint64 secs = 0, frac = 0;
++    if (dot < 0)
++    {
++        secs = sec.toLongLong(&ok);
++        if (!ok)
++            return -1;
++    }
++    else
++    {
++        secs = sec.left(dot).toLongLong(&ok);
++        if (!ok)
++            return -1;
++        QStringView f = sec.mid(dot + 1);
++        // só os dígitos (o VTT pode ter configurações depois do tempo)
++        qsizetype n = 0;
++        while (n < f.size() && f[n].isDigit())
++            ++n;
++        f = f.left(qMin<qsizetype>(n, 3));
++        if (!f.isEmpty())
++        {
++            frac = f.toLongLong(&ok);
++            for (qsizetype k = f.size(); k < 3; ++k)
++                frac *= 10;
++        }
++    }
++    return ((h * 60 + m) * 60 + secs) * 1000 + frac;
++}
++
++QString cleanText(QString t)
++{
++    static const QRegularExpression tags(QStringLiteral("<[^>]*>"));
++    static const QRegularExpression assTags(QStringLiteral("\\{[^}]*\\}"));
++    t.replace(QLatin1String("\\N"), QLatin1String("\n"));
++    t.replace(QLatin1String("\\n"), QLatin1String("\n"));
++    t.replace(QLatin1String("\\h"), QLatin1String(" "));
++    t.remove(tags);
++    t.remove(assTags);
++    return t.trimmed();
++}
++
++QString decode(const QByteArray &raw)
++{
++    QStringDecoder utf8(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
++    QString s = utf8(raw);
++    if (utf8.hasError())
++        s = QString::fromLatin1(raw);  // legendas antigas em Latin-1/Windows-1252
++    if (s.startsWith(QChar(0xFEFF)))
++        s.remove(0, 1);
++    s.replace(QLatin1String("\r\n"), QLatin1String("\n"));
++    s.replace(QLatin1Char('\r'), QLatin1Char('\n'));
++    return s;
++}
++
++QString md5Hex(const char *s)
++{
++    vlc_hash_md5_t md5;
++    vlc_hash_md5_Init(&md5);
++    vlc_hash_md5_Update(&md5, s, strlen(s));
++    // vlc_hash_FinishHex é só para C
++    char digest[VLC_HASH_MD5_DIGEST_SIZE];
++    vlc_hash_md5_Finish(&md5, digest, sizeof(digest));
++    return QString::fromLatin1(QByteArray(digest, sizeof(digest)).toHex());
++}
++
++}
++
++VeyloSubtitleTimeline::VeyloSubtitleTimeline(QObject *parent)
++    : QObject(parent)
++{
++}
++
++void VeyloSubtitleTimeline::setCtx(MainCtx *ctx)
++{
++    if (m_ctx == ctx)
++        return;
++    m_ctx = ctx;
++    emit ctxChanged();
++}
++
++void VeyloSubtitleTimeline::setUrl(const QUrl &url)
++{
++    if (m_url == url)
++        return;
++    m_url = url;
++    m_trackId.clear();
++    clearCues();
++    emit urlChanged();
++    emit presetChanged();
++
++    if (!m_ctx)
++        return;
++    if (folderKey().isEmpty())
++    {
++        if (m_presetApplied)
++        {
++            m_presetApplied = false;
++            emit presetFound(0, -1);
++        }
++        return;
++    }
++    QSettings *settings = m_ctx->getIntf()->mainSettings;
++    const QString key = presetGroup + QLatin1Char('/') + folderKey();
++    if (settings->contains(key))
++    {
++        const QVariantMap preset = settings->value(key).toMap();
++        m_presetApplied = true;
++        emit presetFound(preset.value(QStringLiteral("delay")).toInt(),
++                         preset.value(QStringLiteral("scale"), 100).toInt());
++    }
++    else if (m_presetApplied)
++    {
++        // saiu de uma pasta com predefinição: o atraso dela não vale aqui
++        m_presetApplied = false;
++        emit presetFound(0, -1);
++    }
++}
++
++void VeyloSubtitleTimeline::clearCues()
++{
++    const bool changed = !m_cues.isEmpty() || !m_fileName.isEmpty() || m_embedded;
++    m_cues.clear();
++    m_fileName.clear();
++    m_embedded = false;
++    if (changed)
++        emit cuesChanged();
++}
++
++QString VeyloSubtitleTimeline::folderPath() const
++{
++    if (!m_url.isLocalFile())
++        return {};
++    return QFileInfo(m_url.toLocalFile()).absolutePath();
++}
++
++// QSettings usa "/" como separador de grupos: a pasta vira uma chave só
++QString VeyloSubtitleTimeline::folderKey() const
++{
++    const QString path = folderPath();
++    if (path.isEmpty())
++        return {};
++    return QString::fromLatin1(path.toUtf8().toBase64(QByteArray::Base64UrlEncoding));
++}
++
++QString VeyloSubtitleTimeline::folderName() const
++{
++    const QString path = folderPath();
++    return path.isEmpty() ? QString() : QDir(path).dirName();
++}
++
++bool VeyloSubtitleTimeline::rememberForFolder() const
++{
++    if (!m_ctx || folderKey().isEmpty())
++        return false;
++    return m_ctx->getIntf()->mainSettings->contains(presetGroup + QLatin1Char('/') + folderKey());
++}
++
++void VeyloSubtitleTimeline::setRememberForFolder(bool remember)
++{
++    if (!m_ctx || folderKey().isEmpty() || remember == rememberForFolder())
++        return;
++    QSettings *settings = m_ctx->getIntf()->mainSettings;
++    const QString key = presetGroup + QLatin1Char('/') + folderKey();
++    if (remember)
++    {
++        // começa com os valores atuais; o QML chama savePreset em seguida
++        settings->setValue(key, QVariantMap{ { QStringLiteral("delay"), 0 },
++                                             { QStringLiteral("scale"), 100 },
++                                             { QStringLiteral("folder"), folderPath() } });
++    }
++    else
++        settings->remove(key);
++    emit presetChanged();
++}
++
++void VeyloSubtitleTimeline::savePreset(int delayMs, int textScale)
++{
++    if (!m_ctx || !rememberForFolder())
++        return;
++    m_ctx->getIntf()->mainSettings->setValue(
++        presetGroup + QLatin1Char('/') + folderKey(),
++        QVariantMap{ { QStringLiteral("delay"), delayMs },
++                     { QStringLiteral("scale"), textScale },
++                     { QStringLiteral("folder"), folderPath() } });
++}
++
++void VeyloSubtitleTimeline::refresh()
++{
++    if (!m_ctx)
++        return;
++
++    vlc_player_t *player = m_ctx->getIntf()->p_player;
++    QString trackId;
++    QString path;
++    {
++        vlc_player_Lock(player);
++        const vlc_player_track *track = vlc_player_GetSelectedTrack(player, SPU_ES);
++        if (track)
++            trackId = QString::fromUtf8(vlc_es_id_GetStrId(track->es_id));
++
++        if (!trackId.isEmpty() && trackId != m_trackId)
++        {
++            // as faixas de um arquivo de legenda têm no início do id o MD5
++            // do endereço desse arquivo (input_source)
++            input_item_t *item = vlc_player_GetCurrentMedia(player);
++            if (item)
++            {
++                vlc_mutex_lock(&item->lock);
++                for (int i = 0; i < item->i_slaves; ++i)
++                {
++                    const input_item_slave_t *slave = item->pp_slaves[i];
++                    if (slave->i_type != SLAVE_TYPE_SPU)
++                        continue;
++                    if (trackId.startsWith(md5Hex(slave->psz_uri) + QLatin1Char('/')))
++                    {
++                        char *p = vlc_uri2path(slave->psz_uri);
++                        if (p)
++                        {
++                            path = qfu(p);
++                            free(p);
++                        }
++                        break;
++                    }
++                }
++                vlc_mutex_unlock(&item->lock);
++            }
++        }
++        vlc_player_Unlock(player);
++    }
++
++    if (trackId == m_trackId)
++        return;
++    m_trackId = trackId;
++
++    if (trackId.isEmpty())
++    {
++        clearCues();
++        return;
++    }
++    if (path.isEmpty() || !load(path))
++    {
++        m_cues.clear();
++        m_fileName.clear();
++        m_embedded = path.isEmpty();
++        emit cuesChanged();
++    }
++}
++
++bool VeyloSubtitleTimeline::load(const QString &path)
++{
++    QFile file(path);
++    if (file.size() > maxFileSize || !file.open(QIODevice::ReadOnly))
++        return false;
++    const QString data = decode(file.readAll());
++
++    const QString suffix = QFileInfo(path).suffix().toLower();
++    QVector<Cue> cues;
++    if (suffix == QLatin1String("ass") || suffix == QLatin1String("ssa")
++        || data.contains(QLatin1String("[Script Info]")))
++        cues = parseAss(data);
++    else
++        cues = parseSrtOrVtt(data);
++
++    if (cues.isEmpty())
++        return false;
++
++    std::stable_sort(cues.begin(), cues.end(),
++                     [](const Cue &a, const Cue &b) { return a.start < b.start; });
++    m_cues = std::move(cues);
++    m_fileName = QFileInfo(path).fileName();
++    m_embedded = false;
++    emit cuesChanged();
++    return true;
++}
++
++QVector<VeyloSubtitleTimeline::Cue> VeyloSubtitleTimeline::parseSrtOrVtt(const QString &data)
++{
++    QVector<Cue> cues;
++    const QStringList lines = data.split(QLatin1Char('\n'));
++    for (qsizetype i = 0; i < lines.size(); ++i)
++    {
++        const QString &line = lines[i];
++        const qsizetype arrow = line.indexOf(QLatin1String("-->"));
++        if (arrow < 0)
++            continue;
++        const qint64 start = parseTime(QStringView(line).left(arrow));
++        // depois da seta, o VTT pode ter "align:start position:10%"
++        QStringView rest = QStringView(line).mid(arrow + 3).trimmed();
++        const qsizetype space = rest.indexOf(QLatin1Char(' '));
++        const qint64 end = parseTime(space < 0 ? rest : rest.left(space));
++        if (start < 0 || end < start)
++            continue;
++
++        QStringList text;
++        qsizetype j = i + 1;
++        for (; j < lines.size() && !lines[j].trimmed().isEmpty(); ++j)
++            text << lines[j];
++        i = j;
++        cues.append({ start, end, cleanText(text.join(QLatin1Char('\n'))) });
++    }
++    return cues;
++}
++
++QVector<VeyloSubtitleTimeline::Cue> VeyloSubtitleTimeline::parseAss(const QString &data)
++{
++    QVector<Cue> cues;
++    for (const QString &line : data.split(QLatin1Char('\n')))
++    {
++        if (!line.startsWith(QLatin1String("Dialogue:")))
++            continue;
++        // Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
++        const QString body = line.mid(9);
++        QStringList fields;
++        qsizetype from = 0;
++        for (int f = 0; f < 9; ++f)
++        {
++            const qsizetype comma = body.indexOf(QLatin1Char(','), from);
++            if (comma < 0)
++                break;
++            fields << body.mid(from, comma - from);
++            from = comma + 1;
++        }
++        if (fields.size() < 9)
++            continue;
++        const qint64 start = parseTime(fields[1]);
++        const qint64 end = parseTime(fields[2]);
++        if (start < 0 || end < start)
++            continue;
++        const QString text = cleanText(body.mid(from));
++        if (!text.isEmpty())
++            cues.append({ start, end, text });
++    }
++    return cues;
++}
++
++QVariantList VeyloSubtitleTimeline::cuesBetween(qint64 fromMs, qint64 toMs) const
++{
++    QVariantList out;
++    // primeira fala que começa depois de (fromMs - 60 s): falas longas que
++    // começaram antes da janela também aparecem
++    auto it = std::lower_bound(m_cues.cbegin(), m_cues.cend(), fromMs - 60000,
++                               [](const Cue &c, qint64 t) { return c.start < t; });
++    for (; it != m_cues.cend() && it->start <= toMs; ++it)
++    {
++        if (it->end < fromMs)
++            continue;
++        out.append(QVariantMap{ { QStringLiteral("index"), int(it - m_cues.cbegin()) },
++                                { QStringLiteral("start"), it->start },
++                                { QStringLiteral("end"), it->end },
++                                { QStringLiteral("text"), it->text } });
++    }
++    return out;
++}
++
++int VeyloSubtitleTimeline::cueAt(qint64 ms) const
++{
++    auto it = std::upper_bound(m_cues.cbegin(), m_cues.cend(), ms,
++                               [](qint64 t, const Cue &c) { return t < c.start; });
++    // a fala mais recente que já começou e ainda não terminou
++    while (it != m_cues.cbegin())
++    {
++        --it;
++        if (it->end >= ms)
++            return int(it - m_cues.cbegin());
++        if (ms - it->start > 60000)
++            break;
++    }
++    return -1;
++}
++
++int VeyloSubtitleTimeline::nearestCue(qint64 ms) const
++{
++    if (m_cues.isEmpty())
++        return -1;
++    auto it = std::lower_bound(m_cues.cbegin(), m_cues.cend(), ms,
++                               [](const Cue &c, qint64 t) { return c.start < t; });
++    if (it == m_cues.cend())
++        return m_cues.size() - 1;
++    if (it == m_cues.cbegin())
++        return 0;
++    const auto prev = it - 1;
++    return int(((ms - prev->start) <= (it->start - ms) ? prev : it) - m_cues.cbegin());
++}
++
++QVariantMap VeyloSubtitleTimeline::cue(int index) const
++{
++    if (index < 0 || index >= m_cues.size())
++        return {};
++    const Cue &c = m_cues[index];
++    return { { QStringLiteral("index"), index },
++             { QStringLiteral("start"), c.start },
++             { QStringLiteral("end"), c.end },
++             { QStringLiteral("text"), c.text } };
++}
++
++qint64 VeyloSubtitleTimeline::currentTimeMs() const
++{
++    if (!m_ctx)
++        return 0;
++    vlc_player_t *player = m_ctx->getIntf()->p_player;
++    vlc_player_Lock(player);
++    const vlc_tick_t t = vlc_player_GetTime(player);
++    vlc_player_Unlock(player);
++    return t == VLC_TICK_INVALID ? 0 : MS_FROM_VLC_TICK(t);
++}
+diff --git a/modules/gui/qt/player/veylo_subtimeline.hpp b/modules/gui/qt/player/veylo_subtimeline.hpp
+new file mode 100644
+index 0000000..da5a786
+--- /dev/null
++++ b/modules/gui/qt/player/veylo_subtimeline.hpp
+@@ -0,0 +1,112 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_subtimeline.hpp: linha do tempo de legendas e predefinições por
++ * pasta/série (VEYLO)
++ *****************************************************************************/
++#ifndef VEYLO_SUBTIMELINE_HPP
++#define VEYLO_SUBTIMELINE_HPP
++
++#include <QObject>
++#include <QUrl>
++#include <QVector>
++#include <QVariant>
++#include <QQmlEngine>
++
++#include "maininterface/mainctx.hpp"
++
++/*
++ * Lê as falas do arquivo de legenda escolhido (SRT, WebVTT ou ASS/SSA) para
++ * a linha do tempo da barra lateral. Só legendas em arquivo: as embutidas no
++ * vídeo (MKV, MP4) não dão acesso às falas antes da hora.
++ *
++ * Também guarda, por pasta (uma série costuma ficar numa pasta), o atraso e
++ * o tamanho das legendas, e avisa quando um vídeo da mesma pasta abre.
++ */
++class VeyloSubtitleTimeline : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    Q_PROPERTY(MainCtx* ctx READ ctx WRITE setCtx NOTIFY ctxChanged FINAL)
++    // endereço do vídeo atual (Player.url)
++    Q_PROPERTY(QUrl url READ url WRITE setUrl NOTIFY urlChanged FINAL)
++    // há falas carregadas para a legenda escolhida
++    Q_PROPERTY(bool available READ available NOTIFY cuesChanged FINAL)
++    // nome do arquivo de legenda lido (vazio se nenhum)
++    Q_PROPERTY(QString fileName READ fileName NOTIFY cuesChanged FINAL)
++    Q_PROPERTY(int cueCount READ cueCount NOTIFY cuesChanged FINAL)
++    // há legenda escolhida, mas ela é embutida no vídeo
++    Q_PROPERTY(bool embedded READ embedded NOTIFY cuesChanged FINAL)
++
++    // pasta do vídeo atual (só arquivos locais) e se ela tem predefinição
++    Q_PROPERTY(QString folderName READ folderName NOTIFY urlChanged FINAL)
++    Q_PROPERTY(bool rememberForFolder READ rememberForFolder WRITE setRememberForFolder NOTIFY presetChanged FINAL)
++
++public:
++    explicit VeyloSubtitleTimeline(QObject *parent = nullptr);
++
++    MainCtx* ctx() const { return m_ctx; }
++    void setCtx(MainCtx *ctx);
++
++    QUrl url() const { return m_url; }
++    void setUrl(const QUrl &url);
++
++    bool available() const { return !m_cues.isEmpty(); }
++    QString fileName() const { return m_fileName; }
++    int cueCount() const { return m_cues.size(); }
++    bool embedded() const { return m_embedded; }
++
++    QString folderName() const;
++    bool rememberForFolder() const;
++    void setRememberForFolder(bool remember);
++
++    // confere a legenda escolhida e relê o arquivo se ela mudou
++    Q_INVOKABLE void refresh();
++    // falas que aparecem entre os dois tempos, em ms: [{start, end, text}]
++    Q_INVOKABLE QVariantList cuesBetween(qint64 fromMs, qint64 toMs) const;
++    // índice da fala na hora dada (ms, já sem o atraso), ou -1
++    Q_INVOKABLE int cueAt(qint64 ms) const;
++    // fala mais próxima da hora dada (ms), ou -1
++    Q_INVOKABLE int nearestCue(qint64 ms) const;
++    Q_INVOKABLE QVariantMap cue(int index) const;
++    // tempo atual do player em ms
++    Q_INVOKABLE qint64 currentTimeMs() const;
++
++    // grava atraso (ms) e tamanho (%) como predefinição da pasta atual
++    Q_INVOKABLE void savePreset(int delayMs, int textScale);
++
++signals:
++    void ctxChanged();
++    void urlChanged();
++    void cuesChanged();
++    void presetChanged();
++    // um vídeo de uma pasta com predefinição abriu; textScale < 0: só
++    // zerar o atraso (saiu de uma pasta com predefinição)
++    void presetFound(int delayMs, int textScale);
++
++private:
++    struct Cue
++    {
++        qint64 start;
++        qint64 end;
++        QString text;
++    };
++
++    void clearCues();
++    bool load(const QString &path);
++    QString folderKey() const;
++    QString folderPath() const;
++
++    static QVector<Cue> parseSrtOrVtt(const QString &data);
++    static QVector<Cue> parseAss(const QString &data);
++
++    MainCtx *m_ctx = nullptr;
++    QUrl m_url;
++    QString m_trackId;      // str id da legenda lida por último
++    QString m_fileName;
++    bool m_embedded = false;
++    bool m_presetApplied = false;  // o vídeo anterior usou uma predefinição
++    QVector<Cue> m_cues;    // ordenadas pelo início
++};
++
++#endif
