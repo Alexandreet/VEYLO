@@ -1,0 +1,857 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 12 Dec 2026 00:55:17 +0000
+Subject: [PATCH] qt: VEYLO onboarding (Figma): welcome and media folder, theme
+ and accent, shortcuts
+
+Replaces VLC's first-run wizard with a card over the main window: three
+pages from the Figma Onboarding frames. The shortcuts page reads the keys
+configured in VLC. Settings > General can show it again.
+---
+ modules/gui/qt/Makefile.am                    |   3 +-
+ modules/gui/qt/dialogs/dialogs_provider.cpp   |   6 +
+ modules/gui/qt/dialogs/dialogs_provider.hpp   |   2 +
+ .../qt/dialogs/veylo/qml/VeyloOnboarding.qml  | 586 ++++++++++++++++++
+ .../dialogs/veylo/qml/VeyloSettingsModel.qml  |   1 +
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  |   4 +
+ modules/gui/qt/dialogs/veylo/veylo_config.cpp |  55 ++
+ modules/gui/qt/dialogs/veylo/veylo_config.hpp |   6 +
+ modules/gui/qt/maininterface/mainctx.cpp      |   6 +-
+ .../qt/maininterface/qml/MainInterface.qml    |  34 +
+ modules/gui/qt/meson.build                    |   3 +-
+ 11 files changed, 700 insertions(+), 6 deletions(-)
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloOnboarding.qml
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 655de8d..472a7dc 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -1084,7 +1084,8 @@ libqml_module_dialogs_a_QML = \
+ 	dialogs/toolbar/qml/ToolbarEditorButtonList.qml \
+ 	dialogs/veylo/qml/VeyloSettingRow.qml \
+ 	dialogs/veylo/qml/VeyloSettingsModel.qml \
+-	dialogs/veylo/qml/VeyloSettingsPanel.qml
++	dialogs/veylo/qml/VeyloSettingsPanel.qml \
++	dialogs/veylo/qml/VeyloOnboarding.qml
+ libqml_module_dialogs_a_Singleton_QML =
+ libqml_module_dialogs_a_SOURCES = $(QML_MODULE_dialogs_SRC)
+ nodist_libqml_module_dialogs_a_SOURCES = dialogs/qmlassets.cpp $(QML_MODULE_dialogs_NODIST_EXTRA)
+diff --git a/modules/gui/qt/dialogs/dialogs_provider.cpp b/modules/gui/qt/dialogs/dialogs_provider.cpp
+index 4391650..f926030 100644
+--- a/modules/gui/qt/dialogs/dialogs_provider.cpp
++++ b/modules/gui/qt/dialogs/dialogs_provider.cpp
+@@ -318,6 +318,12 @@ void DialogsProvider::classicPrefsDialog()
+ 
+ void DialogsProvider::firstRunDialog()
+ {
++    // VEYLO: as telas de boas-vindas do Figma substituem o assistente do VLC
++    if (isSignalConnected(QMetaMethod::fromSignal(&DialogsProvider::showVeyloOnboarding)))
++    {
++        emit showVeyloOnboarding();
++        return;
++    }
+     ensureDialog(m_firstRunDialog);
+     QVLCDialog::setWindowTransientParent(m_firstRunDialog.get(), nullptr, p_intf);
+     m_firstRunDialog->show();
+diff --git a/modules/gui/qt/dialogs/dialogs_provider.hpp b/modules/gui/qt/dialogs/dialogs_provider.hpp
+index c5d9412..2116631 100644
+--- a/modules/gui/qt/dialogs/dialogs_provider.hpp
++++ b/modules/gui/qt/dialogs/dialogs_provider.hpp
+@@ -286,6 +286,8 @@ signals:
+     void showToolbarEditorDialog();
+     // VEYLO: pede ao QML a janela de configurações nova
+     void showVeyloSettings();
++    // VEYLO: onboarding da primeira execução (MainInterface.qml)
++    void showVeyloOnboarding();
+ 
+     //visiblity signal
+     void openDialogVisibleChanged();
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloOnboarding.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloOnboarding.qml
+new file mode 100644
+index 0000000..25ee106
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloOnboarding.qml
+@@ -0,0 +1,586 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloOnboarding.qml: boas-vindas da primeira execução (Figma "Onboarding",
++ * frames 1899:3055, 1902:3670 e 1902:6770), num cartão sobre a janela:
++ *
++ *  1. Boas-vindas, com a pasta de mídia para começar a biblioteca
++ *  2. Tema (claro, escuro, sistema) e cor de destaque, aplicados na hora
++ *  3. Atalhos básicos, lidos das teclas configuradas no VLC
++ *
++ * Esc ou "Skip" fecham com o que já foi escolhido. No fim, a primeira
++ * execução fica marcada (qt-privacy-ask) e o assistente antigo não aparece.
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Layouts
++import QtQuick.Templates as T
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Dialogs
++
++FocusScope {
++    id: root
++
++    visible: false
++
++    property int page: 0
++    readonly property int pageCount: 3
++
++    signal finished()
++
++    function open() {
++        page = 0
++        mediaFolder = veyloConfig.defaultMediaFolder()
++        visible = true
++        root.forceActiveFocus()
++    }
++
++    function finish() {
++        veyloConfig.finishOnboarding(MainCtx.mediaLibraryAvailable ? mediaFolder : "")
++        visible = false
++        root.finished()
++    }
++
++    property string mediaFolder: ""
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    readonly property ColorContext windowTheme: ColorContext {
++        id: windowTheme
++        colorSet: ColorContext.Window
++    }
++
++    readonly property ColorContext panelTheme: ColorContext {
++        id: panelTheme
++        colorSet: ColorContext.ComboBox
++    }
++
++    VeyloConfig {
++        id: veyloConfig
++        ctx: MainCtx
++    }
++
++    Shortcut {
++        enabled: root.visible
++        sequence: "Esc"
++        onActivated: root.finish()
++    }
++
++    // fundo escurecido que segura cliques e rolagem
++    Rectangle {
++        anchors.fill: parent
++        color: windowTheme.bg.primary
++        opacity: 0.7
++
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            hoverEnabled: true
++            onWheel: (wheel) => wheel.accepted = true
++        }
++    }
++
++    // [figma] cartão 1090x759, raio 14, #0e0e0e
++    Rectangle {
++        id: card
++
++        anchors.centerIn: parent
++        width: Math.min(VLCStyle.dp(1090, VLCStyle.scale), parent.width - VLCStyle.dp(32, VLCStyle.scale))
++        height: Math.min(VLCStyle.dp(759, VLCStyle.scale), parent.height - VLCStyle.dp(32, VLCStyle.scale))
++        radius: VLCStyle.dp(14, VLCStyle.scale)
++        color: theme.bg.primary
++        clip: true
++
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            onWheel: (wheel) => wheel.accepted = true
++        }
++
++        StackLayout {
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.top: parent.top
++            anchors.bottom: footer.top
++            currentIndex: root.page
++
++            // [figma] 1: logo 141, "Welcome" 32/300, texto 16/300, pasta de mídia
++            Item {
++                id: page1
++                Layout.fillWidth: true
++                Layout.fillHeight: true
++
++                ColumnLayout {
++                    anchors.centerIn: parent
++                    width: Math.min(VLCStyle.dp(595, VLCStyle.scale), parent.width - VLCStyle.dp(64, VLCStyle.scale))
++                    spacing: 0
++
++                    Image {
++                        Layout.alignment: Qt.AlignHCenter
++                        Layout.preferredWidth: VLCStyle.dp(141, VLCStyle.scale)
++                        Layout.preferredHeight: VLCStyle.dp(141, VLCStyle.scale)
++                        source: MainCtx.veyloMarkSource
++                        sourceSize: Qt.size(width * 2, height * 2)
++                        fillMode: Image.PreserveAspectFit
++                    }
++
++                    T.Label {
++                        Layout.alignment: Qt.AlignHCenter
++                        Layout.topMargin: VLCStyle.dp(29, VLCStyle.scale)
++                        text: qsTr("Welcome to VEYLO!")
++                        color: theme.fg.primary
++                        font.pixelSize: VLCStyle.dp(32, VLCStyle.scale)
++                        font.weight: Font.Light
++                    }
++
++                    T.Label {
++                        Layout.fillWidth: true
++                        Layout.topMargin: VLCStyle.dp(37, VLCStyle.scale)
++                        text: qsTr("VEYLO is a free and open source media player built on VLC. It plays most video and audio files, discs and network streams, with a simpler and cleaner interface.")
++                        horizontalAlignment: Text.AlignHCenter
++                        wrapMode: Text.WordWrap
++                        color: theme.fg.secondary
++                        font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++                        font.weight: Font.Light
++                        lineHeight: 28
++                        lineHeightMode: Text.FixedHeight
++                    }
++
++                    T.Label {
++                        Layout.topMargin: VLCStyle.dp(54, VLCStyle.scale)
++                        visible: MainCtx.mediaLibraryAvailable
++                        text: qsTr("Choose a media folder to get started with")
++                        color: theme.fg.secondary
++                        font.pixelSize: VLCStyle.dp(14, VLCStyle.scale)
++                    }
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        Layout.topMargin: VLCStyle.dp(16, VLCStyle.scale)
++                        visible: MainCtx.mediaLibraryAvailable
++                        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++                        // [figma] campo 471x36 #090909
++                        Rectangle {
++                            Layout.fillWidth: true
++                            Layout.preferredHeight: VLCStyle.dp(36, VLCStyle.scale)
++                            radius: VLCStyle.dp(6, VLCStyle.scale)
++                            color: windowTheme.bg.primary
++
++                            T.Label {
++                                anchors.fill: parent
++                                anchors.leftMargin: VLCStyle.dp(14, VLCStyle.scale)
++                                anchors.rightMargin: VLCStyle.dp(14, VLCStyle.scale)
++                                verticalAlignment: Text.AlignVCenter
++                                elide: Text.ElideMiddle
++                                text: root.mediaFolder
++                                color: theme.fg.primary
++                                font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++                            }
++                        }
++
++                        OnboardingButton {
++                            text: qsTr("Browse")
++                            onClicked: {
++                                const dir = veyloConfig.browseFolder(root.mediaFolder)
++                                if (dir !== "")
++                                    root.mediaFolder = dir
++                            }
++                        }
++                    }
++                }
++            }
++
++            // [figma] 2: "Select your preferred theme and color." 24/300, blocos 116
++            // com amostra 100 (raio 12; selecionado com borda de 4 na cor de
++            // destaque, raio 19) e as 9 cores em círculos de 40
++            Item {
++                id: page2
++                Layout.fillWidth: true
++                Layout.fillHeight: true
++
++                property int scheme: veyloConfig.colorScheme()
++                property string accentId: veyloConfig.accent()
++
++                Connections {
++                    target: veyloConfig
++                    function onColorSchemeChanged() { page2.scheme = veyloConfig.colorScheme() }
++                    function onAccentChanged() { page2.accentId = veyloConfig.accent() }
++                }
++
++                ColumnLayout {
++                    anchors.centerIn: parent
++                    spacing: 0
++
++                    T.Label {
++                        Layout.alignment: Qt.AlignHCenter
++                        text: qsTr("Select your preferred theme and color.")
++                        color: theme.fg.secondary
++                        font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
++                        font.weight: Font.Light
++                    }
++
++                    Row {
++                        Layout.alignment: Qt.AlignHCenter
++                        Layout.topMargin: VLCStyle.dp(71, VLCStyle.scale)
++                        spacing: VLCStyle.dp(40, VLCStyle.scale)
++
++                        Repeater {
++                            // ColorSchemeModel: 0 sistema, 1 claro (Day), 2 escuro (Night)
++                            model: [ { value: 1, text: qsTr("Light"), a: "#afafaf", b: "#afafaf" },
++                                     { value: 2, text: qsTr("Dark"), a: "#222222", b: "#222222" },
++                                     { value: 0, text: qsTr("System"), a: "#afafaf", b: "#222222" } ]
++
++                            T.AbstractButton {
++                                id: tile
++
++                                required property var modelData
++                                readonly property bool selected: page2.scheme === modelData.value
++
++                                width: VLCStyle.dp(116, VLCStyle.scale)
++                                height: VLCStyle.dp(157, VLCStyle.scale)
++                                focusPolicy: Qt.StrongFocus
++                                Keys.onReturnPressed: clicked()
++
++                                onClicked: veyloConfig.setColorScheme(modelData.value)
++
++                                contentItem: Column {
++                                    spacing: VLCStyle.dp(22, VLCStyle.scale)
++
++                                    Rectangle {
++                                        width: tile.width
++                                        height: tile.width
++                                        radius: VLCStyle.dp(19, VLCStyle.scale)
++                                        color: "transparent"
++                                        border.width: tile.selected ? VLCStyle.dp(4, VLCStyle.scale)
++                                                                    : (tile.hovered || tile.visualFocus ? VLCStyle.dp(2, VLCStyle.scale) : 0)
++                                        border.color: tile.selected ? theme.accent : theme.border
++
++                                        // amostra: metade de cima com a cor "a", de baixo com "b"
++                                        Rectangle {
++                                            anchors.centerIn: parent
++                                            width: VLCStyle.dp(100, VLCStyle.scale)
++                                            height: width
++                                            radius: VLCStyle.dp(12, VLCStyle.scale)
++                                            gradient: Gradient {
++                                                GradientStop { position: 0.0; color: tile.modelData.a }
++                                                GradientStop { position: 0.4999; color: tile.modelData.a }
++                                                GradientStop { position: 0.5; color: tile.modelData.b }
++                                                GradientStop { position: 1.0; color: tile.modelData.b }
++                                            }
++                                        }
++                                    }
++
++                                    T.Label {
++                                        width: tile.width
++                                        horizontalAlignment: Text.AlignHCenter
++                                        text: tile.modelData.text
++                                        color: tile.selected ? theme.fg.primary : theme.fg.secondary
++                                        font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++                                        font.weight: Font.Light
++                                    }
++                                }
++                            }
++                        }
++                    }
++
++                    Row {
++                        Layout.alignment: Qt.AlignHCenter
++                        Layout.topMargin: VLCStyle.dp(64, VLCStyle.scale)
++                        spacing: VLCStyle.dp(16, VLCStyle.scale)
++
++                        Repeater {
++                            model: veyloConfig.accentPresets()
++
++                            T.AbstractButton {
++                                id: dot
++
++                                required property var modelData
++                                readonly property bool selected: page2.accentId === modelData.id
++
++                                width: VLCStyle.dp(64, VLCStyle.scale)
++                                height: width
++                                focusPolicy: Qt.StrongFocus
++                                Keys.onReturnPressed: clicked()
++
++                                onClicked: veyloConfig.setAccent(modelData.id)
++
++                                Widgets.ToolTipExt {
++                                    visible: dot.hovered
++                                    delay: 300
++                                    text: dot.modelData.label
++                                }
++
++                                background: Rectangle {
++                                    radius: width / 2
++                                    color: "transparent"
++                                    border.width: dot.selected ? VLCStyle.dp(4, VLCStyle.scale)
++                                                               : (dot.hovered || dot.visualFocus ? VLCStyle.dp(2, VLCStyle.scale) : 0)
++                                    border.color: dot.selected ? dot.modelData.color : theme.border
++
++                                    Rectangle {
++                                        anchors.centerIn: parent
++                                        width: VLCStyle.dp(40, VLCStyle.scale)
++                                        height: width
++                                        radius: width / 2
++                                        color: dot.modelData.color
++                                    }
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++
++            // [figma] 3: "Learn the basic keyboard shortcuts." 24/400, duas colunas
++            // de seis atalhos (nome 16/300, teclas em chips)
++            Item {
++                id: page3
++                Layout.fillWidth: true
++                Layout.fillHeight: true
++
++                readonly property var shortcuts: [
++                    [ { text: qsTr("Play / Pause"), keys: [ "key-play-pause" ] },
++                      { text: qsTr("Seek Backward / Forward"), keys: [ "key-jump-extrashort", "key-jump+extrashort" ] },
++                      { text: qsTr("Previous / Next Item"), keys: [ "key-prev", "key-next" ] },
++                      { text: qsTr("Previous / Next Frame"), keys: [ "key-frame-previous", "key-frame-next" ] },
++                      { text: qsTr("Cycle Subtitle Track"), keys: [ "key-subtitle-track" ] },
++                      { text: qsTr("Cycle Audio Track"), keys: [ "key-audio-track" ] } ],
++                    [ { text: qsTr("Toggle Fullscreen"), keys: [ "key-toggle-fullscreen" ] },
++                      { text: qsTr("Increase / Decrease Volume"), keys: [ "key-vol-up", "key-vol-down" ] },
++                      { text: qsTr("Show / Hide Queue"), fixed: [ "Ctrl+l" ] },
++                      { text: qsTr("Open Settings"), fixed: [ "Ctrl+p" ] },
++                      { text: qsTr("Take a Snapshot"), keys: [ "key-snapshot" ] },
++                      { text: qsTr("Record"), keys: [ "key-record" ] } ]
++                ]
++
++                ColumnLayout {
++                    anchors.fill: parent
++                    anchors.topMargin: VLCStyle.dp(56, VLCStyle.scale)
++                    anchors.leftMargin: VLCStyle.dp(62, VLCStyle.scale)
++                    anchors.rightMargin: VLCStyle.dp(62, VLCStyle.scale)
++                    spacing: 0
++
++                    T.Label {
++                        Layout.alignment: Qt.AlignHCenter
++                        text: qsTr("Learn the basic keyboard shortcuts.")
++                        color: theme.fg.secondary
++                        font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
++                    }
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        Layout.topMargin: VLCStyle.dp(48, VLCStyle.scale)
++                        spacing: VLCStyle.dp(64, VLCStyle.scale)
++
++                        Repeater {
++                            model: page3.shortcuts
++
++                            ColumnLayout {
++                                id: column
++
++                                required property var modelData
++
++                                Layout.fillWidth: true
++                                Layout.alignment: Qt.AlignTop
++                                spacing: VLCStyle.dp(24, VLCStyle.scale)
++
++                                Repeater {
++                                    model: column.modelData
++
++                                    RowLayout {
++                                        id: shortcutRow
++
++                                        required property var modelData
++                                        // uma lista de teclas por ação (ex.: anterior / próxima)
++                                        readonly property var sequences: (modelData.fixed
++                                            ?? modelData.keys.map((k) => veyloConfig.hotkey(k)))
++                                            .filter((s) => s !== "")
++
++                                        Layout.fillWidth: true
++                                        visible: sequences.length > 0
++                                        spacing: VLCStyle.dp(12, VLCStyle.scale)
++
++                                        T.Label {
++                                            Layout.preferredWidth: VLCStyle.dp(230, VLCStyle.scale)
++                                            text: shortcutRow.modelData.text
++                                            elide: Text.ElideRight
++                                            color: theme.fg.primary
++                                            font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++                                            font.weight: Font.Light
++                                        }
++
++                                        Repeater {
++                                            model: shortcutRow.sequences
++
++                                            RowLayout {
++                                                id: sequence
++
++                                                required property string modelData
++                                                required property int index
++
++                                                spacing: VLCStyle.dp(6, VLCStyle.scale)
++
++                                                T.Label {
++                                                    visible: sequence.index > 0
++                                                    text: "/"
++                                                    color: theme.fg.secondary
++                                                    font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++                                                }
++
++                                                Repeater {
++                                                    model: root.keyParts(sequence.modelData)
++                                                    KeyChip {
++                                                        required property string modelData
++                                                        text: modelData
++                                                    }
++                                                }
++                                            }
++                                        }
++
++                                        Item { Layout.fillWidth: true }
++                                    }
++                                }
++                            }
++                        }
++                    }
++
++                    Item { Layout.fillHeight: true }
++                }
++            }
++        }
++
++        // rodapé: pontos das páginas, Skip, Back e Next/Finish
++        Item {
++            id: footer
++
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.bottom: parent.bottom
++            anchors.margins: VLCStyle.dp(32, VLCStyle.scale)
++            height: VLCStyle.dp(56, VLCStyle.scale)
++
++            T.Label {
++                anchors.left: parent.left
++                anchors.verticalCenter: parent.verticalCenter
++                visible: root.page === 2
++                text: qsTr("Find the full list in Settings ▸ Controls.")
++                color: theme.fg.secondary
++                font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++            }
++
++            Row {
++                anchors.centerIn: parent
++                spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                Repeater {
++                    model: root.pageCount
++
++                    Rectangle {
++                        required property int index
++                        width: VLCStyle.dp(8, VLCStyle.scale)
++                        height: width
++                        radius: width / 2
++                        color: index === root.page ? theme.accent : theme.border
++                    }
++                }
++            }
++
++            Row {
++                anchors.right: parent.right
++                anchors.verticalCenter: parent.verticalCenter
++                spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                OnboardingButton {
++                    visible: root.page === 0
++                    text: qsTr("Skip")
++                    onClicked: root.finish()
++                }
++
++                OnboardingButton {
++                    visible: root.page > 0
++                    text: qsTr("Back")
++                    onClicked: root.page -= 1
++                }
++
++                OnboardingButton {
++                    primary: true
++                    text: root.page === root.pageCount - 1 ? qsTr("Finish") : qsTr("Next")
++                    onClicked: {
++                        if (root.page === root.pageCount - 1)
++                            root.finish()
++                        else
++                            root.page += 1
++                    }
++                }
++            }
++        }
++    }
++
++    // [figma] botões 100x32, raio 6, texto 16/600; Next na cor de destaque
++    component OnboardingButton: T.AbstractButton {
++        id: btn
++
++        property bool primary: false
++
++        implicitWidth: Math.max(VLCStyle.dp(100, VLCStyle.scale), label.implicitWidth + VLCStyle.dp(32, VLCStyle.scale))
++        implicitHeight: VLCStyle.dp(32, VLCStyle.scale)
++        focusPolicy: Qt.StrongFocus
++
++        Keys.onReturnPressed: clicked()
++        Keys.onEnterPressed: clicked()
++
++        background: Rectangle {
++            radius: VLCStyle.dp(6, VLCStyle.scale)
++            color: btn.primary ? (btn.hovered ? Qt.lighter(theme.accent, 1.1) : theme.accent)
++                               : (btn.hovered ? Qt.lighter(panelTheme.bg.secondary, 1.2) : panelTheme.bg.secondary)
++            border.width: btn.visualFocus ? VLCStyle.dp(2, VLCStyle.scale) : 0
++            border.color: theme.fg.primary
++        }
++
++        contentItem: T.Label {
++            id: label
++            text: btn.text
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++            color: btn.primary ? "#161616" : theme.fg.secondary
++            font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
++            font.weight: Font.DemiBold
++        }
++    }
++
++    // tecla em forma de "chip"
++    component KeyChip: Rectangle {
++        property alias text: keyLabel.text
++
++        implicitWidth: Math.max(keyLabel.implicitWidth + VLCStyle.dp(20, VLCStyle.scale), VLCStyle.dp(32, VLCStyle.scale))
++        implicitHeight: VLCStyle.dp(32, VLCStyle.scale)
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++        color: panelTheme.bg.secondary
++        border.width: VLCStyle.dp(1, VLCStyle.scale)
++        border.color: theme.border
++
++        T.Label {
++            id: keyLabel
++            anchors.centerIn: parent
++            color: theme.fg.primary
++            font.pixelSize: VLCStyle.dp(14, VLCStyle.scale)
++        }
++    }
++
++    // "Shift+s" -> ["SHIFT", "S"]; setas viram símbolos
++    function keyParts(seq) {
++        if (!seq)
++            return []
++        const names = { "Space": qsTr("Space"), "Left": "←", "Right": "→", "Up": "↑", "Down": "↓",
++                        "Shift": "SHIFT", "Ctrl": "CTRL", "Alt": "ALT", "Meta": "META",
++                        "Page Up": "PgUp", "Page Down": "PgDn", "Esc": "Esc" }
++        // "+" sozinho também é uma tecla
++        const parts = seq === "+" ? ["+"] : seq.split("+").map((p) => p === "" ? "+" : p)
++        return parts.map((p) => names[p] ?? (p.length === 1 ? p.toUpperCase() : p))
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+index c70c433..819002b 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+@@ -25,6 +25,7 @@ QtObject {
+             { title: qsTr("Startup"), rows: [
+                 { type: "toggle", label: qsTr("Show confirmation and error dialogs"), var: "qt-error-dialogs" },
+                 { type: "toggle", label: qsTr("Check for updates automatically"), var: "qt-updates-notif" },
++                { type: "action", label: qsTr("Show the welcome screens again"), button: qsTr("Show"), action: "onboarding" },
+             ]},
+             { title: qsTr("Diagnostics"), rows: [
+                 { type: "toggle", label: qsTr("Save a log"), var: "file-logging" },
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+index d34657f..a4e8ef8 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -81,6 +81,10 @@ FocusScope {
+         case "resetAll":
+             veyloConfig.resetAll()
+             break
++        case "onboarding":
++            root.close()
++            DialogsProvider.firstRunDialog()
++            break
+         }
+     }
+ 
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.cpp b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
+index b5f3977..dfb3776 100644
+--- a/modules/gui/qt/dialogs/veylo/veylo_config.cpp
++++ b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
+@@ -14,10 +14,13 @@
+ #include "maininterface/mainctx.hpp"
+ #include "util/color_scheme_model.hpp"
+ #include "style/veylotokens.hpp"
++#include "medialibrary/medialib.hpp"
+ 
+ #include <vlc_common.h>
+ #include <vlc_configuration.h>
+ #include <vlc_plugin.h>
++#include <vlc_media_library.h>
++#include <vlc_url.h>
+ 
+ #include <QDesktopServices>
+ #include <QDir>
+@@ -304,6 +307,58 @@ void VeyloConfig::saveNow()
+         config_SaveConfigFile(m_ctx->getIntf());
+ }
+ 
++QString VeyloConfig::defaultMediaFolder() const
++{
++    char *dir = config_GetUserDir(VLC_VIDEOS_DIR);
++    const QString v = qfu(dir);
++    free(dir);
++    return v;
++}
++
++QString VeyloConfig::browseFolder(const QString &current) const
++{
++    const QString start = current.isEmpty() ? QDir::homePath() : current;
++    return QFileDialog::getExistingDirectory(nullptr, qtr("Choose a folder"), start);
++}
++
++// tecla de um atalho do VLC ("key-play-pause" -> "Space"); só a primeira
++// quando há várias separadas por tabulação
++QString VeyloConfig::hotkey(const QString &name) const
++{
++    char *s = config_GetPsz(qtu(name));
++    const QString v = qfu(s).section(QLatin1Char('\t'), 0, 0);
++    free(s);
++    return v;
++}
++
++/* Fim do onboarding: marca a primeira execução como feita (no lugar do
++ * assistente antigo do VLC) e põe a pasta escolhida na biblioteca. As pastas
++ * Vídeos e Música já entram sozinhas (MediaLib::addDefaultFoldersOnce). */
++void VeyloConfig::finishOnboarding(const QString &mediaFolder)
++{
++    config_PutInt("qt-privacy-ask", 0);
++
++    if (m_ctx)
++    {
++        qt_intf_t *intf = m_ctx->getIntf();
++        vlc_medialibrary_t *ml = vlc_ml_instance_get(intf);
++        const QString folder = QDir::cleanPath(mediaFolder.trimmed());
++        if (ml && !mediaFolder.trimmed().isEmpty() && QDir(folder).exists()
++            && folder != QDir::cleanPath(defaultMediaFolder()))
++        {
++            char *mrl = vlc_path2uri(qtu(folder), nullptr);
++            if (mrl)
++            {
++                vlc_ml_add_folder(ml, mrl);
++                free(mrl);
++            }
++        }
++        if (MediaLib *medialib = m_ctx->getMediaLibrary())
++            medialib->reload();
++    }
++    saveNow();
++}
++
+ void VeyloConfig::scheduleSave()
+ {
+     m_saveTimer.start();
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.hpp b/modules/gui/qt/dialogs/veylo/veylo_config.hpp
+index 2054d58..c22e334 100644
+--- a/modules/gui/qt/dialogs/veylo/veylo_config.hpp
++++ b/modules/gui/qt/dialogs/veylo/veylo_config.hpp
+@@ -61,6 +61,12 @@ public:
+     Q_INVOKABLE QString browse(const QString &name, const QString &current) const;
+     Q_INVOKABLE void saveNow();
+ 
++    // onboarding (primeira execução)
++    Q_INVOKABLE QString defaultMediaFolder() const;
++    Q_INVOKABLE QString browseFolder(const QString &current) const;
++    Q_INVOKABLE QString hotkey(const QString &name) const;
++    Q_INVOKABLE void finishOnboarding(const QString &mediaFolder);
++
+ signals:
+     void ctxChanged();
+     void revisionChanged();
+diff --git a/modules/gui/qt/maininterface/mainctx.cpp b/modules/gui/qt/maininterface/mainctx.cpp
+index 089d4b2..67e555a 100644
+--- a/modules/gui/qt/maininterface/mainctx.cpp
++++ b/modules/gui/qt/maininterface/mainctx.cpp
+@@ -270,10 +270,8 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
+ 
+     if( var_InheritBool( p_intf, "qt-privacy-ask") )
+     {
+-        //postpone dialog call, as composition might not be ready yet
+-        QMetaObject::invokeMethod(this, [](){
+-            THEDP->firstRunDialog();
+-        }, Qt::QueuedConnection);
++        // VEYLO: a primeira execução abre o onboarding do MainInterface.qml
++        // (MainCtx.hasFirstrun), que fica pronto só depois deste ponto
+     }
+     else if (m_medialib)
+     {
+diff --git a/modules/gui/qt/maininterface/qml/MainInterface.qml b/modules/gui/qt/maininterface/qml/MainInterface.qml
+index e4effd9..3e289b5 100644
+--- a/modules/gui/qt/maininterface/qml/MainInterface.qml
++++ b/modules/gui/qt/maininterface/qml/MainInterface.qml
+@@ -249,6 +249,40 @@ Item {
+             }
+         }
+ 
++        // VEYLO: onboarding (Figma "Onboarding") na primeira execução, no
++        // lugar do assistente antigo do VLC
++        Loader {
++            id: veyloOnboardingLoader
++
++            anchors.fill: parent
++            z: 99
++            active: false
++            source: "qrc:///qt/qml/VLC/Dialogs/VeyloOnboarding.qml"
++
++            function show() {
++                active = true
++                item.open()
++            }
++
++            Connections {
++                target: DialogsProvider
++
++                function onShowVeyloOnboarding() {
++                    veyloOnboardingLoader.show()
++                }
++            }
++
++            Connections {
++                target: veyloOnboardingLoader.item
++                function onFinished() { veyloOnboardingLoader.active = false }
++            }
++
++            Component.onCompleted: {
++                if (MainCtx.hasFirstrun)
++                    Qt.callLater(veyloOnboardingLoader.show)
++            }
++        }
++
+         Loader {
+             id: playlistWindowLoader
+             asynchronous: true
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index 97f78bd..e2defd5 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -647,7 +647,8 @@ qml_modules += {
+         'dialogs/toolbar/qml/ToolbarEditorButtonList.qml',
+         'dialogs/veylo/qml/VeyloSettingRow.qml',
+         'dialogs/veylo/qml/VeyloSettingsModel.qml',
+-        'dialogs/veylo/qml/VeyloSettingsPanel.qml'
++        'dialogs/veylo/qml/VeyloSettingsPanel.qml',
++        'dialogs/veylo/qml/VeyloOnboarding.qml'
+     ),
+ }
+ 

@@ -42,8 +42,10 @@ O VEYLO **não é um produto oficial do VideoLAN** nem tem ligação com o proje
 - **Configurações organizadas:** categorias com nomes simples e busca.
 - **Miniaturas na barra de progresso:** uma imagem do vídeo acima do tempo ao
   passar o mouse.
-- **Mais adiante:** linha do tempo de legendas, predefinições por série, modo
-  de personalização da interface e onboarding.
+- **Onboarding:** telas de boas-vindas na primeira execução para escolher a
+  pasta de mídia, o tema, a cor de destaque e conhecer os atalhos básicos.
+- **Mais adiante:** linha do tempo de legendas, predefinições por série e modo
+  de personalização da interface.
 
 O roteiro completo está em [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
