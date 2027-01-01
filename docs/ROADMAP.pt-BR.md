@@ -49,7 +49,8 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Seletor de tema e de cor de destaque, aplicado na hora (`patches/0028`)
 
 ## Fase 8: extras
-- [ ] Modo de personalização (arrastar e soltar) com perfis
+- [x] Modo de personalização com perfis (`patches/0036`): arrastar e soltar botões na barra de cima e na de controles, barra de progresso em linha própria, layouts salvos como perfis e trocados em Tools ▸ Profile
+- [ ] Itens de personalização desenhados no Figma que ainda não têm função pronta no VLC: HDR, zoom, pulos de 15 s, miniatura, nome da playlist, replay, favorito
 - [x] Onboarding (`patches/0032`): boas-vindas e pasta de mídia, tema e cor de destaque, atalhos básicos; substitui o assistente de primeira execução do VLC e pode ser reaberto em Configurações ▸ General
 - [x] Linha do tempo de legendas e predefinições por série (`patches/0033`): as falas do arquivo de legenda numa faixa em volta do tempo atual, arrastar para mudar o atraso, "Line starts now" para acertar uma fala; atraso e tamanho guardados por pasta (temporada/série)
 - [ ] Diálogo "Adicionar legendas à pasta" do Figma (uma legenda para cada episódio)

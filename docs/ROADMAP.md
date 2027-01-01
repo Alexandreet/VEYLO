@@ -49,7 +49,8 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Theme and accent color picker, applied instantly (`patches/0028`)
 
 ## Phase 8: extras
-- [ ] Customization mode (drag and drop) with profiles
+- [x] Customization mode with profiles (`patches/0036`): drag and drop buttons on the top bar and the control bar, give the progress bar its own line, save layouts as profiles and switch them in Tools ▸ Profile
+- [ ] Customization items drawn in Figma without a VLC feature behind them yet: HDR, zoom, 15 s skips, thumbnail, playlist name, replay, favorite
 - [x] Onboarding (`patches/0032`): welcome and media folder, theme and accent color, basic keyboard shortcuts; replaces VLC's first-run wizard and can be shown again from Settings ▸ General
 - [x] Subtitle timeline and per-show presets (`patches/0033`): the lines of the subtitle file on a strip around the current time, drag to shift the delay, "Line starts now" to sync a line; delay and size remembered per folder (season/show)
 - [ ] "Add subtitles to folder" dialog from Figma (match a subtitle file to each episode)

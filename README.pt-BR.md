@@ -115,10 +115,19 @@ para ver de novo em Configurações ▸ General.
 
 <p align="center"><img src="docs/img/fase8-onboarding.png" width="720" alt="Telas de boas-vindas"></p>
 
+### Personalizar o player
+
+Tools ▸ **Customize Player** deixa a barra de cima e a de controles editáveis:
+arraste botões entre elas, traga novos da caixa do meio ou dê uma linha própria
+à barra de progresso. Nada é gravado até você apertar Save. Os layouts ficam
+salvos como **perfis** (um para filmes, outro para música...) e são trocados em
+Tools ▸ Profile.
+
+<p align="center"><img src="docs/img/fase8-personalizacao.png" width="720" alt="Modo de personalização"></p>
+
 ### Em seguida
 
-Modo de personalização da interface, o diálogo "adicionar legendas à pasta" e
-pacote Flatpak. O roteiro completo está em
+O diálogo "adicionar legendas à pasta" e o pacote Flatpak. O roteiro completo está em
 [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
 ## Status
