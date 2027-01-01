@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Fri, 1 Jan 2027 22:59:05 +0000
+Subject: [PATCH] spdif: VEYLO decodes AC-3, E-AC-3, DTS and TrueHD unless
+ passthrough is on
+
+VLC 4 tries the pass-through decoder first. PipeWire can accept the
+bitstream on an HDMI/SPDIF device that then plays it as silence, and no
+error comes back, so VLC never falls back to decoding. The "spdif" option,
+obsolete on Linux, is back and off by default. Settings > Audio > Output
+has a switch for it.
+---
+ modules/codec/spdif.c                                  |  8 ++++++++
+ .../gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml    |  1 +
+ src/libvlc-module.c                                    | 10 ++++++----
+ 3 files changed, 15 insertions(+), 4 deletions(-)
+
+diff --git a/modules/codec/spdif.c b/modules/codec/spdif.c
+index 7c97869..f4ac7cb 100644
+--- a/modules/codec/spdif.c
++++ b/modules/codec/spdif.c
+@@ -64,6 +64,14 @@ OpenDecoder(vlc_object_t *p_this)
+     case VLC_CODEC_MLP:
+     case VLC_CODEC_TRUEHD:
+     case VLC_CODEC_DTS:
++#if !defined(__ANDROID__) && !defined(__APPLE__) && !defined(_WIN32)
++        /* VEYLO: PipeWire and PulseAudio can accept a bitstream that the
++         * device then plays as silence, and nothing reports the failure. So
++         * decode by default and pass through only if the user asks for it. */
++        if (!p_dec->obj.force && !var_InheritBool(p_dec, "spdif"))
++            return VLC_EGENERIC;
++#endif
++        break;
+     case VLC_CODEC_SPDIFL:
+     case VLC_CODEC_SPDIFB:
+         /* Enabled by default */
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+index 819002b..e960246 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+@@ -185,6 +185,7 @@ QtObject {
+                 { type: "toggle", label: qsTr("Enable audio"), var: "audio" },
+                 { type: "choice", label: qsTr("Output module"), var: "aout" },
+                 { type: "choice", label: qsTr("Speaker setup"), var: "stereo-mode" },
++                { type: "toggle", label: qsTr("HDMI/SPDIF passthrough"), var: "spdif" },
+             ]},
+             { title: qsTr("Volume"), rows: [
+                 { type: "segmented", label: qsTr("Maximum volume"), var: "qt-max-volume",
+diff --git a/src/libvlc-module.c b/src/libvlc-module.c
+index d5a8346..c1cd273 100644
+--- a/src/libvlc-module.c
++++ b/src/libvlc-module.c
+@@ -184,6 +184,12 @@ static const char *ppsz_roles_text[] = {
+ #define SPDIF_TEXT N_("Force S/PDIF support")
+ #define SPDIF_LONGTEXT N_( \
+     "This option should be used when the audio output can't negotiate S/PDIF support.")
++#else
++/* VEYLO: opt-in, see modules/codec/spdif.c */
++#define SPDIF_TEXT N_("HDMI/SPDIF audio passthrough")
++#define SPDIF_LONGTEXT N_( \
++    "Send AC-3, E-AC-3, DTS and TrueHD audio undecoded to the audio output. " \
++    "Only for receivers and TVs that decode these formats themselves.")
+ #endif
+ 
+ #define FORCE_DOLBY_TEXT N_("Force detection of Dolby Surround")
+@@ -1626,11 +1632,7 @@ vlc_module_begin ()
+     add_bool( "volume-save", true, VOLUME_SAVE_TEXT, NULL )
+     add_bool( "audio-time-stretch", true, AUDIO_TIME_STRETCH_TEXT,
+                 AUDIO_TIME_STRETCH_LONGTEXT )
+-#if defined(__ANDROID__) || defined(__APPLE__) || defined(_WIN32)
+     add_bool( "spdif", false, SPDIF_TEXT, SPDIF_LONGTEXT )
+-#else
+-    add_obsolete_bool("spdif") /* since 4.0.0 */
+-#endif
+     add_integer( "force-dolby-surround", 0, FORCE_DOLBY_TEXT,
+                  FORCE_DOLBY_LONGTEXT )
+         change_integer_list( pi_force_dolby_values, ppsz_force_dolby_descriptions )
