@@ -51,7 +51,8 @@ Planned build order. Each phase delivers something usable before the next one.
 ## Phase 8: extras
 - [ ] Customization mode (drag and drop) with profiles
 - [x] Onboarding (`patches/0032`): welcome and media folder, theme and accent color, basic keyboard shortcuts; replaces VLC's first-run wizard and can be shown again from Settings ▸ General
-- [ ] Subtitle timeline and per-show presets
+- [x] Subtitle timeline and per-show presets (`patches/0033`): the lines of the subtitle file on a strip around the current time, drag to shift the delay, "Line starts now" to sync a line; delay and size remembered per folder (season/show)
+- [ ] "Add subtitles to folder" dialog from Figma (match a subtitle file to each episode)
 - [x] Seek-bar thumbnails: a small picture of the video above the time while hovering (`patches/0031`, local files; can be turned off in Interface ▸ Playback Controls)
 
 ## Phase 9: Flatpak distribution

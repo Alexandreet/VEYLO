@@ -67,7 +67,10 @@ em menus e janelas:
 - **Legendas:** escolher a faixa, abrir arquivo de legenda, atraso da legenda
   principal e da secundária, velocidade da legenda e **aparência** (tamanho,
   cor, contorno e fundo), aplicada na hora. Também pode mudar o estilo de
-  legendas ASS/SSA (comuns em MKV), se você quiser.
+  legendas ASS/SSA (comuns em MKV), se você quiser. Uma **linha do tempo de
+  legendas** mostra as falas do arquivo em volta do tempo atual: arraste até
+  sincronizar ou marque uma fala e aperte "Line starts now". Atraso e tamanho
+  podem ser **lembrados por pasta da série**.
 - **Áudio:** faixa, atraso do áudio, **equalizador embutido**, **compressor** e
   **reverb**.
 - **Vídeo:** faixa e **ajustes de imagem** (brilho, contraste, saturação, matiz,
@@ -114,8 +117,8 @@ para ver de novo em Configurações ▸ General.
 
 ### Em seguida
 
-Linha do tempo de legendas, predefinições por série, modo de personalização da
-interface e pacote Flatpak. O roteiro completo está em
+Modo de personalização da interface, o diálogo "adicionar legendas à pasta" e
+pacote Flatpak. O roteiro completo está em
 [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
 ## Status

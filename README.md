@@ -68,7 +68,9 @@ through menus and dialogs:
 - **Subtitles:** pick a track, open a subtitle file, main and secondary
   subtitle delay, subtitle speed, and **appearance** (size, color, outline and
   background), applied right away. Can also restyle ASS/SSA subtitles (common in
-  MKV) when you choose to.
+  MKV) when you choose to. A **subtitle timeline** shows the lines of the
+  subtitle file around the current time: drag them into sync or mark a line and
+  press "Line starts now". Delay and size can be **remembered per show folder**.
 - **Audio:** track, audio delay, a **built-in equalizer**, **compressor** and
   **reverb**.
 - **Video:** track and **picture adjustments** (brightness, contrast,
@@ -115,7 +117,7 @@ from Settings ▸ General.
 
 ### Coming next
 
-A subtitle timeline, per-show presets, an interface customization mode and a
+An interface customization mode, the "add subtitles to a folder" dialog and a
 Flatpak package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Status
