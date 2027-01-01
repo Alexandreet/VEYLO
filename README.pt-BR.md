@@ -67,7 +67,7 @@ em menus e janelas:
 - **Legendas:** escolher a faixa, abrir arquivo de legenda, atraso da legenda
   principal e da secundária, velocidade da legenda e **aparência** (tamanho,
   cor, contorno e fundo), aplicada na hora. Também pode mudar o estilo de
-  legendas ASS/SSA e em imagem (PGS, de Blu-ray), comuns em MKV, se você quiser.
+  legendas ASS/SSA (comuns em MKV), se você quiser.
 - **Áudio:** faixa, atraso do áudio, **equalizador embutido**, **compressor** e
   **reverb**.
 - **Vídeo:** faixa e **ajustes de imagem** (brilho, contraste, saturação, matiz,

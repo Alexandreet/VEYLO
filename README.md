@@ -67,8 +67,8 @@ through menus and dialogs:
 
 - **Subtitles:** pick a track, open a subtitle file, main and secondary
   subtitle delay, subtitle speed, and **appearance** (size, color, outline and
-  background), applied right away. Can also restyle ASS/SSA and image
-  (PGS, Blu-ray) subtitles, common in MKV, when you choose to.
+  background), applied right away. Can also restyle ASS/SSA subtitles (common in
+  MKV) when you choose to.
 - **Audio:** track, audio delay, a **built-in equalizer**, **compressor** and
   **reverb**.
 - **Video:** track and **picture adjustments** (brightness, contrast,
