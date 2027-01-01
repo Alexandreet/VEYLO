@@ -33,7 +33,7 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Subtitles, Audio, Video and Playback tabs (`patches/0015`)
 - [x] 10-band equalizer with presets in the Audio panel (`patches/0016`)
 - [x] Compressor, reverb and image adjustments in the panel (`patches/0019`)
-- [x] Subtitle and audio sync in the sidebar (`patches/0015`) and subtitle appearance: size, color, outline and background (`patches/0019`)
+- [x] Subtitle and audio sync in the sidebar (`patches/0015`) and subtitle appearance: size, color, outline and background (`patches/0019`), also for image (PGS) and ASS subtitles (`patches/0034`)
 
 ## Phase 6: library
 - [x] Icon rail (`patches/0020`): Home, Videos, Music, Network and Discover

@@ -33,7 +33,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Abas de Legendas, Áudio, Vídeo e Reprodução (`patches/0015`)
 - [x] Equalizador de 10 bandas com presets no painel de Áudio (`patches/0016`)
 - [x] Compressor, reverb e ajustes de imagem no painel (`patches/0019`)
-- [x] Sincronização de legendas e áudio na barra lateral (`patches/0015`) e aparência das legendas: tamanho, cor, contorno e fundo (`patches/0019`)
+- [x] Sincronização de legendas e áudio na barra lateral (`patches/0015`) e aparência das legendas: tamanho, cor, contorno e fundo (`patches/0019`), também nas legendas em imagem (PGS) e ASS (`patches/0034`)
 
 ## Fase 6: biblioteca
 - [x] Trilho de ícones (`patches/0020`): Início, Vídeos, Música, Rede e Descobrir
