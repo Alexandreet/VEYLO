@@ -1,0 +1,700 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Fri, 1 Jan 2027 22:49:09 +0000
+Subject: [PATCH] VEYLO: apply the subtitle appearance to image (PGS) and
+ positioned ASS subtitles
+
+Subtitles in image form (PGS from Blu-ray, DVB, XSUB) ignored every
+appearance option. The avcodec subtitle decoder now rebuilds them from
+the brightness of the image: letters get the chosen color, a new outline
+and background are drawn, and sub-text-scale resizes them.
+
+ASS: libass' selective style override skips lines with \pos and keeps
+inline colors. Lines now go to a second track whose styles follow the
+sidebar, with the color tags removed. Drawings, clipped and rotated signs
+keep the author's look.
+
+Text subtitles: with ssa-veylo-override on, colors inside the text
+(<font color>) also give way to the chosen ones.
+---
+ modules/codec/avcodec/subtitle.c           | 334 +++++++++++++++++++++
+ modules/codec/libass.c                     | 195 ++++++++++--
+ modules/gui/qt/player/qml/VeyloSidebar.qml |   2 +-
+ modules/text_renderer/freetype/freetype.c  |  17 ++
+ 4 files changed, 522 insertions(+), 26 deletions(-)
+
+diff --git a/modules/codec/avcodec/subtitle.c b/modules/codec/avcodec/subtitle.c
+index eee99e9..f75b6c4 100644
+--- a/modules/codec/avcodec/subtitle.c
++++ b/modules/codec/avcodec/subtitle.c
+@@ -27,10 +27,12 @@
+ # include "config.h"
+ #endif
+ #include <assert.h>
++#include <math.h>
+ 
+ #include <vlc_common.h>
+ #include <vlc_codec.h>
+ #include <vlc_avcodec.h>
++#include <vlc_configuration.h>
+ 
+ #include <libavcodec/avcodec.h>
+ #include <libavutil/mem.h>
+@@ -317,6 +319,336 @@ static subpicture_region_t *ConvertRegionRGBA(AVSubtitleRect *ffregion)
+     return region;
+ }
+ 
++/*****************************************************************************
++ * VEYLO: aparência das legendas da barra lateral nas legendas em imagem
++ * (PGS de Blu-ray, DVB, XSUB). Não há texto para redesenhar, então a forma
++ * das letras é tirada do brilho da imagem: o que é claro é letra, o que é
++ * escuro é contorno ou sombra do autor. Lido a cada legenda.
++ *****************************************************************************/
++typedef struct
++{
++    bool  override;    /* trocar cor, contorno e fundo */
++    float scale;       /* tamanho, 1.0 = original */
++    float rgb[3];
++    float outline;     /* fração da altura da letra */
++    float background;  /* opacidade, 0 a 1 */
++} veylo_style_t;
++
++static int64_t VeyloConfig(const char *name, int64_t def)
++{
++    /* as opções são de outros módulos, que podem não estar instalados */
++    return config_GetType(name) != 0 ? config_GetInt(name) : def;
++}
++
++static bool VeyloReadStyle(veylo_style_t *st)
++{
++    const int64_t scale = VeyloConfig("sub-text-scale", 100);
++    const int64_t color = VeyloConfig("freetype-color", 0xFFFFFF);
++
++    st->override   = VeyloConfig("ssa-veylo-override", 0) != 0;
++    st->scale      = VLC_CLIP(scale, 10, 500) / 100.f;
++    st->rgb[0]     = (color >> 16) & 0xFF;
++    st->rgb[1]     = (color >>  8) & 0xFF;
++    st->rgb[2]     = color & 0xFF;
++    st->outline    = VLC_CLIP(VeyloConfig("freetype-outline-thickness", 4), 0, 50) / 100.f;
++    st->background = VLC_CLIP(VeyloConfig("freetype-background-opacity", 0), 0, 255) / 255.f;
++    return st->override || scale != 100;
++}
++
++/* Redimensiona (bilinear) um plano de n canais */
++static float *VeyloResize(const float *src, int w, int h, int n, int nw, int nh)
++{
++    float *dst = vlc_alloc((size_t)nw * nh, n * sizeof(*dst));
++    if (!dst)
++        return NULL;
++    for (int y = 0; y < nh; y++) {
++        const float fy = VLC_CLIP((y + .5f) * h / nh - .5f, 0.f, h - 1.f);
++        const int y0 = fy, y1 = __MIN(y0 + 1, h - 1);
++        for (int x = 0; x < nw; x++) {
++            const float fx = VLC_CLIP((x + .5f) * w / nw - .5f, 0.f, w - 1.f);
++            const int x0 = fx, x1 = __MIN(x0 + 1, w - 1);
++            for (int c = 0; c < n; c++) {
++#define PX(px, py) src[((size_t)(py) * w + (px)) * n + c]
++                const float top = PX(x0, y0) + (PX(x1, y0) - PX(x0, y0)) * (fx - x0);
++                const float bot = PX(x0, y1) + (PX(x1, y1) - PX(x0, y1)) * (fx - x0);
++#undef PX
++                dst[((size_t)y * nw + x) * n + c] = top + (bot - top) * (fy - y0);
++            }
++        }
++    }
++    return dst;
++}
++
++static bool VeyloRowHasText(const float *fill, int w, int y)
++{
++    for (int x = 0; x < w; x++)
++        if (fill[(size_t)y * w + x] > .25f)
++            return true;
++    return false;
++}
++
++static subpicture_region_t *VeyloNewRegion(const subpicture_region_t *model, int w, int h)
++{
++    video_format_t fmt;
++    video_format_Init(&fmt, VLC_CODEC_RGBA);
++    fmt.i_width  = fmt.i_visible_width  = w;
++    fmt.i_height = fmt.i_visible_height = h;
++
++    subpicture_region_t *out = subpicture_region_New(&fmt);
++    if (out) {
++        out->b_absolute  = model->b_absolute;
++        out->b_in_window = model->b_in_window;
++        out->i_align     = model->i_align;
++    }
++    return out;
++}
++
++/* Só o tamanho: mantém as cores do autor */
++static subpicture_region_t *VeyloScaleRegion(const subpicture_region_t *in, int nw, int nh)
++{
++    const int w = in->fmt.i_visible_width, h = in->fmt.i_visible_height;
++    const plane_t *p = &in->p_picture->p[0];
++    subpicture_region_t *out = NULL;
++    float *big = NULL;
++    /* alfa pré-multiplicado, senão as bordas ganham a cor do transparente */
++    float *src = vlc_alloc((size_t)w * h, 4 * sizeof(*src));
++    if (!src)
++        return NULL;
++    for (int y = 0; y < h; y++)
++        for (int x = 0; x < w; x++) {
++            const uint8_t *px = &p->p_pixels[y * p->i_pitch + x * 4];
++            float *d = &src[((size_t)y * w + x) * 4];
++            for (int c = 0; c < 3; c++)
++                d[c] = px[c] * px[3] / 255.f;
++            d[3] = px[3];
++        }
++
++    big = VeyloResize(src, w, h, 4, nw, nh);
++    if (big)
++        out = VeyloNewRegion(in, nw, nh);
++    if (out) {
++        plane_t *q = &out->p_picture->p[0];
++        for (int y = 0; y < nh; y++)
++            for (int x = 0; x < nw; x++) {
++                const float *s = &big[((size_t)y * nw + x) * 4];
++                uint8_t *px = &q->p_pixels[y * q->i_pitch + x * 4];
++                for (int c = 0; c < 3; c++)
++                    px[c] = s[3] > 0.f ? __MIN(s[c] * 255.f / s[3] + .5f, 255.f) : 0;
++                px[3] = s[3] + .5f;
++            }
++    }
++    free(big);
++    free(src);
++    return out;
++}
++
++/* Cor, contorno e fundo. Devolve em ox/oy onde a nova região começa em
++ * relação à antiga já redimensionada. */
++static subpicture_region_t *VeyloRestyleRegion(const subpicture_region_t *in,
++                                               const veylo_style_t *st, float scale,
++                                               int frame_h, int *ox, int *oy)
++{
++    const int w = in->fmt.i_visible_width, h = in->fmt.i_visible_height;
++    const plane_t *p = &in->p_picture->p[0];
++    subpicture_region_t *out = NULL;
++    float *fill = NULL, *text = NULL, *line = NULL;
++
++    /* o branco da legenda: o canal mais claro entre os pixels opacos */
++    int white = 0;
++    for (int y = 0; y < h; y++)
++        for (int x = 0; x < w; x++) {
++            const uint8_t *px = &p->p_pixels[y * p->i_pitch + x * 4];
++            if (px[3] >= 128)
++                white = __MAX(white, __MAX(px[0], __MAX(px[1], px[2])));
++        }
++    if (white < 64)
++        return NULL; /* nada claro: não dá para saber o que é letra */
++
++    fill = vlc_alloc((size_t)w * h, sizeof(*fill));
++    if (!fill)
++        return NULL;
++    int x0 = w, x1 = -1, y0 = h, y1 = -1;
++    for (int y = 0; y < h; y++)
++        for (int x = 0; x < w; x++) {
++            const uint8_t *px = &p->p_pixels[y * p->i_pitch + x * 4];
++            const int v = __MIN(white, __MAX(px[0], __MAX(px[1], px[2])));
++            const float f = (float)v / white * px[3] / 255.f;
++            fill[(size_t)y * w + x] = f;
++            if (f > .1f) {
++                x0 = __MIN(x0, x); x1 = __MAX(x1, x);
++                y0 = __MIN(y0, y); y1 = __MAX(y1, y);
++            }
++        }
++    if (x1 < x0)
++        goto end;
++
++    /* recorta no texto */
++    const int cw = x1 - x0 + 1, ch = y1 - y0 + 1;
++    for (int y = 0; y < ch; y++)
++        memmove(&fill[(size_t)y * cw], &fill[(size_t)(y + y0) * w + x0], cw * sizeof(*fill));
++
++    const int tw = __MAX(1, lroundf(cw * scale)), th = __MAX(1, lroundf(ch * scale));
++    text = VeyloResize(fill, cw, ch, 1, tw, th);
++    if (!text)
++        goto end;
++
++    /* altura da letra: a linha de texto mais alta, dentro do razoável */
++    int run = 0, tallest = 0;
++    for (int y = 0; y < th; y++) {
++        run = VeyloRowHasText(text, tw, y) ? run + 1 : 0;
++        tallest = __MAX(tallest, run);
++    }
++    const float ref = (frame_h > 0 ? frame_h : 1080) * scale;
++    const float em = VLC_CLIP((float)tallest, ref * .03f, ref * .07f);
++
++    const float radius = em * st->outline;
++    const int reach = ceilf(radius);
++    const int margin = st->background > 0.f ? lroundf(em / 4) : 0;
++    const int pad = __MAX(reach + 1, margin);
++    const int nw = tw + 2 * pad, nh = th + 2 * pad;
++
++    line = vlc_alloc((size_t)nw * nh, sizeof(*line));
++    out = line ? VeyloNewRegion(in, nw, nh) : NULL;
++    if (!out)
++        goto end;
++
++    /* contorno: as letras engordadas por um disco */
++    for (size_t i = 0; i < (size_t)nw * nh; i++)
++        line[i] = 0.f;
++    if (radius > 0.f)
++        for (int dy = -reach; dy <= reach; dy++)
++            for (int dx = -reach; dx <= reach; dx++) {
++                const float k = __MIN(1.f, radius + .5f - hypotf(dx, dy));
++                if (k <= 0.f)
++                    continue;
++                for (int y = 0; y < th; y++) {
++                    const float *s = &text[(size_t)y * tw];
++                    float *d = &line[(size_t)(y + pad + dy) * nw + pad + dx];
++                    for (int x = 0; x < tw; x++)
++                        d[x] = __MAX(d[x], s[x] * k);
++                }
++            }
++
++    plane_t *q = &out->p_picture->p[0];
++    for (int y = 0; y < nh; y++)
++        for (int x = 0; x < nw; x++) {
++            const int tx = x - pad, ty = y - pad;
++            const float f = tx >= 0 && tx < tw && ty >= 0 && ty < th
++                          ? text[(size_t)ty * tw + tx] : 0.f;
++            const float a = f + line[(size_t)y * nw + x] * (1.f - f);
++            uint8_t *px = &q->p_pixels[y * q->i_pitch + x * 4];
++            for (int c = 0; c < 3; c++)
++                px[c] = a > 0.f ? st->rgb[c] * f / a + .5f : 0;
++            px[3] = a * 255.f + .5f;
++        }
++
++    /* fundo: uma caixa por bloco de linhas próximas, para não cobrir o meio
++     * da imagem quando há falas em cima e embaixo ao mesmo tempo */
++    for (int y = 0; margin > 0 && y < th; ) {
++        if (!VeyloRowHasText(text, tw, y)) {
++            y++;
++            continue;
++        }
++        int last = y, bx0 = tw, bx1 = -1;
++        for (int r = y; r < th && r - last <= em; r++)
++            if (VeyloRowHasText(text, tw, r))
++                last = r;
++        for (int r = y; r <= last; r++)
++            for (int x = 0; x < tw; x++)
++                if (text[(size_t)r * tw + x] > .1f) {
++                    bx0 = __MIN(bx0, x);
++                    bx1 = __MAX(bx1, x);
++                }
++        for (int r = y + pad - margin; r <= last + pad + margin; r++)
++            for (int x = bx0 + pad - margin; x <= bx1 + pad + margin; x++) {
++                uint8_t *px = &q->p_pixels[r * q->i_pitch + x * 4];
++                const float a = px[3] / 255.f;
++                const float na = a + st->background * (1.f - a);
++                for (int c = 0; c < 3; c++)
++                    px[c] = na > 0.f ? px[c] * a / na + .5f : 0;
++                px[3] = na * 255.f + .5f;
++            }
++        y = last + 1;
++    }
++
++    *ox = lroundf(x0 * scale) - pad;
++    *oy = lroundf(y0 * scale) - pad;
++end:
++    free(line);
++    free(text);
++    free(fill);
++    return out;
++}
++
++/* Aplica a aparência a todas as imagens de uma legenda */
++static void VeyloApplyStyle(subpicture_t *spu)
++{
++    veylo_style_t st;
++    if (!VeyloReadStyle(&st))
++        return;
++
++    const int frame_w = spu->i_original_picture_width;
++    const int frame_h = spu->i_original_picture_height;
++
++    /* Uma fala pode vir em várias imagens (uma por linha). O tamanho muda em
++     * volta de um ponto comum, para as linhas não se sobreporem: um ponto
++     * para o que está na metade de cima, outro para a de baixo. */
++    struct { int x0, x1, y0, y1; } box[2] = {
++        { INT_MAX, INT_MIN, INT_MAX, INT_MIN }, { INT_MAX, INT_MIN, INT_MAX, INT_MIN },
++    };
++#define HALF(r) (2 * (r)->i_y + (int)(r)->fmt.i_visible_height > frame_h)
++    subpicture_region_t *region;
++    vlc_spu_regions_foreach(region, &spu->regions) {
++        const int b = HALF(region);
++        box[b].x0 = __MIN(box[b].x0, region->i_x);
++        box[b].y0 = __MIN(box[b].y0, region->i_y);
++        box[b].x1 = __MAX(box[b].x1, region->i_x + (int)region->fmt.i_visible_width);
++        box[b].y1 = __MAX(box[b].y1, region->i_y + (int)region->fmt.i_visible_height);
++    }
++
++    vlc_spu_regions styled;
++    vlc_spu_regions_init(&styled);
++    vlc_spu_regions_foreach(region, &spu->regions) {
++        const int b = HALF(region);
++        const float cx = (box[b].x0 + box[b].x1) / 2.f;
++        const float cy = b ? box[b].y1 : box[b].y0;
++        float scale = st.scale;
++        if (scale > 1.f && frame_w > 0) /* não deixa passar da largura do vídeo */
++            scale = __MAX(1.f, __MIN(scale, (float)frame_w / (box[b].x1 - box[b].x0)));
++
++        int ox = 0, oy = 0;
++        subpicture_region_t *out = NULL;
++        if (st.override)
++            out = VeyloRestyleRegion(region, &st, scale, frame_h, &ox, &oy);
++        if (!out) {
++            ox = oy = 0;
++            out = VeyloScaleRegion(region,
++                                   __MAX(1, lroundf(region->fmt.i_visible_width * scale)),
++                                   __MAX(1, lroundf(region->fmt.i_visible_height * scale)));
++        }
++        if (!out) { /* sem memória: fica tudo como o autor fez */
++            vlc_spu_regions_Clear(&styled);
++            return;
++        }
++
++        out->i_x = lroundf(cx + (region->i_x - cx) * scale) + ox;
++        out->i_y = lroundf(cy + (region->i_y - cy) * scale) + oy;
++        if (frame_w > 0)
++            out->i_x = __MAX(0, __MIN(out->i_x, frame_w - (int)out->fmt.i_visible_width));
++        if (frame_h > 0)
++            out->i_y = __MAX(0, __MIN(out->i_y, frame_h - (int)out->fmt.i_visible_height));
++        out->i_alpha = region->i_alpha;
++        vlc_spu_regions_push(&styled, out);
++    }
++#undef HALF
++
++    vlc_spu_regions_Clear(&spu->regions);
++    vlc_spu_regions_foreach(region, &styled) {
++        vlc_spu_regions_remove(&styled, region);
++        vlc_spu_regions_push(&spu->regions, region);
++    }
++}
++
+ /**
+  * Convert a libavcodec subtitle to our format.
+  */
+@@ -367,5 +699,7 @@ static subpicture_t *ConvertSubtitle(decoder_t *dec, AVSubtitle *ffsub, vlc_tick
+     }
+     avsubtitle_free(ffsub);
+ 
++    VeyloApplyStyle(spu);
++
+     return spu;
+ }
+diff --git a/modules/codec/libass.c b/modules/codec/libass.c
+index ebfa73b..2f1bba7 100644
+--- a/modules/codec/libass.c
++++ b/modules/codec/libass.c
+@@ -106,6 +106,8 @@ typedef struct
+     int64_t        i_veylo_outline;
+     int64_t        i_veylo_bg;
+     bool           b_veylo_override;
++    ASS_Track      *p_veylo_track;  /* as mesmas falas com a aparência do VEYLO */
++    int            i_veylo_styles;  /* estilos do autor; as cópias vêm depois */
+ } decoder_sys_t;
+ static void DecSysRelease( decoder_sys_t *p_sys );
+ static void DecSysHold( decoder_sys_t *p_sys );
+@@ -142,6 +144,8 @@ static void vlc_ass_msg_handler(int level, const char *fmt, va_list va, void *da
+ /*****************************************************************************
+  * Create: Open libass decoder.
+  *****************************************************************************/
++static void VeyloCreateTrack( decoder_t * );
++static void VeyloProcessChunk( decoder_sys_t *, const block_t * );
+ static int Create( vlc_object_t *p_this )
+ {
+     decoder_t *p_dec = (decoder_t *)p_this;
+@@ -166,6 +170,8 @@ static int Create( vlc_object_t *p_this )
+     p_sys->p_library  = NULL;
+     p_sys->p_renderer = NULL;
+     p_sys->p_track    = NULL;
++    p_sys->p_veylo_track = NULL;
++    p_sys->i_veylo_styles = 0;
+ 
+     /* Create libass library */
+     ASS_Library *p_library = p_sys->p_library = ass_library_init();
+@@ -296,6 +302,7 @@ static int Create( vlc_object_t *p_this )
+     }
+     ass_process_codec_private( p_track, p_dec->fmt_in->p_extra, p_dec->fmt_in->i_extra );
+     OldEngineClunkyRollInfoPatch( p_dec, p_track );
++    VeyloCreateTrack( p_dec );
+ 
+     p_dec->fmt_out.i_codec = VLC_CODEC_RGBA;
+ 
+@@ -332,6 +339,8 @@ static void DecSysRelease( decoder_sys_t *p_sys )
+ 
+     if( p_sys->p_track )
+         ass_free_track( p_sys->p_track );
++    if( p_sys->p_veylo_track )
++        ass_free_track( p_sys->p_veylo_track );
+     if( p_sys->p_renderer )
+         ass_renderer_done( p_sys->p_renderer );
+     if( p_sys->p_library )
+@@ -423,6 +432,8 @@ static int DecodeBlock( decoder_t *p_dec, block_t *p_block )
+     {
+         ass_process_chunk( p_sys->p_track,(void *) p_block->p_buffer, p_block->i_buffer,
+                            MS_FROM_VLC_TICK( p_block->i_pts ), MS_FROM_VLC_TICK( p_block->i_length ) );
++        if( p_sys->p_veylo_track )
++            VeyloProcessChunk( p_sys, p_block );
+     }
+     vlc_mutex_unlock( &p_sys->lock );
+ 
+@@ -434,6 +445,143 @@ static int DecodeBlock( decoder_t *p_dec, block_t *p_block )
+     return VLCDEC_SUCCESS;
+ }
+ 
++/* VEYLO: tira de uma fala ASS as marcações de cor, contorno, sombra e troca
++ * de estilo, que passariam por cima da aparência escolhida na barra lateral.
++ * Posição, itálico, tamanho, karaokê etc. ficam. Reescreve no lugar. */
++static void VeyloStripTags( char *psz_text )
++{
++    static const char *const ppsz_drop[] = {
++        "1c", "2c", "3c", "4c", "1a", "2a", "3a", "4a", "alpha", "bord",
++        "xbord", "ybord", "shad", "xshad", "yshad", "blur", "be", "t(",
++    };
++    char *w = psz_text;
++
++    for( const char *r = psz_text; *r != '\0'; )
++    {
++        const char *end = *r == '{' ? strchr( r, '}' ) : NULL;
++        if( end == NULL )
++        {
++            /* \{ é uma chave escrita na tela, não um bloco */
++            if( *r == '\\' && r[1] != '\0' )
++                *w++ = *r++;
++            *w++ = *r++;
++            continue;
++        }
++
++        *w++ = *r++;
++        while( r < end )
++        {
++            if( *r != '\\' )
++            {
++                *w++ = *r++;
++                continue;
++            }
++            /* uma marcação vai até a próxima barra fora de parênteses */
++            const char *tag = r + 1 + strspn( r + 1, " \t" );
++            const char *next = r + 1;
++            for( int depth = 0; next < end && (depth > 0 || *next != '\\'); next++ )
++                depth += (*next == '(') - (*next == ')' && depth > 0);
++
++            /* \c sozinho é cor; \clip não */
++            bool drop = *tag == 'r' || ( *tag == 'c' && strncmp( tag, "clip", 4 ) );
++            for( size_t i = 0; i < ARRAY_SIZE(ppsz_drop) && !drop; i++ )
++                drop = !strncmp( tag, ppsz_drop[i], strlen( ppsz_drop[i] ) );
++
++            if( !drop )
++            {
++                memmove( w, r, next - r );
++                w += next - r;
++            }
++            else if( *tag == 'r' )
++            {   /* \rEstilo vira \r: volta ao estilo da própria fala */
++                *w++ = '\\';
++                *w++ = 'r';
++            }
++            r = next;
++        }
++        *w++ = *r++; /* } */
++    }
++    *w = '\0';
++}
++
++/* VEYLO: placas desenhadas, recortadas ou giradas não são fala: ficam como o
++ * autor fez, mesmo com a aparência do VEYLO ligada */
++static bool VeyloIsTypesetting( const char *psz_text )
++{
++    for( const char *r = strchr( psz_text, '{' ); r != NULL; r = strchr( r, '{' ) )
++    {
++        const char *end = strchr( r, '}' );
++        if( end == NULL )
++            break;
++        for( ; r < end; r++ )
++        {
++            if( *r != '\\' )
++                continue;
++            const char *tag = r + 1;
++            if( ( tag[0] == 'p' && tag[1] >= '1' && tag[1] <= '9' ) ||
++                !strncmp( tag, "clip", 4 ) || !strncmp( tag, "iclip", 5 ) ||
++                !strncmp( tag, "fr", 2 ) || !strncmp( tag, "fax", 3 ) ||
++                !strncmp( tag, "fay", 3 ) || !strncmp( tag, "org", 3 ) )
++                return true;
++        }
++    }
++    return false;
++}
++
++/* VEYLO: faixa paralela com a aparência da barra lateral. O "selective style
++ * override" do libass não serve: ele ignora falas com \pos e as cores dentro
++ * do texto, comuns em legendas SDH. Aqui cada estilo do autor ganha uma cópia
++ * (índice + i_veylo_styles) e as falas usam a cópia. */
++static void VeyloCreateTrack( decoder_t *p_dec )
++{
++    decoder_sys_t *p_sys = p_dec->p_sys;
++    ASS_Track *p_track = ass_new_track( p_sys->p_library );
++    if( !p_track )
++        return;
++    ass_process_codec_private( p_track, p_dec->fmt_in->p_extra, p_dec->fmt_in->i_extra );
++    OldEngineClunkyRollInfoPatch( p_dec, p_track );
++    /* contorno em unidades do script, para ter o mesmo tamanho em qualquer tela */
++    p_track->ScaledBorderAndShadow = 1;
++
++    const int i_styles = p_track->n_styles;
++    for( int i = 0; i < i_styles; i++ )
++    {
++        const int i_copy = ass_alloc_style( p_track );
++        if( i_copy != i_styles + i )
++        {
++            ass_free_track( p_track );
++            return;
++        }
++        /* lidos só depois: ass_alloc_style pode mover o vetor */
++        const ASS_Style *p_src = &p_track->styles[i];
++        ASS_Style *p_dst = &p_track->styles[i_copy];
++        *p_dst = *p_src;
++        /* outro nome: o libass procura os estilos de trás para frente, e as
++         * falas precisam cair primeiro no estilo do autor */
++        p_dst->Name = strdup( "VeyloCopy" );
++        p_dst->FontName = p_src->FontName ? strdup( p_src->FontName ) : NULL;
++    }
++    p_sys->i_veylo_styles = i_styles;
++    p_sys->p_veylo_track = p_track;
++}
++
++static void VeyloProcessChunk( decoder_sys_t *p_sys, const block_t *p_block )
++{
++    ASS_Track *p_track = p_sys->p_veylo_track;
++    const int i_first = p_track->n_events;
++    ass_process_chunk( p_track, (void *) p_block->p_buffer, p_block->i_buffer,
++                       MS_FROM_VLC_TICK( p_block->i_pts ), MS_FROM_VLC_TICK( p_block->i_length ) );
++    for( int i = i_first; i < p_track->n_events; i++ )
++    {
++        ASS_Event *p_event = &p_track->events[i];
++        if( !p_event->Text || p_event->Style < 0 ||
++            p_event->Style >= p_sys->i_veylo_styles || VeyloIsTypesetting( p_event->Text ) )
++            continue;
++        p_event->Style += p_sys->i_veylo_styles;
++        VeyloStripTags( p_event->Text );
++    }
++}
++
+ /* VEYLO: aplica o tamanho (sub-text-scale) a todas as legendas ASS e, se
+  * ssa-veylo-override estiver ligado, também cor, contorno e fundo.
+  * Chamado com p_sys->lock travado. Devolve true se algo mudou. */
+@@ -457,33 +605,28 @@ static bool VeyloApplyStyle( decoder_sys_t *p_sys )
+     p_sys->b_veylo_override = b_override;
+ 
+     ass_set_font_scale( p_sys->p_renderer, (i_scale > 0 ? i_scale : 100) / 100.0 );
++    /* sem isto o libass não aplica o tamanho às falas com posição fixa */
++    ass_set_selective_style_override_enabled( p_sys->p_renderer, 0 );
+ 
+-    if( !b_override )
+-    {
+-        ass_set_selective_style_override_enabled( p_sys->p_renderer, 0 );
++    ASS_Track *p_track = p_sys->p_veylo_track;
++    if( !b_override || !p_track )
+         return true;
+-    }
+ 
+-    /* cores ASS: 0xRRGGBBAA, com AA = transparência (0 = opaco) */
+-    ASS_Style style;
+-    memset( &style, 0, sizeof(style) );
+-    /* o libass copia o estilo com strdup: os nomes não podem ser NULL */
+-    style.Name = (char *)"VeyloOverride";
+-    style.FontName = (char *)"Sans";
+-    style.FontSize = 18;
+-    style.PrimaryColour = ((uint32_t)i_color & 0xFFFFFF) << 8;
+-    style.SecondaryColour = style.PrimaryColour;
+-    style.OutlineColour = 0x00000000;
+-    style.BackColour = 0x000000FF - (uint32_t)VLC_CLIP( i_bg, 0, 255 );
+-    /* com fundo: caixa opaca atrás do texto (extensão do libass) */
+-    style.BorderStyle = i_bg > 0 ? 4 : 1;
+-    style.Outline = i_outline / 2.0;
+-    style.Shadow = 0;
+-    style.ScaleX = 1.0;
+-    style.ScaleY = 1.0;
+-    ass_set_selective_style_override( p_sys->p_renderer, &style );
+-    ass_set_selective_style_override_enabled( p_sys->p_renderer,
+-        ASS_OVERRIDE_BIT_COLORS | ASS_OVERRIDE_BIT_BORDER );
++    for( int i = 0; i < p_sys->i_veylo_styles; i++ )
++    {
++        ASS_Style *p_style = &p_track->styles[p_sys->i_veylo_styles + i];
++        /* cores ASS: 0xRRGGBBAA, com AA = transparência (0 = opaco) */
++        p_style->PrimaryColour = ((uint32_t)i_color & 0xFFFFFF) << 8;
++        p_style->SecondaryColour = p_style->PrimaryColour;
++        p_style->OutlineColour = 0x00000000;
++        p_style->BackColour = 0x000000FF - (uint32_t)VLC_CLIP( i_bg, 0, 255 );
++        /* com fundo: caixa opaca atrás do texto (extensão do libass) */
++        p_style->BorderStyle = i_bg > 0 ? 4 : 1;
++        /* valores pensados para um script de 288 linhas */
++        p_style->Outline = i_outline / 2.0 * p_track->PlayResY / 288.0;
++        p_style->Shadow = 0;
++        p_style->Blur = 0;
++    }
+     return true;
+ }
+ 
+@@ -524,7 +667,9 @@ static void SubpictureUpdate( subpicture_t *p_subpic,
+     /* */
+     const vlc_tick_t i_stream_date = p_spusys->i_pts + (cfg->pts - p_subpic->i_start);
+     int i_changed;
+-    ASS_Image *p_img = ass_render_frame( p_sys->p_renderer, p_sys->p_track,
++    ASS_Image *p_img = ass_render_frame( p_sys->p_renderer,
++                                         p_sys->b_veylo_override && p_sys->p_veylo_track ?
++                                             p_sys->p_veylo_track : p_sys->p_track,
+                                          MS_FROM_VLC_TICK( i_stream_date ), &i_changed );
+ 
+     if( !i_changed && !b_style && !b_fmt_src && !b_fmt_dst &&
+diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
+index 6541a8f..282dc3e 100644
+--- a/modules/gui/qt/player/qml/VeyloSidebar.qml
++++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
+@@ -267,7 +267,7 @@ FocusScope {
+ 
+                         T.Label {
+                             Layout.fillWidth: true
+-                            text: qsTr("Also apply to styled subtitles")
++                            text: qsTr("Also apply to styled and image subtitles")
+                             color: viewTheme.fg.primary
+                             font.pixelSize: VLCStyle.fontSize_small
+                             wrapMode: Text.WordWrap
+diff --git a/modules/text_renderer/freetype/freetype.c b/modules/text_renderer/freetype/freetype.c
+index ea67c8a..cde0d58 100644
+--- a/modules/text_renderer/freetype/freetype.c
++++ b/modules/text_renderer/freetype/freetype.c
+@@ -41,6 +41,7 @@
+ #include <vlc_subpicture.h>
+ #include <vlc_text_style.h>                                   /* text_style_t*/
+ #include <vlc_charset.h>
++#include <vlc_configuration.h>
+ 
+ #include <assert.h>
+ 
+@@ -893,6 +894,22 @@ static size_t AddTextAndStyles( filter_sys_t *p_sys,
+         /* Replace defaults with segment values */
+         text_style_Merge( p_mgstyle, p_style, true );
+ 
++    /* VEYLO: com ssa-veylo-override, as cores da barra lateral também valem
++     * no lugar das que vêm no texto (<font color> do SRT, WebVTT, TTML) */
++    if( p_style && config_GetType( "ssa-veylo-override" ) != 0 &&
++        config_GetInt( "ssa-veylo-override" ) != 0 )
++    {
++        const text_style_t *p_default = p_sys->p_default_style;
++        p_mgstyle->i_font_color       = p_default->i_font_color;
++        p_mgstyle->i_font_alpha       = p_default->i_font_alpha;
++        p_mgstyle->i_outline_color    = p_default->i_outline_color;
++        p_mgstyle->i_outline_alpha    = p_default->i_outline_alpha;
++        p_mgstyle->i_shadow_color     = p_default->i_shadow_color;
++        p_mgstyle->i_shadow_alpha     = p_default->i_shadow_alpha;
++        p_mgstyle->i_background_color = p_default->i_background_color;
++        p_mgstyle->i_background_alpha = p_default->i_background_alpha;
++    }
++
+     /* Overwrite any default or value with forced ones */
+     text_style_Merge( p_mgstyle, p_sys->p_forced_style, true );
+ 
