@@ -31,8 +31,8 @@ O VEYLO **não é um produto oficial do VideoLAN** nem tem ligação com o proje
 
 ## O que o VEYLO traz a mais que o VLC
 
-Tudo abaixo já está no código atual e funcionando. A reprodução em si continua
-100% VLC.
+Tudo abaixo já está no código atual e funcionando. A reprodução continua no motor
+do VLC, com algumas correções nossas.
 
 ### Visual novo, a partir de um design comunitário no Figma
 
@@ -66,11 +66,8 @@ em menus e janelas:
 
 - **Legendas:** escolher a faixa, abrir arquivo de legenda, atraso da legenda
   principal e da secundária, velocidade da legenda e **aparência** (tamanho,
-  cor, contorno e fundo), aplicada na hora. Também pode mudar o estilo de
-  legendas ASS/SSA (comuns em MKV), se você quiser. Uma **linha do tempo de
-  legendas** mostra as falas do arquivo em volta do tempo atual: arraste até
-  sincronizar ou marque uma fala e aperte "Line starts now". Atraso e tamanho
-  podem ser **lembrados por pasta da série**.
+  cor, contorno e fundo). Se você quiser, ela também vale para legendas ASS/SSA
+  e para **legendas em imagem**, como as PGS de Blu-ray, comuns em arquivos MKV.
 - **Áudio:** faixa, atraso do áudio, **equalizador embutido**, **compressor** e
   **reverb**.
 - **Vídeo:** faixa e **ajustes de imagem** (brilho, contraste, saturação, matiz,
@@ -82,11 +79,34 @@ Cada efeito tem liga/desliga, os valores podem ser digitados e o botão
 
 <p align="center"><img src="docs/img/fase5-equalizador.png" width="360" alt="Equalizador na barra lateral"></p>
 
+### Linha do tempo de legendas
+
+- Mostra as falas do arquivo de legenda (SRT, WebVTT, ASS/SSA) numa faixa em
+  volta do tempo atual. **Arraste** até a legenda ficar sincronizada.
+- Ou escolha uma fala e aperte **Line starts now** na hora em que ela for dita.
+- Atraso e tamanho podem ser **lembrados por pasta**, e o próximo episódio da
+  série já abre ajustado.
+- Funciona com arquivos de legenda separados. As faixas embutidas no vídeo
+  continuam com os controles normais de atraso.
+
+<p align="center"><img src="docs/img/fase8-linha-tempo-legendas.png" width="360" alt="Linha do tempo de legendas na barra lateral"></p>
+
+### Som
+
+- **AC-3, E-AC-3 e DTS decodificados por padrão:** em vez de mandar
+  o som cru para um aparelho que talvez não entenda o formato. Se você tem
+  um receiver ou uma TV que decodifica, ligue **HDMI/SPDIF passthrough** em
+  Configurações ▸ Audio.
+- **Efeitos sem falhas:** ligar e desligar o equalizador, o compressor ou o
+  reverb não corta mais o som nem congela o vídeo.
+- **Mix mode e modo estéreo** podem ser trocados durante a reprodução sem
+  atrasar o vídeo. O som para por cerca de um segundo a cada troca.
+
 ### Biblioteca
 
 - **Trilho de ícones** com Vídeos, Música, **Playlists** e **Recentes**.
 - **Cartões de vídeo** no estilo do Figma, com selo de duração, agrupados por
-  pasta, contagem de itens e campo de busca sempre visível (Ctrl+F).
+  pasta, contagem de itens e campo de busca sempre visível.
 - **Caminho de pastas** no topo ("Videos ▶ pasta"), clique para voltar.
 - **Fila separada das playlists:** salve a fila como playlist ou limpe a fila
   sem mexer nas playlists salvas.
@@ -97,7 +117,7 @@ Cada efeito tem liga/desliga, os valores podem ser digitados e o botão
 ### Configurações num cartão
 
 - Abrem como um cartão dentro do player com **Ctrl+P**, de qualquer tela.
-- **Busca** no nome e na descrição das opções.
+- **Busca** (Ctrl+F) no nome e na descrição das opções.
 - Categorias com nomes simples em três grupos (App, Media, System): General,
   Interface, Privacy, Controls, Playback, Video, Audio, Subtitles, Library,
   Network, Performance, Recording, Extensions.
@@ -153,13 +173,14 @@ O diálogo "adicionar legendas à pasta" e o pacote Flatpak. O roteiro completo 
 | 5 | Barra lateral e ferramentas de legenda | ✅ pronto |
 | 6 | Biblioteca, fila e playlists | ✅ pronto |
 | 7 | Configurações | ✅ pronto |
-| 8 | Extras (personalização, onboarding etc.) | 🚧 em andamento |
+| 8 | Extras (personalização, onboarding etc.) | ✅ pronto |
 
 ## Como funciona por dentro
 
 O VEYLO parte da árvore de desenvolvimento do **VLC 4**, cuja interface é escrita
-em **Qt/QML**. O motor de reprodução (libVLC, decodificadores, filtros) é usado
-como está; o trabalho do VEYLO fica concentrado na camada de interface.
+em **Qt/QML**. O trabalho do VEYLO fica concentrado na camada de interface. O
+motor de reprodução (libVLC, decodificadores, filtros) é o do VLC, com alguns
+patches pequenos na aparência das legendas e na saída de áudio.
 
 ```
 ┌──────────────────────────────┐
