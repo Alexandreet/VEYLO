@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 01:02:02 +0000
+Subject: [PATCH] pipewire: VEYLO keeps the audio when the output starts (Mix
+ mode freeze)
+
+The silence inserted before the first audio frame was not counted in the
+buffer size, so as many frames were cut from the end of the audio, and the
+reported timing was early by the same amount. Each output restart (Mix
+mode, stereo mode) moved the clock ahead until the video decoder froze.
+
+Count the silence in the buffer, in the start time and in the reported
+delay. Empty buffers are no longer queued in a loop while waiting.
+---
+ modules/audio_output/pipewire.c | 22 ++++++++++++++--------
+ 1 file changed, 14 insertions(+), 8 deletions(-)
+
+diff --git a/modules/audio_output/pipewire.c b/modules/audio_output/pipewire.c
+index 7ca5226..1a646d6 100644
+--- a/modules/audio_output/pipewire.c
++++ b/modules/audio_output/pipewire.c
+@@ -163,6 +163,7 @@ static void stream_process(void *data)
+         unsigned char *dst = d->data;
+         size_t frame_room = d->maxsize / s->stride;
+         size_t room = frame_room * s->stride;
++        size_t skip = 0; /* silent frames inserted before the audio */
+         vlc_frame_t *block;
+ 
+         chunk->offset = 0;
+@@ -175,10 +176,12 @@ static void stream_process(void *data)
+              * If timing data is not available (val != 0), we can at least
+              * assume that the playback delay is no less than zero.
+              */
+-            vlc_tick_t pts = (val == 0) ? s->time.pts : now;
++            vlc_tick_t pts = now;
++            if (val == 0) /* this buffer plays after the ones already queued */
++                pts = s->time.pts
++                    + vlc_tick_from_samples(s->time.frames, s->time.rate);
+             vlc_tick_t gap = s->start - pts;
+             vlc_tick_t span = vlc_tick_from_samples(frame_room, s->time.rate);
+-            size_t skip;
+ 
+             if (gap >= span) { /* Buffer too early, fill with silence */
+                 vlc_pw_debug(s->context, "too early to start, silence");
+@@ -196,18 +199,21 @@ static void stream_process(void *data)
+                 s->starting = false;
+             }
+ 
+-            skip *= s->stride;
+-            assert(skip <= room);
+-            memset(dst, 0, skip);
+-            dst += skip;
+-            room -= skip;
++            /* The silence is part of the buffer: it must be counted, otherwise
++             * as many frames are cut from the end of the audio. */
++            const size_t skip_bytes = skip * s->stride;
++            assert(skip_bytes <= room);
++            memset(dst, 0, skip_bytes);
++            dst += skip_bytes;
++            room -= skip_bytes;
++            chunk->size += skip_bytes;
+         }
+ 
+         if (!s->starting && s->time.pts != VLC_TICK_INVALID
+          && now >= s->time.next_update && s->first_pts != VLC_TICK_INVALID) {
+             vlc_tick_t elapsed = now - s->time.pts;
+             /* A sample injected now would be delayed by the following amount of vlc_tick_t */
+-            vlc_tick_t delay = vlc_tick_from_samples(s->time.frames, s->time.rate)
++            vlc_tick_t delay = vlc_tick_from_samples(s->time.frames + skip, s->time.rate)
+                              - elapsed;
+             vlc_tick_t audio_ts = vlc_tick_from_samples(s->time.injected, s->time.rate)
+                                 + s->first_pts;
