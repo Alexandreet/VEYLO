@@ -20,6 +20,9 @@ finish-args:
   - --socket=x11
   - --share=ipc
   - --env=QT_QPA_PLATFORM=xcb
+  # A janela de abrir arquivo do KDE procura discos pelo UDisks2, que fica fora
+  # do sandbox de propósito (ele também monta e formata). Só cala o aviso.
+  - --env=QT_LOGGING_RULES=kf.solid.*=false
   # Aceleração de vídeo
   - --device=dri
   # Som: PipeWire direto, com o PulseAudio de reserva
