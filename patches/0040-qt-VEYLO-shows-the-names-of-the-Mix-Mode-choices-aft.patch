@@ -1,0 +1,193 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 01:30:24 +0000
+Subject: [PATCH] qt: VEYLO shows the names of the Mix Mode choices after a
+ change
+
+When the audio output restarts, the choices are added again and the menu
+model only received their values, so names became numbers (0, 1, 3...).
+Look for the text of the new choice in the variable.
+
+Also drop the channel codes (3F2M/LFE) from the names.
+---
+ modules/gui/qt/util/varchoicemodel.cpp | 37 ++++++++++++++++---
+ modules/gui/qt/util/varchoicemodel.hpp |  7 ++--
+ src/audio_output/output.c              | 49 ++++----------------------
+ 3 files changed, 43 insertions(+), 50 deletions(-)
+
+diff --git a/modules/gui/qt/util/varchoicemodel.cpp b/modules/gui/qt/util/varchoicemodel.cpp
+index 7f77cc0..21eedb8 100644
+--- a/modules/gui/qt/util/varchoicemodel.cpp
++++ b/modules/gui/qt/util/varchoicemodel.cpp
+@@ -123,13 +123,41 @@ int VLCVarChoiceModel::updateData(const vlc_object_t* object, const vlc_value_t&
+ 
+ //update the choices of the variable, called on variable thread from the var_AddListCallback callback
+ //calling vlcValToVariant is safe here as m_type will only be modified when no callbacks is registered
+-int VLCVarChoiceModel::updateList(const vlc_object_t* object, int action, const vlc_value_t* p_value)
++int VLCVarChoiceModel::updateList(vlc_object_t* object, int action, const vlc_value_t* p_value)
+ {
+     QVariant valueVariant = p_value ? vlcValToVariant(*p_value) : QVariant();
+-    emit listUpdated(object, action, valueVariant, QPrivateSignal{});
++    QString title;
++    if (action == VLC_VAR_ADDCHOICE)
++        title = choiceTitle(object, valueVariant);
++    emit listUpdated(object, action, valueVariant, title, QPrivateSignal{});
+     return VLC_SUCCESS;
+ }
+ 
++//the list callback only gives the value of the new choice: look for its text in
++//the variable (the variable lock isn't held during the callback)
++QString VLCVarChoiceModel::choiceTitle(vlc_object_t* object, const QVariant& value)
++{
++    QString title = value.toString();
++
++    size_t count = 0;
++    vlc_value_t* values = nullptr;
++    char** texts = nullptr;
++    if (var_Change(object, qtu(m_varname), VLC_VAR_GETCHOICES, &count, &values, &texts) < 0)
++        return title;
++
++    for (size_t i = 0; i < count; i++)
++    {
++        if (texts[i] && vlcValToVariant(values[i]) == value)
++            title = qfu(texts[i]);
++        free(texts[i]);
++        if ((m_type & VLC_VAR_CLASS) == VLC_VAR_STRING)
++            free(values[i].psz_string);
++    }
++    free(values);
++    free(texts);
++    return title;
++}
++
+ //update the current value of the variable, called on UI thread
+ void VLCVarChoiceModel::onDataUpdated(const vlc_object_t* object, QVariant , QVariant newvalue)
+ {
+@@ -154,7 +182,7 @@ void VLCVarChoiceModel::onDataUpdated(const vlc_object_t* object, QVariant , QVa
+ }
+ 
+ //update the choices of the variable, called on UI thread
+-void VLCVarChoiceModel::onListUpdated(const vlc_object_t* object, int action, QVariant newvalue)
++void VLCVarChoiceModel::onListUpdated(const vlc_object_t* object, int action, QVariant newvalue, QString title)
+ {
+     if (object != m_object->get())
+         return;
+@@ -163,8 +191,7 @@ void VLCVarChoiceModel::onListUpdated(const vlc_object_t* object, int action, QV
+     case VLC_VAR_ADDCHOICE:
+         beginInsertRows( QModelIndex{}, m_values.count(), m_values.count() );
+         m_values.append( newvalue );
+-        //we should probably rather get the whole choices list to get the associated text
+-        m_titles.append( newvalue.toString() );
++        m_titles.append( title );
+         endInsertRows();
+         break;
+     case VLC_VAR_DELCHOICE:
+diff --git a/modules/gui/qt/util/varchoicemodel.hpp b/modules/gui/qt/util/varchoicemodel.hpp
+index 9a6b1f5..868aa37 100644
+--- a/modules/gui/qt/util/varchoicemodel.hpp
++++ b/modules/gui/qt/util/varchoicemodel.hpp
+@@ -79,17 +79,18 @@ public slots:
+ 
+ private slots:
+     void onDataUpdated(const vlc_object_t* object, QVariant oldvalue, QVariant newvalue);
+-    void onListUpdated(const vlc_object_t* object, int action, QVariant newvalue);
++    void onListUpdated(const vlc_object_t* object, int action, QVariant newvalue, QString title);
+ 
+ signals:
+     void dataUpdated(const vlc_object_t* object, QVariant oldvalue, QVariant newvalue, QPrivateSignal);
+-    void listUpdated(const vlc_object_t* object, int action, QVariant newvalue, QPrivateSignal);
++    void listUpdated(const vlc_object_t* object, int action, QVariant newvalue, QString title, QPrivateSignal);
+     void hasCurrentChanged( bool );
+ 
+ private:
+     int updateData(const vlc_object_t* object, const vlc_value_t& oldvalue, const vlc_value_t& newvalue);
+-    int updateList(const vlc_object_t* object, int action, const vlc_value_t* p_newvalue);
++    int updateList(vlc_object_t* object, int action, const vlc_value_t* p_newvalue);
+ 
++    QString choiceTitle(vlc_object_t* object, const QVariant& value);
+     QString vlcValToString(const vlc_value_t& value);
+     QVariant vlcValToVariant(const vlc_value_t& a);
+ 
+diff --git a/src/audio_output/output.c b/src/audio_output/output.c
+index b687652..99023f9 100644
+--- a/src/audio_output/output.c
++++ b/src/audio_output/output.c
+@@ -571,27 +571,10 @@ static bool aout_HasStereoMode(audio_output_t *aout, int mode)
+ }
+ 
+ static void aout_AddMixModeChoice(audio_output_t *aout, int mode,
+-                                  const char *suffix,
+-                                  const audio_sample_format_t *restrict fmt)
++                                  const char *text)
+ {
+-    assert(suffix);
+-    const char *text;
+-    char *buffer = NULL;
+-
+-    if (fmt == NULL)
+-        text = suffix;
+-    else
+-    {
+-        const char *channels = aout_FormatPrintChannels(fmt);
+-        if (asprintf(&buffer, "%s: %s", suffix, channels) < 0)
+-            return;
+-        text = buffer;
+-    }
+-
+     vlc_value_t val = { .i_int = mode };
+     var_Change(aout, "mix-mode", VLC_VAR_ADDCHOICE, val, text);
+-
+-    free(buffer);
+ }
+ 
+ static void aout_SetupMixModeChoices (audio_output_t *aout,
+@@ -606,43 +589,25 @@ static void aout_SetupMixModeChoices (audio_output_t *aout,
+      * and if the content is ambisonics */
+     if (fmt->channel_type != AUDIO_CHANNEL_TYPE_AMBISONICS || has_spatialaudio)
+     {
+-        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_UNSET, _("Original"), fmt);
+-        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_STEREO, _("Stereo"), NULL);
++        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_UNSET, _("Original"));
++        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_STEREO, _("Stereo"));
+     }
+ 
+     if (has_spatialaudio)
+-        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_BINAURAL, _("Binaural"), NULL);
++        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_BINAURAL, _("Binaural"));
+ 
+     /* Only propose Original and Binaural for Ambisonics content */
+     if (fmt->channel_type == AUDIO_CHANNEL_TYPE_AMBISONICS && has_spatialaudio)
+         return;
+ 
+     if (fmt->i_physical_channels != AOUT_CHANS_4_0)
+-    {
+-        static const audio_sample_format_t fmt_4_0 = {
+-            .i_physical_channels = AOUT_CHANS_4_0,
+-            .i_channels = 4,
+-        };
+-        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_4_0, _("4.0"), &fmt_4_0);
+-    }
++        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_4_0, _("4.0"));
+ 
+     if (fmt->i_physical_channels != AOUT_CHANS_5_1)
+-    {
+-        static const audio_sample_format_t fmt_5_1 = {
+-            .i_physical_channels = AOUT_CHANS_5_1,
+-            .i_channels = 6,
+-        };
+-        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_5_1, _("5.1"), &fmt_5_1);
+-    }
++        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_5_1, _("5.1"));
+ 
+     if (fmt->i_physical_channels != AOUT_CHANS_7_1)
+-    {
+-        static const audio_sample_format_t fmt_7_1 = {
+-            .i_physical_channels = AOUT_CHANS_7_1,
+-            .i_channels = 8,
+-        };
+-        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_7_1, _("7.1"), &fmt_7_1);
+-    }
++        aout_AddMixModeChoice(aout, AOUT_MIX_MODE_7_1, _("7.1"));
+ }
+ 
+ static bool aout_HasMixModeChoice(audio_output_t *aout, int mode)

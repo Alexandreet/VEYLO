@@ -40,6 +40,7 @@ LIBS=(
     taglib-devel libnotify-devel libarchive-devel libsmbclient-devel
     libbluray-devel libdvdnav-devel libdvdread-devel libcddb-devel
     systemd-devel dbus-devel
+    libspatialaudio-devel   # Mix Mode Binaural (som 3D no fone)
     sqlite-devel libjpeg-turbo-devel curl   # libmedialibrary (Fase 6)
 )
 
