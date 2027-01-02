@@ -45,6 +45,13 @@ if [[ -f Makefile && "${HAVE_ML}" == 1 ]] && ! grep -q '^LTLIBmedialibrary = lib
     rm -f Makefile
 fi
 
+# O mesmo para a libspatialaudio (opção Binaural do Mix Mode)
+if [[ -f Makefile ]] && pkg-config --exists spatialaudio && \
+   ! grep -q '^LTLIBspatialaudio = libspatialaudio_plugin.la' modules/Makefile 2>/dev/null; then
+    info "libspatialaudio encontrada: reconfigurando o VLC..."
+    rm -f Makefile
+fi
+
 # Ao reconfigurar, os arquivos de recursos QML gerados (res.qrc, qml.deps)
 # podem ficar velhos e o qmlcachegen falha com "No resource path for file".
 # Apagá-los é barato: o make os gera de novo em segundos.
