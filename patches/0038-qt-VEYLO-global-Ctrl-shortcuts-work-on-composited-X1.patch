@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 00:55:26 +0000
+Subject: [PATCH] qt: VEYLO global Ctrl shortcuts work on composited X11 (issue
+ 36)
+
+On composited X11 (KDE) the interface is rendered in an offscreen
+QQuickWindow that is never "visible". Qt Quick Controls drops
+ApplicationShortcut shortcuts owned by a window that is not visible, so
+none of them fired. WindowShortcut checks the real render window.
+---
+ modules/gui/qt/menus/qml/ShortcutExt.qml | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/modules/gui/qt/menus/qml/ShortcutExt.qml b/modules/gui/qt/menus/qml/ShortcutExt.qml
+index 7396a6c..2c7edf8 100644
+--- a/modules/gui/qt/menus/qml/ShortcutExt.qml
++++ b/modules/gui/qt/menus/qml/ShortcutExt.qml
+@@ -20,6 +20,10 @@ import QtQuick
+ import VLC.MainInterface
+ 
+ Shortcut {
+-    context: Qt.ApplicationShortcut
++    // VEYLO: no X11 com composição (KDE), a interface é desenhada numa
++    // QQuickWindow fora da tela, que nunca fica "visível". O Qt Quick
++    // Controls ignora os atalhos ApplicationShortcut de janelas ocultas, e
++    // nenhum disparava. O WindowShortcut olha a janela real (issue 36).
++    context: Qt.WindowShortcut
+     enabled: MainCtx.useGlobalShortcuts
+ }
