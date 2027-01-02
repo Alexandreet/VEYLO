@@ -651,10 +651,10 @@ index ebfa73b..2f1bba7 100644
  
      if( !i_changed && !b_style && !b_fmt_src && !b_fmt_dst &&
 diff --git a/modules/gui/qt/player/qml/VeyloSidebar.qml b/modules/gui/qt/player/qml/VeyloSidebar.qml
-index 6541a8f..282dc3e 100644
+index 02277a0..0b43393 100644
 --- a/modules/gui/qt/player/qml/VeyloSidebar.qml
 +++ b/modules/gui/qt/player/qml/VeyloSidebar.qml
-@@ -267,7 +267,7 @@ FocusScope {
+@@ -343,7 +343,7 @@ FocusScope {
  
                          T.Label {
                              Layout.fillWidth: true

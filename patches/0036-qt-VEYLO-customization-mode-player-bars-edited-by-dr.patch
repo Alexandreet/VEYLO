@@ -1,0 +1,2792 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Fri, 1 Jan 2027 23:50:38 +0000
+Subject: [PATCH] qt: VEYLO customization mode, player bars edited by drag and
+ drop
+
+Tools > Customize Player opens an overlay in the main window, following
+the Figma "Player - customize" frames: the top bar and the control bar
+become editable and a card holds the unused items. It replaces the VLC
+toolbar editor dialog. Edits are undone from memory on cancel, and only
+written to the settings on save.
+
+The top bar of the player is now part of the profile, next to the video,
+music and mini player bars. The progress bar is an item of the center
+group: with it, it shares the line with the buttons; without it, it gets
+a line of its own. Saved layouts from older versions are converted.
+
+New items: divider, library, file/artist/folder name, settings, home.
+Profiles can be switched in Tools > Profile.
+---
+ modules/gui/qt/Makefile.am                    |  12 +
+ .../gui/qt/dialogs/dialogs/qml/Dialogs.qml    |  15 -
+ modules/gui/qt/dialogs/dialogs_provider.hpp   |   3 +-
+ .../qt/dialogs/toolbar/controlbar_profile.cpp |  29 +
+ .../qt/dialogs/toolbar/controlbar_profile.hpp |   4 +
+ .../toolbar/controlbar_profile_model.cpp      |  82 +-
+ .../toolbar/controlbar_profile_model.hpp      |  18 +
+ .../dialogs/veylo/qml/VeyloCustomizeBar.qml   | 382 ++++++++++
+ .../dialogs/veylo/qml/VeyloCustomizePanel.qml | 706 ++++++++++++++++++
+ .../dialogs/veylo/qml/VeyloDashedBorder.qml   |  28 +
+ .../dialogs/veylo/qml/VeyloSettingsModel.qml  |   1 +
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  |   4 +
+ modules/gui/qt/maininterface/mainctx.hpp      |   7 +
+ .../qt/maininterface/qml/MainInterface.qml    |  30 +
+ modules/gui/qt/menus/menus.cpp                |  42 +-
+ modules/gui/qt/menus/menus.hpp                |   1 +
+ modules/gui/qt/player/control_list_filter.cpp |   5 +
+ modules/gui/qt/player/control_list_model.cpp  |  10 +
+ modules/gui/qt/player/control_list_model.hpp  |  22 +-
+ .../gui/qt/player/player_controlbar_model.cpp |   3 +-
+ .../gui/qt/player/player_controlbar_model.hpp |   3 +-
+ modules/gui/qt/player/qml/ControlBar.qml      |  46 +-
+ modules/gui/qt/player/qml/ControlRepeater.qml |   8 +-
+ .../gui/qt/player/qml/PlayerControlLayout.qml |  40 +-
+ .../player/qml/PlayerControlbarControls.qml   |  26 +-
+ modules/gui/qt/player/qml/PlayerView.qml      |  39 +-
+ modules/gui/qt/player/qml/TopBar.qml          | 204 +++--
+ .../qml/controlbarcontrols/LangButton.qml     |   6 +-
+ .../qml/controlbarcontrols/MenuButton.qml     |   6 +-
+ .../qml/controlbarcontrols/PlaylistButton.qml |  23 +-
+ .../controlbarcontrols/VeyloArtistLabel.qml   |  12 +
+ .../qml/controlbarcontrols/VeyloDivider.qml   |  29 +
+ .../controlbarcontrols/VeyloFolderLabel.qml   |  23 +
+ .../controlbarcontrols/VeyloHomeButton.qml    |  19 +
+ .../controlbarcontrols/VeyloLibraryButton.qml |  23 +
+ .../qml/controlbarcontrols/VeyloSeekSlot.qml  |  24 +
+ .../VeyloSettingsButton.qml                   |  19 +
+ .../qml/controlbarcontrols/VeyloTextLabel.qml |  45 ++
+ .../controlbarcontrols/VeyloTitleLabel.qml    |  12 +
+ 39 files changed, 1810 insertions(+), 201 deletions(-)
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloCustomizeBar.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloCustomizePanel.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloDashedBorder.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloArtistLabel.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloDivider.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloFolderLabel.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloHomeButton.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloLibraryButton.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloSeekSlot.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloSettingsButton.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloTextLabel.qml
+ create mode 100644 modules/gui/qt/player/qml/controlbarcontrols/VeyloTitleLabel.qml
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index 3e4a7e9..c5e059f 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -1084,6 +1084,9 @@ libqml_module_dialogs_a_QML = \
+ 	dialogs/toolbar/qml/ToolbarEditor.qml \
+ 	dialogs/toolbar/qml/ToolbarEditorDialog.qml \
+ 	dialogs/toolbar/qml/ToolbarEditorButtonList.qml \
++	dialogs/veylo/qml/VeyloCustomizeBar.qml \
++	dialogs/veylo/qml/VeyloCustomizePanel.qml \
++	dialogs/veylo/qml/VeyloDashedBorder.qml \
+ 	dialogs/veylo/qml/VeyloSettingRow.qml \
+ 	dialogs/veylo/qml/VeyloSettingsModel.qml \
+ 	dialogs/veylo/qml/VeyloSettingsPanel.qml \
+@@ -1291,6 +1294,15 @@ libqml_module_playercontrols_a_QML = \
+ 	player/qml/controlbarcontrols/TeletextButton.qml \
+ 	player/qml/controlbarcontrols/TeletextColorButton.qml \
+ 	player/qml/controlbarcontrols/TeletextWidget.qml \
++	player/qml/controlbarcontrols/VeyloArtistLabel.qml \
++	player/qml/controlbarcontrols/VeyloDivider.qml \
++	player/qml/controlbarcontrols/VeyloFolderLabel.qml \
++	player/qml/controlbarcontrols/VeyloHomeButton.qml \
++	player/qml/controlbarcontrols/VeyloLibraryButton.qml \
++	player/qml/controlbarcontrols/VeyloSeekSlot.qml \
++	player/qml/controlbarcontrols/VeyloSettingsButton.qml \
++	player/qml/controlbarcontrols/VeyloTextLabel.qml \
++	player/qml/controlbarcontrols/VeyloTitleLabel.qml \
+ 	player/qml/controlbarcontrols/VolumeWidget.qml \
+ 	player/qml/controlbarcontrols/VolumeWidgetLegacy.qml \
+ 	player/qml/controlbarcontrols/Fallback.qml
+diff --git a/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml b/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml
+index 8d12bb8..9a1c5fa 100644
+--- a/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml
++++ b/modules/gui/qt/dialogs/dialogs/qml/Dialogs.qml
+@@ -565,19 +565,4 @@ Item {
+         rootWindow: root.bgContent
+         onAboutToHide: restoreFocus()
+     }
+-
+-    Loader {
+-        id: toolbarEditorDialogLoader
+-        active: false
+-        source: "qrc:///qt/qml/VLC/Dialogs/ToolbarEditorDialog.qml"
+-
+-        Connections {
+-            target: DialogsProvider
+-
+-            function onShowToolbarEditorDialog() {
+-                toolbarEditorDialogLoader.active = true
+-                toolbarEditorDialogLoader.item.open()
+-            }
+-        }
+-    }
+ }
+diff --git a/modules/gui/qt/dialogs/dialogs_provider.hpp b/modules/gui/qt/dialogs/dialogs_provider.hpp
+index 2116631..69bced9 100644
+--- a/modules/gui/qt/dialogs/dialogs_provider.hpp
++++ b/modules/gui/qt/dialogs/dialogs_provider.hpp
+@@ -283,7 +283,8 @@ public:
+ 
+ signals:
+     void releaseMouseEvents();
+-    void showToolbarEditorDialog();
++    void showToolbarEditorDialog(); // VEYLO: abre o modo de personalização
++    void showVeyloNewProfile();
+     // VEYLO: pede ao QML a janela de configurações nova
+     void showVeyloSettings();
+     // VEYLO: onboarding da primeira execução (MainInterface.qml)
+diff --git a/modules/gui/qt/dialogs/toolbar/controlbar_profile.cpp b/modules/gui/qt/dialogs/toolbar/controlbar_profile.cpp
+index eda3aeb..94d9bcc 100644
+--- a/modules/gui/qt/dialogs/toolbar/controlbar_profile.cpp
++++ b/modules/gui/qt/dialogs/toolbar/controlbar_profile.cpp
+@@ -159,11 +159,40 @@ void ControlbarProfile::injectModel(const QVector<ControlbarProfile::Configurati
+         setModelData(i.identifier, i.data);
+     }
+ 
++    completeForVeylo(true);
++
+     m_pauseControlListGeneration = false;
+ 
+     generateLinearControlList();
+ }
+ 
++void ControlbarProfile::completeForVeylo(bool inlineSeekbar)
++{
++    if (!getModel(PlayerControlbarModel::VeyloTopbar))
++    {
++        // [figma] Library | título | menu, fila
++        setModelData(PlayerControlbarModel::VeyloTopbar,
++                     { QVector<int>{ ControlListModel::VEYLO_LIBRARY },
++                       QVector<int>{ ControlListModel::VEYLO_TITLE },
++                       QVector<int>{ ControlListModel::MENU_BUTTON,
++                                     ControlListModel::PLAYLIST_BUTTON } });
++    }
++
++    if (!inlineSeekbar)
++        return;
++
++    for (const int identifier : { PlayerControlbarModel::Videoplayer, PlayerControlbarModel::Audioplayer })
++    {
++        if (!getModel(identifier))
++            continue;
++        auto data = getModelData(identifier);
++        if (!data[1].isEmpty())
++            continue;
++        data[1].append(ControlListModel::VEYLO_SEEKBAR);
++        setModelData(identifier, data);
++    }
++}
++
+ void ControlbarProfile::generateLinearControlList()
+ {
+     if (m_pauseControlListGeneration)
+diff --git a/modules/gui/qt/dialogs/toolbar/controlbar_profile.hpp b/modules/gui/qt/dialogs/toolbar/controlbar_profile.hpp
+index 94abc5d..ed37e55 100644
+--- a/modules/gui/qt/dialogs/toolbar/controlbar_profile.hpp
++++ b/modules/gui/qt/dialogs/toolbar/controlbar_profile.hpp
+@@ -85,6 +85,10 @@ private:
+ private:
+     void injectModel(const QVector<Configuration>& modelData);
+ 
++    // VEYLO: cria a barra superior padrão se o perfil não tiver uma e, com
++    // inlineSeekbar, põe a barra de progresso no grupo central quando vazio
++    void completeForVeylo(bool inlineSeekbar);
++
+ private slots:
+     void generateLinearControlList();
+ 
+diff --git a/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp b/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp
+index a00f258..b6efd12 100644
+--- a/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp
++++ b/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.cpp
+@@ -31,6 +31,11 @@ constexpr QLatin1String SETTINGS_KEY_SELECTEDPROFILE {"SelectedProfile"};
+ constexpr QLatin1String SETTINGS_ARRAYNAME_PROFILES {"Profiles"};
+ constexpr QLatin1String SETTINGS_KEY_NAME {"Name"};
+ constexpr QLatin1String SETTINGS_KEY_MODEL {"Model"};
++constexpr QLatin1String SETTINGS_KEY_VERSION {"LayoutVersion"};
++
++// VEYLO: 2 = a barra de progresso é um item do perfil (antes ela ficava na
++// linha dos botões sempre que o grupo central estava vazio)
++constexpr int VEYLO_LAYOUT_VERSION = 2;
+ 
+ constexpr QChar SETTINGS_CONTROL_SEPARATOR {','};
+ constexpr QChar SETTINGS_CONFIGURATION_SEPARATOR {'|'};
+@@ -698,6 +703,7 @@ void ControlbarProfileModel::save(bool clearDirty) const
+     m_settings->remove(""); // clear the group before save
+ 
+     m_settings->setValue(SETTINGS_KEY_SELECTEDPROFILE, selectedProfile());
++    m_settings->setValue(SETTINGS_KEY_VERSION, VEYLO_LAYOUT_VERSION);
+ 
+     m_settings->beginWriteArray(SETTINGS_ARRAYNAME_PROFILES);
+ 
+@@ -752,6 +758,8 @@ bool ControlbarProfileModel::reload()
+ 
+     m_settings->beginGroup(groupName);
+ 
++    const int version = m_settings->value(SETTINGS_KEY_VERSION, 1).toInt();
++
+     const int size = m_settings->beginReadArray(SETTINGS_ARRAYNAME_PROFILES);
+ 
+     if (size <= 0)
+@@ -818,9 +826,11 @@ bool ControlbarProfileModel::reload()
+                                                      split(alignments[3]) };
+ 
+             ptrNewProfile->setModelData(identifier, data);
+-            ptrNewProfile->resetDirty(); // Newly loaded model can not be dirty
+         }
+ 
++        ptrNewProfile->completeForVeylo(version < VEYLO_LAYOUT_VERSION);
++        ptrNewProfile->resetDirty(); // Newly loaded model can not be dirty
++
+         profiles.append(ptrNewProfile);
+     }
+ 
+@@ -1027,3 +1037,73 @@ QVariantList ControlbarProfileModel::availableModels()
+ {
+     return PlayerControlbarModel::availablePlayerIdentifiers();
+ }
++
++void ControlbarProfileModel::beginEdit()
++{
++    m_editSnapshot.clear();
++    m_editSelected = m_selectedProfile;
++
++    for (const auto profile : std::as_const(m_profiles))
++    {
++        VeyloSnapshot snapshot;
++        snapshot.name = profile->name();
++        for (auto it = profile->m_models.constBegin(); it != profile->m_models.constEnd(); ++it)
++            snapshot.models.insert(it.key(), it.value()->serializeModels());
++        m_editSnapshot.append(std::move(snapshot));
++    }
++}
++
++void ControlbarProfileModel::commitEdit()
++{
++    m_editSnapshot.clear();
++    save();
++}
++
++void ControlbarProfileModel::cancelEdit()
++{
++    if (m_editSnapshot.isEmpty())
++        return;
++
++    QVector<ControlbarProfile *> profiles;
++    for (const auto& snapshot : std::as_const(m_editSnapshot))
++    {
++        const auto profile = new ControlbarProfile(this);
++        profile->setName(snapshot.name);
++        for (auto it = snapshot.models.constBegin(); it != snapshot.models.constEnd(); ++it)
++            profile->setModelData(it.key(), it.value());
++        profile->resetDirty();
++        profiles.append(profile);
++    }
++
++    m_editSnapshot.clear();
++    replaceProfiles(std::move(profiles), m_editSelected);
++}
++
++void ControlbarProfileModel::replaceProfiles(QVector<ControlbarProfile *>&& profiles, int selected)
++{
++    beginResetModel();
++
++    const auto old = std::exchange(m_profiles, std::move(profiles));
++    m_selectedProfile = -1;
++
++    endResetModel();
++
++    setSelectedProfile((selected >= 0 && selected < m_profiles.size()) ? selected : 0);
++
++    // só depois de a interface já apontar para os perfis novos
++    for (const auto profile : old)
++        profile->deleteLater();
++}
++
++void ControlbarProfileModel::resetSelectedProfile()
++{
++    const auto profile = currentModel();
++    if (!profile)
++        return;
++
++    const std::unique_ptr<ControlbarProfile> defaults(generateProfileFromStyle(Style::DEFAULT_STYLE));
++    assert(defaults);
++
++    for (auto it = defaults->m_models.constBegin(); it != defaults->m_models.constEnd(); ++it)
++        profile->setModelData(it.key(), it.value()->serializeModels());
++}
+diff --git a/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.hpp b/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.hpp
+index af6b744..037bed4 100644
+--- a/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.hpp
++++ b/modules/gui/qt/dialogs/toolbar/controlbar_profile_model.hpp
+@@ -99,6 +99,14 @@ public:
+ 
+     static QVariantList availableModels();
+ 
++    // VEYLO: modo de personalização. beginEdit() guarda os perfis em memória
++    // e cancelEdit() volta a eles, sem gravar nada na configuração.
++    Q_INVOKABLE void beginEdit();
++    Q_INVOKABLE void commitEdit();
++    Q_INVOKABLE void cancelEdit();
++    // volta o perfil atual ao layout padrão do VEYLO
++    Q_INVOKABLE void resetSelectedProfile();
++
+ public slots:
+     void save(bool clearDirty = true) const;
+     bool reload();
+@@ -126,6 +134,16 @@ private:
+ 
+     static const QVector<Profile> m_defaults;
+ 
++private:
++    struct VeyloSnapshot {
++        QString name;
++        QMap<int, std::array<QVector<int>, 3>> models;
++    };
++    QVector<VeyloSnapshot> m_editSnapshot;
++    int m_editSelected = -1;
++
++    void replaceProfiles(QVector<ControlbarProfile *>&& profiles, int selected);
++
+ private:
+     void insertDefaults();
+ 
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloCustomizeBar.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloCustomizeBar.qml
+new file mode 100644
+index 0000000..4f06a9f
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloCustomizeBar.qml
+@@ -0,0 +1,382 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: uma barra editável do modo de personalização (superior ou de
++ * controles). Mostra os itens do perfil com contorno tracejado, na mesma
++ * posição que terão no player, e calcula onde um item arrastado vai cair.
++ */
++import QtQuick
++import QtQuick.Templates as T
++import QtQuick.Layouts
++
++import VLC.MainInterface
++import VLC.Player
++import VLC.PlayerControls
++import VLC.Dialogs
++import VLC.Widgets as Widgets
++import VLC.Style
++
++Item {
++    id: bar
++
++    // VeyloCustomizePanel: recebe o arrasto
++    required property Item panel
++    property PlayerControlbarModel barModel: null
++
++    property bool hasSeekbar: false // a barra de progresso faz parte desta barra
++    property real sideInset: VLCStyle.dp(20, VLCStyle.scale)
++    property real leftInset: sideInset
++
++    // onde o item arrastado vai cair: {group, index, x} ou {seekRow: true}
++    property var dropTarget: null
++
++    readonly property bool seekInline: {
++        const center = barModel?.center ?? null
++        return hasSeekbar && !!center && center.count > 0
++               && center.contains(ControlListModel.VEYLO_SEEKBAR)
++    }
++
++    readonly property real rowHeight: VLCStyle.dp(54, VLCStyle.scale)
++    readonly property bool draggingSeekbar: hasSeekbar && panel.dragId === ControlListModel.VEYLO_SEEKBAR
++    readonly property bool showSeekRow: hasSeekbar && (!seekInline || draggingSeekbar)
++
++    readonly property var _groups: [leftGroup, centerGroup, rightGroup]
++
++    implicitHeight: buttonsRow.height + (showSeekRow ? rowHeight : 0)
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.Window
++    }
++
++    function groupModel(group) {
++        if (!barModel)
++            return null
++        return [barModel.left, barModel.center, barModel.right][group]
++    }
++
++    // índice em que um item solto em px (coordenada do grupo) entraria
++    function _indexAt(group, px) {
++        const items = _groups[group]
++        for (let i = 0; i < items.count; ++i) {
++            const chip = items.itemAt(i)
++            if (chip && px < chip.x + chip.width / 2)
++                return i
++        }
++        return items.count
++    }
++
++    function _target(group, index) {
++        const items = _groups[group]
++        let x
++        if (items.count === 0) {
++            x = (group === 0) ? leftGroup.x
++              : (group === 2) ? rightGroup.x + rightGroup.width
++                              : buttonsRow.width / 2
++        } else if (index < items.count) {
++            x = items.x + items.itemAt(index).x - items.spacing / 2
++        } else {
++            const last = items.itemAt(items.count - 1)
++            x = items.x + last.x + last.width + items.spacing / 2
++        }
++        return { group: group, index: index, x: x }
++    }
++
++    // px, py nas coordenadas desta barra
++    function targetAt(px, py) {
++        if (draggingSeekbar) {
++            if (py < buttonsRow.y)
++                return { seekRow: true }
++            return _target(1, _indexAt(1, px - centerGroup.x))
++        }
++
++        const leftEnd = leftGroup.x + leftGroup.width
++        const rightStart = rightGroup.x
++
++        if (leftGroup.count > 0 && px <= leftEnd)
++            return _target(0, _indexAt(0, px - leftGroup.x))
++        if (rightGroup.count > 0 && px >= rightStart)
++            return _target(2, _indexAt(2, px - rightGroup.x))
++
++        if (centerGroup.count > 0) {
++            const centerStart = centerGroup.x
++            const centerEnd = centerGroup.x + centerGroup.width
++            if (px < centerStart)
++                return (px - leftEnd < centerStart - px) ? _target(0, leftGroup.count) : _target(1, 0)
++            if (px > centerEnd)
++                return (rightStart - px < px - centerEnd) ? _target(2, 0) : _target(1, centerGroup.count)
++            const index = _indexAt(1, px - centerStart)
++
++            // ao lado da barra de progresso o item entra no grupo do lado, para
++            // não ir parar no centro quando a barra ganhar uma linha própria
++            if (seekInline && index === 0 && groupModel(1).at(0) === ControlListModel.VEYLO_SEEKBAR)
++                return _target(0, leftGroup.count)
++            if (seekInline && index === centerGroup.count && groupModel(1).at(index - 1) === ControlListModel.VEYLO_SEEKBAR)
++                return _target(2, 0)
++            return _target(1, index)
++        }
++
++        // centro vazio: o vão entre os lados é dividido em três
++        const third = (rightStart - leftEnd) / 3
++        if (px < leftEnd + third)
++            return _target(0, leftGroup.count)
++        if (px > rightStart - third)
++            return _target(2, 0)
++        return _target(1, 0)
++    }
++
++    Rectangle {
++        anchors.fill: parent
++        color: theme.bg.secondary
++    }
++
++    // segura cliques e rolagem: nada chega ao player de verdade
++    MouseArea {
++        anchors.fill: parent
++        acceptedButtons: Qt.AllButtons
++        hoverEnabled: true
++        onWheel: (wheel) => wheel.accepted = true
++    }
++
++    // [figma] linha própria da barra de progresso
++    Item {
++        id: seekRow
++
++        anchors.left: parent.left
++        anchors.right: parent.right
++        anchors.top: parent.top
++        height: bar.rowHeight
++        visible: bar.showSeekRow
++
++        readonly property bool targeted: !!bar.dropTarget?.seekRow
++
++        Rectangle {
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.bottom: parent.bottom
++            height: VLCStyle.border
++            color: theme.border
++        }
++
++        Chip {
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.leftMargin: bar.leftInset
++            anchors.rightMargin: bar.sideInset
++            anchors.verticalCenter: parent.verticalCenter
++            visible: !bar.seekInline
++            controlId: ControlListModel.VEYLO_SEEKBAR
++            group: -1
++            itemIndex: -1
++        }
++
++        // durante o arrasto da barra que está na linha dos botões
++        VeyloDashedBorder {
++            anchors.fill: parent
++            anchors.leftMargin: bar.leftInset
++            anchors.rightMargin: bar.sideInset
++            anchors.topMargin: VLCStyle.dp(9, VLCStyle.scale)
++            anchors.bottomMargin: VLCStyle.dp(9, VLCStyle.scale)
++            visible: bar.seekInline || seekRow.targeted
++            color: seekRow.targeted ? theme.accent : theme.fg.secondary
++
++            T.Label {
++                anchors.centerIn: parent
++                visible: bar.seekInline
++                text: qsTr("Drop here to give the progress bar its own line")
++                color: seekRow.targeted ? theme.accent : theme.fg.secondary
++                font.pixelSize: VLCStyle.fontSize_normal
++            }
++        }
++    }
++
++    Item {
++        id: buttonsRow
++
++        anchors.left: parent.left
++        anchors.right: parent.right
++        anchors.bottom: parent.bottom
++        height: bar.hasSeekbar ? bar.rowHeight : bar.height - (bar.showSeekRow ? bar.rowHeight : 0)
++
++        ChipGroup {
++            id: leftGroup
++            group: 0
++            x: bar.leftInset
++        }
++
++        ChipGroup {
++            id: rightGroup
++            group: 2
++            x: parent.width - bar.sideInset - width
++        }
++
++        ChipGroup {
++            id: centerGroup
++            group: 1
++
++            readonly property real gap: VLCStyle.dp(20, VLCStyle.scale)
++            readonly property real start: leftGroup.x + leftGroup.width + (leftGroup.count > 0 ? gap : 0)
++            readonly property real end: rightGroup.x - (rightGroup.count > 0 ? gap : 0)
++
++            width: bar.seekInline ? Math.max(0, end - start)
++                                  : Math.max(0, Math.min(implicitWidth, end - start))
++            x: bar.seekInline ? start
++                              : Math.max(start, Math.min((parent.width - width) / 2, end - width))
++        }
++
++        // onde o item vai entrar
++        Rectangle {
++            visible: !!bar.dropTarget && !bar.dropTarget.seekRow
++            x: (bar.dropTarget?.x ?? 0) - width / 2
++            anchors.verticalCenter: parent.verticalCenter
++            width: VLCStyle.dp(3, VLCStyle.scale)
++            height: VLCStyle.dp(34, VLCStyle.scale)
++            radius: width / 2
++            color: theme.accent
++        }
++    }
++
++    component ChipGroup: RowLayout {
++        id: chipGroup
++
++        required property int group
++        readonly property int count: chips.count
++
++        function itemAt(i) { return chips.itemAt(i) }
++
++        anchors.verticalCenter: parent.verticalCenter
++        spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++        Repeater {
++            id: chips
++
++            model: bar.groupModel(chipGroup.group)
++
++            Chip {
++                controlId: model.id
++                group: chipGroup.group
++                itemIndex: index
++
++                Layout.fillWidth: isSeekbar
++            }
++        }
++    }
++
++    component Chip: Item {
++        id: chip
++
++        property int controlId: -1
++        property int group: -1
++        property int itemIndex: -1
++
++        readonly property bool isSeekbar: controlId === ControlListModel.VEYLO_SEEKBAR
++        readonly property Item barItem: bar
++        readonly property bool dragged: bar.panel.dragSource === chip
++
++        implicitWidth: isSeekbar ? VLCStyle.dp(240, VLCStyle.scale)
++                                 : Math.max(content.width, VLCStyle.dp(16, VLCStyle.scale)) + VLCStyle.dp(8, VLCStyle.scale)
++        implicitHeight: VLCStyle.dp(isSeekbar ? 36 : 34, VLCStyle.scale)
++
++        opacity: dragged ? 0.35 : 1.0
++
++        VeyloDashedBorder {
++            anchors.fill: parent
++            color: (mouse.containsMouse || chip.dragged) ? theme.accent : Qt.alpha(theme.fg.secondary, 0.7)
++        }
++
++        Loader {
++            id: content
++
++            anchors.centerIn: parent
++            // capa + título do miniplayer: não tem tamanho próprio
++            readonly property bool artwork: chip.controlId === ControlListModel.ARTWORK_INFO
++            width: artwork ? VLCStyle.dp(180, VLCStyle.scale) : implicitWidth
++            height: artwork ? VLCStyle.dp(34, VLCStyle.scale) : implicitHeight
++            active: !chip.isSeekbar && chip.controlId >= 0
++            source: active ? PlayerControlbarControls.control(chip.controlId).source : ""
++
++            // a MouseArea por cima segura o mouse; sem foco pelo teclado
++            onLoaded: {
++                if (item.paintOnly !== undefined)
++                    item.paintOnly = true
++                if (item.focusPolicy !== undefined)
++                    item.focusPolicy = Qt.NoFocus
++                if (item.activeFocusOnTab !== undefined)
++                    item.activeFocusOnTab = false
++            }
++        }
++
++        Loader {
++            anchors.fill: parent
++            anchors.leftMargin: VLCStyle.dp(6, VLCStyle.scale)
++            anchors.rightMargin: VLCStyle.dp(6, VLCStyle.scale)
++            active: chip.isSeekbar
++            sourceComponent: seekbarPreview
++        }
++
++        MouseArea {
++            id: mouse
++
++            anchors.fill: parent
++            hoverEnabled: true
++            preventStealing: true
++            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
++
++            Accessible.role: Accessible.Button
++            Accessible.name: PlayerControlbarControls.control(chip.controlId).text ?? ""
++
++            onPressed: (event) => bar.panel.beginDrag(chip, chip.controlId, mapToItem(bar.panel, event.x, event.y))
++            onPositionChanged: (event) => {
++                if (pressed)
++                    bar.panel.moveDrag(mapToItem(bar.panel, event.x, event.y))
++            }
++            onReleased: bar.panel.endDrag()
++            onCanceled: bar.panel.abortDrag()
++        }
++    }
++
++    Component {
++        id: seekbarPreview
++
++        RowLayout {
++            spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++            T.Label {
++                text: "00:02:10"
++                color: theme.fg.primary
++                font.pixelSize: VLCStyle.dp(15, VLCStyle.scale)
++            }
++
++            Rectangle {
++                Layout.fillWidth: true
++                Layout.preferredHeight: VLCStyle.dp(28, VLCStyle.scale)
++                radius: VLCStyle.dp(6, VLCStyle.scale)
++                color: theme.bg.primary
++
++                Rectangle {
++                    id: fill
++                    x: VLCStyle.dp(2, VLCStyle.scale)
++                    anchors.verticalCenter: parent.verticalCenter
++                    width: parent.width * 0.11
++                    height: VLCStyle.dp(24, VLCStyle.scale)
++                    radius: VLCStyle.dp(4, VLCStyle.scale)
++                    color: Qt.darker(theme.accent, 3.8)
++                }
++
++                Rectangle {
++                    anchors.right: fill.right
++                    anchors.verticalCenter: parent.verticalCenter
++                    width: VLCStyle.dp(8, VLCStyle.scale)
++                    height: VLCStyle.dp(24, VLCStyle.scale)
++                    radius: VLCStyle.dp(4, VLCStyle.scale)
++                    color: theme.accent
++                }
++            }
++
++            T.Label {
++                text: "00:25:40"
++                color: theme.fg.primary
++                font.pixelSize: VLCStyle.dp(15, VLCStyle.scale)
++            }
++        }
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloCustomizePanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloCustomizePanel.qml
+new file mode 100644
+index 0000000..ebdfaec
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloCustomizePanel.qml
+@@ -0,0 +1,706 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: modo de personalização [figma] "Player - customize". As barras do
++ * player ficam editáveis nas bordas da janela e o cartão do meio guarda os
++ * itens que não estão em uso. Os layouts são os perfis do VLC
++ * (ControlbarProfileModel): nada é gravado até clicar em Save.
++ */
++import QtQuick
++import QtQuick.Templates as T
++import QtQuick.Layouts
++
++import VLC.MainInterface
++import VLC.Player
++import VLC.PlayerControls
++import VLC.Dialogs
++import VLC.Widgets as Widgets
++import VLC.Style
++
++FocusScope {
++    id: root
++
++    signal finished()
++
++    visible: false
++
++    readonly property ControlbarProfileModel profiles: MainCtx.controlbarProfileModel
++
++    // barra de controles em edição: vídeo, música ou miniplayer
++    property int identifier: PlayerControlbarModel.Videoplayer
++    readonly property bool isMini: identifier === PlayerControlbarModel.Miniplayer
++
++    readonly property PlayerControlbarModel bottomModel: profiles.currentModel?.getModel(identifier) ?? null
++    readonly property PlayerControlbarModel topModel: profiles.currentModel?.getModel(PlayerControlbarModel.VeyloTopbar) ?? null
++
++    property bool modified: false
++    property bool naming: false
++    property int revision: 0
++
++    // arrasto em andamento
++    property int dragId: -1
++    property Item dragSource: null // item de uma barra, ou null se veio do cartão
++    property point dragPoint
++    property point _pressPoint
++    property bool dragMoved: false
++    readonly property bool dragging: dragId >= 0 && dragMoved
++    property bool overCard: false
++
++    function open() {
++        if (visible)
++            return
++        profiles.beginEdit()
++        identifier = (Player.isStarted && !Player.hasVideoOutput) ? PlayerControlbarModel.Audioplayer
++                                                                  : PlayerControlbarModel.Videoplayer
++        modified = false
++        naming = false
++        visible = true
++        forceActiveFocus()
++    }
++
++    function openNewProfile() {
++        open()
++        startNaming()
++    }
++
++    function startNaming() {
++        naming = true
++        nameField.text = qsTr("Profile %1").arg(profiles.count + 1)
++        nameField.forceActiveFocus()
++        nameField.selectAll()
++    }
++
++    function createProfile() {
++        const name = nameField.text.trim()
++        if (name === "")
++            return
++        profiles.cloneSelectedProfile(name)
++        profiles.selectedProfile = profiles.count - 1
++        naming = false
++        modified = true
++        root.forceActiveFocus()
++    }
++
++    function save() {
++        profiles.commitEdit()
++        _close()
++    }
++
++    function cancel() {
++        abortDrag()
++        profiles.cancelEdit()
++        _close()
++    }
++
++    function _close() {
++        visible = false
++        finished()
++    }
++
++    function beginDrag(source, id, pos) {
++        dragSource = source
++        dragId = id
++        _pressPoint = pos
++        dragPoint = pos
++        dragMoved = false
++    }
++
++    function moveDrag(pos) {
++        if (dragId < 0)
++            return
++        if (!dragMoved && Math.abs(pos.x - _pressPoint.x) + Math.abs(pos.y - _pressPoint.y) < Application.styleHints.startDragDistance)
++            return
++        dragMoved = true
++        dragPoint = pos
++        _updateTarget()
++    }
++
++    function _updateTarget() {
++        let top = null
++        let bottom = null
++        const margin = VLCStyle.dp(16, VLCStyle.scale)
++        const inCard = card.contains(card.mapFromItem(root, dragPoint.x, dragPoint.y))
++
++        if (!inCard) {
++            if (topBar.visible && dragPoint.y < topBar.height + margin) {
++                if (dragId !== ControlListModel.VEYLO_SEEKBAR)
++                    top = topBar.targetAt(dragPoint.x - topBar.x, dragPoint.y)
++            } else if (dragPoint.y > bottomBar.y - margin) {
++                bottom = bottomBar.targetAt(dragPoint.x - bottomBar.x, dragPoint.y - bottomBar.y)
++            }
++        }
++
++        topBar.dropTarget = top
++        bottomBar.dropTarget = bottom
++        overCard = inCard && dragSource !== null
++    }
++
++    function abortDrag() {
++        dragId = -1
++        dragSource = null
++        dragMoved = false
++        overCard = false
++        topBar.dropTarget = null
++        bottomBar.dropTarget = null
++    }
++
++    function endDrag() {
++        if (!dragging) {
++            abortDrag()
++            return
++        }
++
++        const id = dragId
++        const bar = topBar.dropTarget ? topBar : (bottomBar.dropTarget ? bottomBar : null)
++        const target = bar?.dropTarget ?? null
++        const remove = overCard
++        const srcModel = (dragSource && dragSource.group >= 0) ? dragSource.barItem.groupModel(dragSource.group) : null
++        const srcIndex = dragSource ? dragSource.itemIndex : -1
++
++        abortDrag()
++
++        if (!target && !remove)
++            return
++
++        // depois do evento do mouse: a mudança destrói o item arrastado
++        Qt.callLater(root._apply, id, srcModel, srcIndex, target ? bar : null, target)
++    }
++
++    function _apply(id, srcModel, srcIndex, bar, target) {
++        // fora das barras, ou a barra de progresso na linha própria
++        if (!bar || target.seekRow) {
++            if (srcModel)
++                srcModel.remove(srcIndex)
++            return
++        }
++
++        const dstModel = bar.groupModel(target.group)
++        let index = target.index
++
++        if (srcModel === dstModel) {
++            if (srcIndex < index)
++                --index
++            if (srcIndex !== index)
++                dstModel.move(srcIndex, index)
++            return
++        }
++
++        if (srcModel)
++            srcModel.remove(srcIndex)
++        dstModel.insert(index, { "id": id })
++    }
++
++    // itens do cartão, na ordem do Figma; os que já estão numa barra somem
++    readonly property var paletteIds: {
++        const always = [ ControlListModel.WIDGET_SPACER, ControlListModel.VEYLO_DIVIDER ]
++        const common = [
++            ControlListModel.PLAYBACK_SPEED_BUTTON, ControlListModel.SKIP_FW_BUTTON,
++            ControlListModel.SKIP_BACK_BUTTON, ControlListModel.PLAY_BUTTON,
++            ControlListModel.PREVIOUS_BUTTON, ControlListModel.NEXT_BUTTON,
++            ControlListModel.STOP_BUTTON, ControlListModel.LOOP_BUTTON,
++            ControlListModel.RANDOM_BUTTON, ControlListModel.RECORD_BUTTON,
++            ControlListModel.SNAPSHOT_BUTTON, ControlListModel.VOLUME,
++            ControlListModel.EXTENDED_BUTTON, ControlListModel.LANG_BUTTON,
++            ControlListModel.FULLSCREEN_BUTTON, ControlListModel.VEYLO_SETTINGS,
++            ControlListModel.MENU_BUTTON, ControlListModel.PLAYLIST_BUTTON,
++            ControlListModel.VEYLO_TITLE, ControlListModel.VEYLO_ARTIST,
++            ControlListModel.VEYLO_FOLDER, ControlListModel.INFO_BUTTON,
++            ControlListModel.CHAPTER_PREVIOUS_BUTTON, ControlListModel.CHAPTER_NEXT_BUTTON,
++            ControlListModel.BOOKMARK_BUTTON, ControlListModel.ATOB_BUTTON,
++            ControlListModel.FRAME_PREV_BUTTON, ControlListModel.FRAME_NEXT_BUTTON,
++            ControlListModel.SLOWER_BUTTON, ControlListModel.FASTER_BUTTON,
++            ControlListModel.ASPECT_RATIO_COMBOBOX, ControlListModel.RENDERER_BUTTON,
++            ControlListModel.OPEN_BUTTON, ControlListModel.QUIT_BUTTON
++        ]
++        const full = [ ControlListModel.VEYLO_HOME ]
++        if (MainCtx.mediaLibraryAvailable)
++            full.push(ControlListModel.VEYLO_LIBRARY)
++        const mini = [ ControlListModel.ARTWORK_INFO, ControlListModel.PLAYER_SWITCH_BUTTON ]
++
++        root.revision
++        const models = []
++        for (const m of (isMini ? [bottomModel] : [bottomModel, topModel]))
++            if (m)
++                models.push(m.left, m.center, m.right)
++
++        return always.concat(common, isMini ? mini : full)
++                     .filter((id) => always.includes(id) || !models.some((m) => m.contains(id)))
++    }
++
++    Connections {
++        target: root.bottomModel
++        enabled: root.visible
++        function onControlListChanged() { root.revision++; root.modified = true }
++    }
++
++    Connections {
++        target: root.topModel
++        enabled: root.visible
++        function onControlListChanged() { root.revision++; root.modified = true }
++    }
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    readonly property ColorContext windowTheme: ColorContext {
++        colorSet: ColorContext.Window
++    }
++
++    readonly property ColorContext panelTheme: ColorContext {
++        colorSet: ColorContext.ComboBox
++    }
++
++    Shortcut {
++        enabled: root.visible
++        sequence: "Esc"
++        onActivated: {
++            if (root.dragId >= 0)
++                root.abortDrag()
++            else if (root.naming)
++                root.naming = false
++            else
++                root.cancel()
++        }
++    }
++
++    // teclas não chegam ao player enquanto se personaliza
++    Keys.onPressed: (event) => event.accepted = true
++
++    // fundo: segura cliques; clicar fora não fecha, para não perder mudanças
++    Rectangle {
++        anchors.fill: parent
++        color: windowTheme.bg.primary
++        opacity: 0.6
++
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            hoverEnabled: true
++            onWheel: (wheel) => wheel.accepted = true
++        }
++    }
++
++    // com a barra de progresso em linha própria, a barra do player tem duas
++    // linhas e sobraria atrás de uma barra em edição com uma só
++    Rectangle {
++        anchors.left: parent.left
++        anchors.right: parent.right
++        anchors.bottom: parent.bottom
++        height: 2 * bottomBar.rowHeight
++        color: windowTheme.bg.primary
++        visible: {
++            const id = Player.hasVideoOutput ? PlayerControlbarModel.Videoplayer : PlayerControlbarModel.Audioplayer
++            const center = root.profiles.currentModel?.getModel(id)?.center ?? null
++            root.revision
++            return MainCtx.playerView && !!center && !center.contains(ControlListModel.VEYLO_SEEKBAR)
++        }
++    }
++
++    // [figma] barra superior, 40 px; voltar e a marca são fixos
++    VeyloCustomizeBar {
++        id: topBar
++
++        panel: root
++        barModel: root.topModel
++        visible: !root.isMini
++
++        anchors.left: parent.left
++        anchors.right: parent.right
++        anchors.top: parent.top
++        height: VLCStyle.dp(40, VLCStyle.scale)
++        sideInset: VLCStyle.margin_small
++        leftInset: fixedItems.x + fixedItems.width + VLCStyle.margin_small
++
++        Row {
++            id: fixedItems
++
++            x: VLCStyle.margin_small
++            anchors.verticalCenter: parent.verticalCenter
++            spacing: VLCStyle.margin_xxsmall
++
++            Widgets.IconLabel {
++                anchors.verticalCenter: parent.verticalCenter
++                text: VLCIcons.back
++                font.pixelSize: VLCStyle.icon_banner
++                color: windowTheme.fg.secondary
++            }
++
++            Widgets.BannerCone {
++                anchors.verticalCenter: parent.verticalCenter
++                color: theme.accent
++            }
++        }
++    }
++
++    VeyloCustomizeBar {
++        id: bottomBar
++
++        panel: root
++        barModel: root.bottomModel
++        hasSeekbar: !root.isMini
++
++        anchors.left: parent.left
++        anchors.right: parent.right
++        anchors.bottom: parent.bottom
++        height: root.isMini ? rowHeight : implicitHeight
++    }
++
++    // [figma] cartão 1048x655, raio 14
++    Rectangle {
++        id: card
++
++        readonly property real gap: VLCStyle.dp(16, VLCStyle.scale)
++        readonly property real areaTop: topBar.height
++        // altura fixa de duas linhas embaixo: o cartão não pula no arrasto
++        readonly property real areaBottom: root.height - 2 * bottomBar.rowHeight
++
++        width: Math.min(VLCStyle.dp(1048, VLCStyle.scale), parent.width - 2 * gap)
++        height: Math.min(VLCStyle.dp(655, VLCStyle.scale), areaBottom - areaTop - 2 * gap)
++        x: (parent.width - width) / 2
++        y: areaTop + (areaBottom - areaTop - height) / 2
++        radius: VLCStyle.dp(14, VLCStyle.scale)
++        color: theme.bg.primary
++        clip: true
++
++        MouseArea {
++            anchors.fill: parent
++            acceptedButtons: Qt.AllButtons
++            onWheel: (wheel) => wheel.accepted = true
++        }
++
++        ColumnLayout {
++            anchors.fill: parent
++            spacing: 0
++
++            // [figma] topo #090909: título, fechar e a explicação
++            Rectangle {
++                Layout.fillWidth: true
++                Layout.preferredHeight: headerColumn.implicitHeight + VLCStyle.dp(18, VLCStyle.scale)
++                color: windowTheme.bg.primary
++                radius: card.radius
++
++                Rectangle {
++                    anchors.left: parent.left
++                    anchors.right: parent.right
++                    anchors.bottom: parent.bottom
++                    height: card.radius
++                    color: parent.color
++                }
++
++                ColumnLayout {
++                    id: headerColumn
++
++                    anchors.fill: parent
++                    anchors.margins: VLCStyle.dp(9, VLCStyle.scale)
++                    anchors.leftMargin: VLCStyle.dp(19, VLCStyle.scale)
++                    spacing: VLCStyle.dp(6, VLCStyle.scale)
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                        T.Label {
++                            text: qsTr("Customize Player")
++                            color: theme.fg.primary
++                            font.pixelSize: VLCStyle.fontSize_normal
++                        }
++
++                        Item { Layout.fillWidth: true }
++
++                        // perfis: escolher, criar e apagar
++                        Widgets.ComboBoxExt {
++                            id: profileCombo
++
++                            visible: !root.naming
++                            Layout.preferredWidth: VLCStyle.dp(200, VLCStyle.scale)
++                            Layout.preferredHeight: VLCStyle.dp(34, VLCStyle.scale)
++
++                            model: root.profiles
++                            textRole: "name"
++                            currentIndex: root.profiles.selectedProfile
++                            displayText: root.profiles.currentModel?.name ?? ""
++
++                            onActivated: (index) => {
++                                root.profiles.selectedProfile = index
++                                root.modified = true
++                                // mantém a ligação com o modelo
++                                currentIndex = Qt.binding(() => root.profiles.selectedProfile)
++                            }
++
++                            Accessible.name: qsTr("Profile")
++                        }
++
++                        Widgets.TextFieldExt {
++                            id: nameField
++
++                            visible: root.naming
++                            Layout.preferredWidth: VLCStyle.dp(200, VLCStyle.scale)
++                            Layout.preferredHeight: VLCStyle.dp(34, VLCStyle.scale)
++                            radius: VLCStyle.dp(6, VLCStyle.scale)
++                            maximumLength: 40
++                            placeholderText: qsTr("Profile name")
++
++                            onAccepted: root.createProfile()
++                        }
++
++                        CardButton {
++                            visible: root.naming
++                            text: qsTr("Create")
++                            primary: true
++                            enabled: nameField.text.trim() !== ""
++                            onClicked: root.createProfile()
++                        }
++
++                        Widgets.IconToolButton {
++                            visible: !root.naming
++                            text: VLCIcons.add
++                            description: qsTr("New profile, starting from this one")
++                            onClicked: root.startNaming()
++                        }
++
++                        Widgets.IconToolButton {
++                            visible: !root.naming
++                            enabled: root.profiles.count > 1
++                            text: VLCIcons.del
++                            description: qsTr("Delete this profile")
++                            onClicked: {
++                                root.profiles.deleteSelectedProfile()
++                                root.modified = true
++                            }
++                        }
++
++                        Widgets.IconToolButton {
++                            text: VLCIcons.close
++                            description: qsTr("Close without saving")
++                            onClicked: root.cancel()
++                        }
++                    }
++
++                    RowLayout {
++                        Layout.fillWidth: true
++                        spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                        T.Label {
++                            Layout.fillWidth: true
++                            text: qsTr("Drag items around and out of the box below to re-order them. Drag items into the box to remove them from the player.")
++                            color: theme.fg.secondary
++                            font.pixelSize: VLCStyle.fontSize_normal
++                            wrapMode: Text.WordWrap
++                        }
++
++                        Repeater {
++                            model: [
++                                { id: PlayerControlbarModel.Videoplayer, text: qsTr("Video") },
++                                { id: PlayerControlbarModel.Audioplayer, text: qsTr("Music") },
++                                { id: PlayerControlbarModel.Miniplayer, text: qsTr("Mini player") }
++                            ]
++
++                            CardButton {
++                                required property var modelData
++                                text: modelData.text
++                                primary: root.identifier === modelData.id
++                                onClicked: root.identifier = modelData.id
++                            }
++                        }
++                    }
++                }
++            }
++
++            // itens disponíveis, 86 px cada [figma]
++            GridView {
++                id: palette
++
++                readonly property int columns: Math.max(1, Math.floor(width / VLCStyle.dp(110, VLCStyle.scale)))
++
++                Layout.fillWidth: true
++                Layout.fillHeight: true
++                Layout.leftMargin: VLCStyle.dp(24, VLCStyle.scale)
++                Layout.rightMargin: VLCStyle.dp(24, VLCStyle.scale)
++                Layout.topMargin: VLCStyle.dp(20, VLCStyle.scale)
++
++                clip: true
++                boundsBehavior: Flickable.StopAtBounds
++                cellWidth: Math.floor(width / columns)
++                cellHeight: VLCStyle.dp(100, VLCStyle.scale)
++                interactive: !root.dragging && contentHeight > height
++                model: root.paletteIds
++
++                T.ScrollBar.vertical: Widgets.ScrollBarExt { }
++
++                delegate: Item {
++                    id: paletteItem
++
++                    required property int modelData
++                    readonly property var control: PlayerControlbarControls.control(modelData)
++                    readonly property bool dragged: root.dragging && !root.dragSource && root.dragId === modelData
++
++                    width: GridView.view.cellWidth
++                    height: GridView.view.cellHeight
++                    opacity: dragged ? 0.35 : 1.0
++
++                    PaletteIcon {
++                        id: paletteIcon
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        controlId: paletteItem.modelData
++                        highlighted: paletteMouse.containsMouse
++                    }
++
++                    T.Label {
++                        anchors.top: paletteIcon.bottom
++                        anchors.topMargin: VLCStyle.dp(12, VLCStyle.scale)
++                        anchors.horizontalCenter: parent.horizontalCenter
++                        width: VLCStyle.dp(90, VLCStyle.scale)
++                        horizontalAlignment: Text.AlignHCenter
++                        wrapMode: Text.WordWrap
++                        maximumLineCount: 2
++                        elide: Text.ElideRight
++                        text: paletteItem.control.text ?? ""
++                        color: theme.fg.primary
++                        font.pixelSize: VLCStyle.fontSize_normal
++                    }
++
++                    MouseArea {
++                        id: paletteMouse
++
++                        anchors.fill: parent
++                        hoverEnabled: true
++                        preventStealing: true
++                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
++
++                        Accessible.role: Accessible.Button
++                        Accessible.name: paletteItem.control.text ?? ""
++
++                        onPressed: (event) => root.beginDrag(null, paletteItem.modelData, mapToItem(root, event.x, event.y))
++                        onPositionChanged: (event) => {
++                            if (pressed)
++                                root.moveDrag(mapToItem(root, event.x, event.y))
++                        }
++                        onReleased: root.endDrag()
++                        onCanceled: root.abortDrag()
++                    }
++                }
++            }
++
++            RowLayout {
++                Layout.fillWidth: true
++                Layout.margins: VLCStyle.dp(20, VLCStyle.scale)
++                spacing: VLCStyle.dp(8, VLCStyle.scale)
++
++                CardButton {
++                    text: qsTr("Cancel")
++                    onClicked: root.cancel()
++                }
++
++                CardButton {
++                    text: qsTr("Restore default layout")
++                    onClicked: root.profiles.resetSelectedProfile()
++                }
++
++                Item { Layout.fillWidth: true }
++
++                CardButton {
++                    text: qsTr("Save")
++                    primary: true
++                    enabled: root.modified
++                    onClicked: root.save()
++                }
++            }
++        }
++
++        // soltar aqui tira o item da barra
++        VeyloDashedBorder {
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(6, VLCStyle.scale)
++            visible: root.overCard
++            color: theme.accent
++        }
++    }
++
++    // o item que acompanha o mouse
++    PaletteIcon {
++        visible: root.dragging
++        x: root.dragPoint.x - width / 2
++        y: root.dragPoint.y - height / 2
++        z: 10
++        controlId: Math.max(root.dragId, 0)
++        highlighted: true
++        filled: true
++    }
++
++    component PaletteIcon: Item {
++        id: icon
++
++        property int controlId: 0
++        property bool highlighted: false
++        property bool filled: false
++
++        readonly property bool isSpacer: controlId === ControlListModel.WIDGET_SPACER
++        readonly property bool isDivider: controlId === ControlListModel.VEYLO_DIVIDER
++
++        implicitWidth: VLCStyle.dp((isSpacer || isDivider) ? 24 : 32, VLCStyle.scale)
++        implicitHeight: VLCStyle.dp(32, VLCStyle.scale)
++
++        Rectangle {
++            anchors.fill: parent
++            visible: icon.filled
++            color: panelTheme.bg.secondary
++        }
++
++        VeyloDashedBorder {
++            anchors.fill: parent
++            color: icon.highlighted ? theme.accent : theme.fg.secondary
++        }
++
++        Rectangle {
++            anchors.centerIn: parent
++            visible: icon.isDivider
++            width: VLCStyle.dp(1, VLCStyle.scale)
++            height: VLCStyle.dp(20, VLCStyle.scale)
++            color: theme.fg.secondary
++        }
++
++        Widgets.IconLabel {
++            readonly property string label: PlayerControlbarControls.control(icon.controlId).label ?? ""
++
++            anchors.centerIn: parent
++            visible: !icon.isSpacer && !icon.isDivider
++            text: label
++            // "1x" é texto, não um ícone da fonte
++            font.family: (label === "1x") ? Application.font.family : VLCIcons.fontFamily
++            font.pixelSize: (label === "1x") ? VLCStyle.fontSize_normal : VLCStyle.icon_normal
++            color: icon.highlighted ? theme.accent : theme.fg.primary
++        }
++    }
++
++    component CardButton: T.AbstractButton {
++        id: button
++
++        property bool primary: false
++
++        implicitWidth: Math.max(VLCStyle.dp(100, VLCStyle.scale), buttonLabel.implicitWidth + VLCStyle.dp(24, VLCStyle.scale))
++        implicitHeight: VLCStyle.dp(32, VLCStyle.scale)
++        focusPolicy: Qt.StrongFocus
++        opacity: enabled ? 1.0 : 0.5
++
++        Keys.onReturnPressed: clicked()
++        Keys.onEnterPressed: clicked()
++
++        background: Rectangle {
++            radius: VLCStyle.dp(6, VLCStyle.scale)
++            readonly property color base: button.primary ? Qt.darker(theme.accent, 3.8) : panelTheme.bg.secondary
++            color: button.hovered ? Qt.lighter(base, 1.25) : base
++            border.width: button.visualFocus ? VLCStyle.dp(2, VLCStyle.scale) : 0
++            border.color: theme.accent
++        }
++
++        contentItem: T.Label {
++            id: buttonLabel
++            text: button.text
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++            color: button.primary ? theme.accent : theme.fg.primary
++            font.pixelSize: VLCStyle.fontSize_normal
++        }
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloDashedBorder.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloDashedBorder.qml
+new file mode 100644
+index 0000000..422d249
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloDashedBorder.qml
+@@ -0,0 +1,28 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: contorno tracejado [figma] 1 px, traço 4 4
++ */
++import QtQuick
++
++import VLC.Style
++
++Canvas {
++    id: root
++
++    property color color: "gray"
++    property real lineWidth: Math.max(1, VLCStyle.dp(1, VLCStyle.scale))
++
++    onColorChanged: requestPaint()
++    onLineWidthChanged: requestPaint()
++    onWidthChanged: requestPaint()
++    onHeightChanged: requestPaint()
++
++    onPaint: {
++        const ctx = getContext("2d")
++        ctx.reset()
++        ctx.strokeStyle = root.color
++        ctx.lineWidth = root.lineWidth
++        ctx.setLineDash([4, 4])
++        ctx.strokeRect(lineWidth / 2, lineWidth / 2, width - lineWidth, height - lineWidth)
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+index e960246..cb7812b 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+@@ -51,6 +51,7 @@ QtObject {
+                              {value: 1, text: qsTr("Screen 2")}, {value: 2, text: qsTr("Screen 3")} ] },
+             ]},
+             { title: qsTr("Playback Controls"), rows: [
++                { type: "action", label: qsTr("Customize the player bars"), button: qsTr("Customize"), action: "customize" },
+                 { type: "toggle", label: qsTr("Start in compact mode"), var: "qt-minimal-view" },
+                 { type: "slider", label: qsTr("Hide controls after"), var: "mouse-hide-timeout",
+                   min: 0, max: 10000, step: 500, scale: 0.001, unit: " s", marks: ["0 s", "5 s", "10 s"] },
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+index a4e8ef8..668f982 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -81,6 +81,10 @@ FocusScope {
+         case "resetAll":
+             veyloConfig.resetAll()
+             break
++        case "customize":
++            root.close()
++            DialogsProvider.showToolbarEditorDialog()
++            break
+         case "onboarding":
+             root.close()
+             DialogsProvider.firstRunDialog()
+diff --git a/modules/gui/qt/maininterface/mainctx.hpp b/modules/gui/qt/maininterface/mainctx.hpp
+index 9ead5c1..7673d1f 100644
+--- a/modules/gui/qt/maininterface/mainctx.hpp
++++ b/modules/gui/qt/maininterface/mainctx.hpp
+@@ -124,6 +124,8 @@ class MainCtx : public QObject, public QMLSingleton<MainCtx>
+     Q_PROPERTY(bool clientSideDecoration READ useClientSideDecoration NOTIFY useClientSideDecorationChanged FINAL)
+     Q_PROPERTY(bool hasFirstrun READ hasFirstrun CONSTANT FINAL)
+     Q_PROPERTY(int  csdBorderSize READ CSDBorderSize NOTIFY useClientSideDecorationChanged FINAL)
++    // VEYLO: a fila está visível dentro do player (a PlayerView atualiza)
++    Q_PROPERTY(bool veyloPlayerQueueVisible MEMBER m_veyloPlayerQueueVisible NOTIFY veyloPlayerQueueVisibleChanged FINAL)
+     Q_PROPERTY(bool hasToolbarMenu READ hasToolbarMenu WRITE setHasToolbarMenu NOTIFY hasToolbarMenuChanged FINAL)
+     Q_PROPERTY(bool canShowVideoPIP READ canShowVideoPIP CONSTANT FINAL)
+     Q_PROPERTY(bool pinVideoControls READ pinVideoControls WRITE setPinVideoControls NOTIFY pinVideoControlsChanged FINAL)
+@@ -461,6 +463,7 @@ protected:
+     bool                 m_windowTitlebar = true;
+     // NOTE: Ideally this should be a QVLCBool.
+     bool                 m_hasToolbarMenu = false;
++    bool                 m_veyloPlayerQueueVisible = false;
+     bool                 m_canShowVideoPIP = false;
+ 
+     /* Pinned */
+@@ -596,6 +599,10 @@ signals:
+     void veyloLogoChanged();   // VEYLO: logo recolorido (marca, janela, bandeja)
+     void useClientSideDecorationChanged();
+     void hasToolbarMenuChanged();
++    void veyloPlayerQueueVisibleChanged();
++    // VEYLO: botões que podem estar em qualquer barra falam com a PlayerView
++    void veyloQueueToggleRequested();
++    void veyloLibraryToggleRequested();
+ 
+     /// forward window maximise query to the actual window or widget
+     void requestInterfaceMaximized();
+diff --git a/modules/gui/qt/maininterface/qml/MainInterface.qml b/modules/gui/qt/maininterface/qml/MainInterface.qml
+index 3e289b5..b74725a 100644
+--- a/modules/gui/qt/maininterface/qml/MainInterface.qml
++++ b/modules/gui/qt/maininterface/qml/MainInterface.qml
+@@ -249,6 +249,36 @@ Item {
+             }
+         }
+ 
++        // VEYLO: modo de personalização (menu Tools, Configurações), no lugar
++        // do editor de barras do VLC
++        Loader {
++            id: veyloCustomizeLoader
++
++            anchors.fill: parent
++            z: 97
++            active: false
++            source: "qrc:///qt/qml/VLC/Dialogs/VeyloCustomizePanel.qml"
++
++            Connections {
++                target: DialogsProvider
++
++                function onShowToolbarEditorDialog() {
++                    veyloCustomizeLoader.active = true
++                    veyloCustomizeLoader.item.open()
++                }
++
++                function onShowVeyloNewProfile() {
++                    veyloCustomizeLoader.active = true
++                    veyloCustomizeLoader.item.openNewProfile()
++                }
++            }
++
++            Connections {
++                target: veyloCustomizeLoader.item
++                function onFinished() { Qt.callLater(() => { veyloCustomizeLoader.active = false }) }
++            }
++        }
++
+         // VEYLO: onboarding (Figma "Onboarding") na primeira execução, no
+         // lugar do assistente antigo do VLC
+         Loader {
+diff --git a/modules/gui/qt/menus/menus.cpp b/modules/gui/qt/menus/menus.cpp
+index bd30a67..4c95d49 100644
+--- a/modules/gui/qt/menus/menus.cpp
++++ b/modules/gui/qt/menus/menus.cpp
+@@ -46,6 +46,7 @@
+ #include "dialogs/extensions/extensions_manager.hpp"                 /* Extensions menu */
+ #include "dialogs/extended/extended_panels.hpp"
+ #include "dialogs/systray/systray.hpp"
++#include "dialogs/toolbar/controlbar_profile_model.hpp"
+ #include "util/varchoicemodel.hpp"
+ #include "util/color_scheme_model.hpp"
+ #include "util/colorizedsvgicon.hpp"
+@@ -289,13 +290,52 @@ void VLCMenuBar::ToolsMenu( qt_intf_t *p_intf, QMenu *menu )
+     menu->addSeparator();
+ 
+     if( !p_intf->b_isDialogProvider )
+-        addDPStaticEntry( menu, qtr( "Customi&ze Interface..." ),
++    {
++        addVeyloProfileMenu( p_intf, menu );
++        addDPStaticEntry( menu, qtr( "Customi&ze Player..." ),
+             ":/menu/preferences.svg", &DialogsProvider::showToolbarEditorDialog);
++    }
+ 
+     addDPStaticEntry( menu, qtr( "&Preferences" ),
+         ":/menu/preferences.svg", &DialogsProvider::prefsDialog, "Ctrl+P", QAction::PreferencesRole );
+ }
+ 
++/**
++ * VEYLO [figma]: "Profile (nome)" com a lista de perfis das barras do player
++ **/
++void VLCMenuBar::addVeyloProfileMenu( qt_intf_t *p_intf, QMenu *menu )
++{
++    MainCtx *mi = p_intf->p_mi;
++    if( !mi || !mi->controlbarProfileModel() )
++        return;
++
++    ControlbarProfileModel *profiles = mi->controlbarProfileModel();
++    // "&" num nome digitado pela pessoa não é atalho de teclado
++    const auto label = []( QString name ) { return name.replace( '&', "&&" ); };
++
++    const ControlbarProfile *current = profiles->currentModel();
++    QMenu *submenu = menu->addMenu( current ? qtr( "Profile (%1)" ).arg( label( current->name() ) )
++                                            : qtr( "Profile" ) );
++    QActionGroup *group = new QActionGroup( submenu );
++
++    for( int i = 0; i < profiles->rowCount(); ++i )
++    {
++        QAction *action = submenu->addAction( label( profiles->getProfile( i )->name() ) );
++        action->setCheckable( true );
++        action->setChecked( i == profiles->selectedProfile() );
++        group->addAction( action );
++        QObject::connect( action, &QAction::triggered, profiles, [profiles, i]() {
++            if( i >= profiles->rowCount() )
++                return;
++            profiles->setSelectedProfile( i );
++            profiles->save();
++        } );
++    }
++
++    submenu->addSeparator();
++    addDPStaticEntry( submenu, qtr( "&New..." ), "", &DialogsProvider::showVeyloNewProfile );
++}
++
+ /**
+  * View Menu
+  * Interface modification, load other interfaces, activate Extensions
+diff --git a/modules/gui/qt/menus/menus.hpp b/modules/gui/qt/menus/menus.hpp
+index 6eb73c1..adf87ce 100644
+--- a/modules/gui/qt/menus/menus.hpp
++++ b/modules/gui/qt/menus/menus.hpp
+@@ -78,6 +78,7 @@ public:
+     static void FileMenu( qt_intf_t *, QMenu * );
+ 
+     static void ToolsMenu( qt_intf_t *, QMenu * );
++    static void addVeyloProfileMenu( qt_intf_t *, QMenu * );
+ 
+     static void ViewMenu(qt_intf_t *, QMenu *);
+ 
+diff --git a/modules/gui/qt/player/control_list_filter.cpp b/modules/gui/qt/player/control_list_filter.cpp
+index 5ebc9dc..9d9ced6 100644
+--- a/modules/gui/qt/player/control_list_filter.cpp
++++ b/modules/gui/qt/player/control_list_filter.cpp
+@@ -83,6 +83,10 @@ bool ControlListFilter::filterAcceptsRow(int source_row, const QModelIndex &) co
+     {
+         return m_player->isTeletextAvailable();
+     }
++    else if (type == ControlListModel::VEYLO_LIBRARY)
++    {
++        return m_ctx->hasMediaLibrary();
++    }
+ 
+     return true;
+ }
+@@ -126,5 +130,6 @@ void ControlListFilter::setCtx(MainCtx* ctx)
+     if (m_ctx == ctx)
+         return;
+     m_ctx = ctx;
++    invalidate();
+     emit ctxChanged();
+ }
+diff --git a/modules/gui/qt/player/control_list_model.cpp b/modules/gui/qt/player/control_list_model.cpp
+index 0ebcde7..2d7e85f 100644
+--- a/modules/gui/qt/player/control_list_model.cpp
++++ b/modules/gui/qt/player/control_list_model.cpp
+@@ -153,3 +153,13 @@ void ControlListModel::clear()
+     m_controls.clear();
+     endResetModel();
+ }
++
++bool ControlListModel::contains(int id) const
++{
++    return m_controls.contains(static_cast<ControlType>(id));
++}
++
++int ControlListModel::at(int index) const
++{
++    return (index >= 0 && index < m_controls.size()) ? static_cast<int>(m_controls.at(index)) : -1;
++}
+diff --git a/modules/gui/qt/player/control_list_model.hpp b/modules/gui/qt/player/control_list_model.hpp
+index 516e2a9..792927d 100644
+--- a/modules/gui/qt/player/control_list_model.hpp
++++ b/modules/gui/qt/player/control_list_model.hpp
+@@ -86,14 +86,16 @@ public:
+         PROGRAM_BUTTON,
+         NAVIGATION_BOX,
+         VOLUME_LEGACY,
+-        RESERVED_0X2C,
+-        RESERVED_0X2D,
+-        RESERVED_0X2E,
+-        RESERVED_0X2F,
+-        RESERVED_0X30,
+-        RESERVED_0X31,
+-        RESERVED_0X32,
+-        RESERVED_0X33,
++        // VEYLO: itens do modo de personalização. Ficam gravados na
++        // configuração pelo número: não mudar a ordem
++        VEYLO_SEEKBAR = 0x2C, // no grupo central: [tempo | barra | duração] na linha dos botões
++        VEYLO_DIVIDER,
++        VEYLO_LIBRARY,
++        VEYLO_TITLE,
++        VEYLO_ARTIST,
++        VEYLO_FOLDER,
++        VEYLO_SETTINGS,
++        VEYLO_HOME,
+         RESERVED_0X34,
+         RESERVED_0X35,
+         RESERVED_0X36,
+@@ -114,7 +116,7 @@ public:
+     Q_ENUM(ControlType)
+ 
+     static_assert(RESERVED_0X1F == 0x1F, "missaligned");
+-    static_assert(RESERVED_0X2C == 0x2C, "missaligned");
++    static_assert(RESERVED_0X34 == 0x34, "missaligned");
+     static_assert(RESERVED_0X3F == 0x3F, "missaligned");
+ 
+     // Basic functionality:
+@@ -155,6 +157,8 @@ public slots:
+     Q_INVOKABLE void move(int src,int dest);
+     Q_INVOKABLE void remove(int index);
+     Q_INVOKABLE void clear();
++    Q_INVOKABLE bool contains(int id) const;
++    Q_INVOKABLE int at(int index) const;
+ };
+ 
+ #endif // CONTROLLISTMODEL_HPP
+diff --git a/modules/gui/qt/player/player_controlbar_model.cpp b/modules/gui/qt/player/player_controlbar_model.cpp
+index 70747ff..9a6d86c 100644
+--- a/modules/gui/qt/player/player_controlbar_model.cpp
++++ b/modules/gui/qt/player/player_controlbar_model.cpp
+@@ -27,7 +27,8 @@ decltype (PlayerControlbarModel::playerIdentifierDictionary)
+     PlayerControlbarModel::playerIdentifierDictionary {
+         {Videoplayer, N_("Video player")},
+         {Audioplayer, N_("Audio player")},
+-        {Miniplayer,  N_("Mini player")}
++        {Miniplayer,  N_("Mini player")},
++        {VeyloTopbar, N_("Top bar")}
+     };
+ 
+ QVariantList PlayerControlbarModel::availablePlayerIdentifiers()
+diff --git a/modules/gui/qt/player/player_controlbar_model.hpp b/modules/gui/qt/player/player_controlbar_model.hpp
+index 0be5072..f6f2724 100644
+--- a/modules/gui/qt/player/player_controlbar_model.hpp
++++ b/modules/gui/qt/player/player_controlbar_model.hpp
+@@ -54,7 +54,8 @@ public:
+     enum PlayerIdentifier {
+         Videoplayer = 0,
+         Audioplayer,
+-        Miniplayer
++        Miniplayer,
++        VeyloTopbar // VEYLO: barra superior do player
+     };
+     Q_ENUM(PlayerIdentifier)
+     // This enum is iterated through QMetaEnum, and
+diff --git a/modules/gui/qt/player/qml/ControlBar.qml b/modules/gui/qt/player/qml/ControlBar.qml
+index e08b41d..ce517e8 100644
+--- a/modules/gui/qt/player/qml/ControlBar.qml
++++ b/modules/gui/qt/player/qml/ControlBar.qml
+@@ -42,7 +42,7 @@ T.Pane {
+     implicitHeight: Math.max(implicitBackgroundHeight + bottomInset,
+                              implicitContentHeight + topPadding + bottomPadding)
+ 
+-    topInset: sliderY
++    topInset: veyloInline ? 0 : sliderY
+ 
+     bottomPadding: VLCStyle.margin_xsmall
+ 
+@@ -52,7 +52,8 @@ T.Pane {
+     property real sliderHeight: VLCStyle.heightBar_xxsmall
+ 
+     // VEYLO [figma]: uma linha só, [botões] [tempo | barra | duração] [botões].
+-    // Vale quando o grupo central do perfil está vazio.
++    // Vale quando o perfil tem a barra de progresso na linha dos botões; sem
++    // ela, a barra fica numa linha própria acima.
+     property bool veyloInline: false
+     readonly property bool _inline: veyloInline
+                                     && (textPosition === ControlBar.TimeTextPosition.LeftRightSlider)
+@@ -108,7 +109,7 @@ T.Pane {
+ 
+     TextMetrics {
+         id: timeTextMetrics
+-        font.pixelSize: root._inline ? VLCStyle.dp(15, VLCStyle.scale)
++        font.pixelSize: root.veyloInline ? VLCStyle.dp(15, VLCStyle.scale)
+                       : (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.fontSize_small
+                                                                                        : VLCStyle.fontSize_normal
+         text: {
+@@ -129,7 +130,7 @@ T.Pane {
+ 
+         spacing: VLCStyle.margin_xsmall
+ 
+-        readonly property real sliderY: row2.y
++        readonly property real sliderY: seekRow.y + row2.y
+ 
+         property alias trackPositionSlider: trackPositionSlider
+ 
+@@ -252,8 +253,8 @@ T.Pane {
+                 active: MainCtx.mediaLibraryAvailable
+                 source: "qrc:///qt/qml/VLC/MediaLibrary/Bookmarks.qml"
+ 
+-                x: root.leftPadding + trackPositionSlider.x + row2.Layout.leftMargin
+-                y: row2.y + row2.height + VLCStyle.margin_xxsmall
++                x: root.leftPadding + trackPositionSlider.x + seekRow.Layout.leftMargin
++                y: seekRow.y + row2.y + row2.height + VLCStyle.margin_xxsmall
+                 width: trackPositionSlider.width
+ 
+                 onLoaded: {
+@@ -292,13 +293,30 @@ T.Pane {
+             }
+         }
+ 
++        // VEYLO: linha própria da barra de progresso. Um lugar fixo na coluna,
++        // para a barra voltar para cima dos botões ao sair da linha deles.
++        Item {
++            id: seekRow
++
++            Layout.fillWidth: true
++            Layout.fillHeight: false
++            Layout.leftMargin: (root.veyloInline || textPosition !== ControlBar.TimeTextPosition.LeftRightSlider)
++                               ? 0 : VLCStyle.margin_xsmall
++            Layout.rightMargin: Layout.leftMargin
++
++            implicitHeight: row2.implicitHeight
++            visible: !root._inline
++        }
++
+         RowLayout {
+             id: row2
+ 
+-            parent: root._inline ? playerControlLayout.middleSlot : column
+-            anchors.left: root._inline ? parent.left : undefined
+-            anchors.right: root._inline ? parent.right : undefined
+-            anchors.verticalCenter: root._inline ? parent.verticalCenter : undefined
++            parent: root._inline ? playerControlLayout.middleSlot : seekRow
++            anchors.left: parent?.left
++            anchors.right: parent?.right
++            anchors.leftMargin: root._inline ? playerControlLayout.inlineSpacing - playerControlLayout.spacing : 0
++            anchors.rightMargin: anchors.leftMargin
++            anchors.verticalCenter: parent?.verticalCenter
+ 
+             children: {
+                 switch (textPosition) {
+@@ -314,14 +332,8 @@ T.Pane {
+ 
+             visible: children.length > 0
+ 
+-            spacing: root._inline ? VLCStyle.dp(8, VLCStyle.scale) : VLCStyle.margin_xsmall
+-
+-            Layout.fillWidth: true
+-            Layout.fillHeight: false
+-            Layout.leftMargin: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.margin_xsmall
+-                                                                                              : 0
++            spacing: root.veyloInline ? VLCStyle.dp(8, VLCStyle.scale) : VLCStyle.margin_xsmall
+ 
+-            Layout.rightMargin: Layout.leftMargin
+         }
+ 
+         PlayerControlLayout {
+diff --git a/modules/gui/qt/player/qml/ControlRepeater.qml b/modules/gui/qt/player/qml/ControlRepeater.qml
+index e2b453d..f9b8b93 100644
+--- a/modules/gui/qt/player/qml/ControlRepeater.qml
++++ b/modules/gui/qt/player/qml/ControlRepeater.qml
+@@ -29,6 +29,9 @@ Repeater {
+     property real availableWidth: Number.MAX_VALUE
+     property real availableHeight: Number.MAX_VALUE
+ 
++    // VEYLO: lugar da barra de progresso, quando este grupo a contém
++    property Item veyloSeekSlot: null
++
+     signal requestLockUnlockAutoHide(bool lock)
+     signal menuOpened(var menu)
+     ///incomming signal to request all menu and popup to close
+@@ -63,7 +66,7 @@ Repeater {
+ 
+         Layout.fillWidth: (item && item.Layout.minimumWidth > 0)
+         Layout.minimumWidth: Layout.fillWidth ? item.Layout.minimumWidth : (item ? item.implicitWidth : -1)
+-        Layout.maximumWidth: Layout.fillWidth ? (item ? item.implicitWidth : -1) : -1
++        Layout.maximumWidth: (Layout.fillWidth && !item?.veyloSeekSlot) ? (item ? item.implicitWidth : -1) : -1
+ 
+         Layout.minimumHeight: 0
+         Layout.maximumHeight: Math.min((item && item.implicitHeight <= 0) ? Number.MAX_VALUE : item.implicitHeight, repeater.availableHeight)
+@@ -120,6 +123,9 @@ Repeater {
+ 
+             item.visible = Qt.binding(function() { return loader.visible })
+ 
++            if (item.veyloSeekSlot)
++                repeater.veyloSeekSlot = item
++
+             if (item.requestLockUnlockAutoHide)
+                 item.requestLockUnlockAutoHide.connect(repeater.requestLockUnlockAutoHide)
+ 
+diff --git a/modules/gui/qt/player/qml/PlayerControlLayout.qml b/modules/gui/qt/player/qml/PlayerControlLayout.qml
+index 9393f8b..17b9674 100644
+--- a/modules/gui/qt/player/qml/PlayerControlLayout.qml
++++ b/modules/gui/qt/player/qml/PlayerControlLayout.qml
+@@ -40,9 +40,15 @@ FocusScope {
+ 
+     // VEYLO: espaço entre os grupos da esquerda e da direita, onde a
+     // ControlBar coloca [tempo | barra | duração] numa linha só (Figma).
+-    // Só existe quando o grupo central do perfil está vazio.
++    // Só existe quando o perfil tem VEYLO_SEEKBAR no grupo central.
+     readonly property Item middleSlot: loaderLeftRight.item?.middleSlot ?? null
+ 
++    readonly property bool seekInline: {
++        const center = model?.center ?? null
++        // count: reavalia quando o modelo muda
++        return !!center && center.count > 0 && center.contains(ControlListModel.VEYLO_SEEKBAR)
++    }
++
+     readonly property PlayerControlbarModel model: {
+         if (!!MainCtx.controlbarProfileModel.currentModel)
+             return MainCtx.controlbarProfileModel.currentModel.getModel(identifier)
+@@ -81,7 +87,8 @@ FocusScope {
+ 
+         anchors.fill: parent
+ 
+-        active: !loaderCenter.active &&
++        active: playerControlLayout.seekInline ||
++                !loaderCenter.active &&
+                 playerControlLayout.model &&
+                 ((playerControlLayout.model.left && (playerControlLayout.model.left.count > 0)) ||
+                 (playerControlLayout.model.right && (playerControlLayout.model.right.count > 0)))
+@@ -89,7 +96,7 @@ FocusScope {
+         focus: active
+ 
+         sourceComponent: RowLayout {
+-            property alias middleSlot: middleItem
++            property alias middleSlot: centerRepeater.veyloSeekSlot
+ 
+             spacing: playerControlLayout.spacing
+ 
+@@ -148,7 +155,29 @@ FocusScope {
+                                                                                                                : 0
+ 
+                 Layout.fillWidth: true
+-                visible: true
++                visible: !playerControlLayout.seekInline
++            }
++
++            // VEYLO: grupo central com a barra de progresso, que ocupa a sobra
++            ControlRepeater {
++                id: centerRepeater
++                model: ControlListFilter {
++                    sourceModel: playerControlLayout.seekInline ? playerControlLayout.model.center : null
++
++                    player: Player
++                    ctx: MainCtx
++                }
++
++                Navigation.parentItem: playerControlLayout
++
++                availableWidth: loaderLeftRight.width
++                availableHeight: loaderLeftRight.height
++
++                Component.onCompleted: {
++                    requestLockUnlockAutoHide.connect(playerControlLayout.requestLockUnlockAutoHide)
++                    menuOpened.connect(playerControlLayout.menuOpened)
++                    playerControlLayout.forceUnlock.connect(centerRepeater.forceUnlock)
++                }
+             }
+ 
+             ControlRepeater {
+@@ -240,7 +269,8 @@ FocusScope {
+         }
+ 
+         // TODO: "ControlListFilter"'s count......
+-        active: !!playerControlLayout.model && !!playerControlLayout.model.center && (playerControlLayout.model.center.count > 0)
++        active: !playerControlLayout.seekInline &&
++                !!playerControlLayout.model && !!playerControlLayout.model.center && (playerControlLayout.model.center.count > 0)
+ 
+         Binding on width {
+             delayed: true
+diff --git a/modules/gui/qt/player/qml/PlayerControlbarControls.qml b/modules/gui/qt/player/qml/PlayerControlbarControls.qml
+index fe2bf21..5558509 100644
+--- a/modules/gui/qt/player/qml/PlayerControlbarControls.qml
++++ b/modules/gui/qt/player/qml/PlayerControlbarControls.qml
+@@ -38,7 +38,7 @@ QtObject {
+         { id: ControlListModel.SLOWER_BUTTON, file: "SlowerButton.qml", label: VLCIcons.slower, text: qsTr("Slower") },
+         { id: ControlListModel.FASTER_BUTTON, file: "FasterButton.qml", label: VLCIcons.faster, text: qsTr("Faster") },
+         { id: ControlListModel.FULLSCREEN_BUTTON, file: "FullscreenButton.qml", label: VLCIcons.fullscreen, text: qsTr("Fullscreen") },
+-        { id: ControlListModel.EXTENDED_BUTTON, file: "ExtendedSettingsButton.qml", label: VLCIcons.effect_filter, text: qsTr("Extended panel") },
++        { id: ControlListModel.EXTENDED_BUTTON, file: "ExtendedSettingsButton.qml", label: VLCIcons.effect_filter, text: qsTr("Effects") },
+         { id: ControlListModel.PLAYLIST_BUTTON, file: "PlaylistButton.qml", label: VLCIcons.playlist, text: qsTr("Queue") },
+         { id: ControlListModel.SNAPSHOT_BUTTON, file: "SnapshotButton.qml", label: VLCIcons.snapshot, text: qsTr("Snapshot") },
+         { id: ControlListModel.RECORD_BUTTON, file: "RecordButton.qml", label: VLCIcons.record, text: qsTr("Record") },
+@@ -52,25 +52,35 @@ QtObject {
+         { id: ControlListModel.RANDOM_BUTTON, file: "RandomButton.qml", label: VLCIcons.shuffle, text: qsTr("Random") },
+         { id: ControlListModel.LOOP_BUTTON, file: "LoopButton.qml", label: VLCIcons.repeat_all, text: qsTr("Loop") },
+         { id: ControlListModel.INFO_BUTTON, file: "InfoButton.qml", label: VLCIcons.info, text: qsTr("Information") },
+-        { id: ControlListModel.LANG_BUTTON, file: "LangButton.qml", label: VLCIcons.audiosub, text: qsTr("Open subtitles") },
+-        { id: ControlListModel.BOOKMARK_BUTTON, file: "BookmarkButton.qml", label: VLCIcons.bookmark, text: qsTr("Bookmark Button") },
++        { id: ControlListModel.LANG_BUTTON, file: "LangButton.qml", label: VLCIcons.audiosub, text: qsTr("Audio and subtitles") },
++        { id: ControlListModel.BOOKMARK_BUTTON, file: "BookmarkButton.qml", label: VLCIcons.bookmark, text: qsTr("Bookmarks") },
+         { id: ControlListModel.CHAPTER_PREVIOUS_BUTTON, file: "ChapterPreviousButton.qml", label: VLCIcons.dvd_prev, text: qsTr("Previous chapter") },
+         { id: ControlListModel.CHAPTER_NEXT_BUTTON, file: "ChapterNextButton.qml", label: VLCIcons.dvd_next, text: qsTr("Next chapter") },
+-        { id: ControlListModel.VOLUME, file: "VolumeWidget.qml", label: VLCIcons.volume_high, text: qsTr("Volume Widget") },
+-        { id: ControlListModel.VOLUME_LEGACY, file: "VolumeWidgetLegacy.qml", label: VLCIcons.volume_high, text: qsTr("Volume Widget (Legacy)") },
++        { id: ControlListModel.VOLUME, file: "VolumeWidget.qml", label: VLCIcons.volume_high, text: qsTr("Volume") },
++        { id: ControlListModel.VOLUME_LEGACY, file: "VolumeWidgetLegacy.qml", label: VLCIcons.volume_high, text: qsTr("Volume (classic)") },
+         { id: ControlListModel.NAVIGATION_BOX, file: "NavigationBoxButton.qml", label: VLCIcons.ic_fluent_arrow_move, text: qsTr("Navigation Box") },
+         { id: ControlListModel.NAVIGATION_BUTTONS, file: "NavigationWidget.qml", label: VLCIcons.dvd_menu, text: qsTr("Navigation") },
+         { id: ControlListModel.DVD_MENUS_BUTTON, file: "DvdMenuButton.qml", label: VLCIcons.dvd_menu, text: qsTr("DVD menus") },
+-        { id: ControlListModel.PROGRAM_BUTTON, file: "ProgramButton.qml", label: VLCIcons.tv, text: qsTr("Program Button") },
++        { id: ControlListModel.PROGRAM_BUTTON, file: "ProgramButton.qml", label: VLCIcons.tv, text: qsTr("Program") },
+         { id: ControlListModel.TELETEXT_BUTTONS, file: "TeletextButton.qml", label: VLCIcons.tvtelx, text: qsTr("Teletext") },
+-        { id: ControlListModel.RENDERER_BUTTON, file: "RendererButton.qml", label: VLCIcons.renderer, text: qsTr("Renderer Button") },
++        { id: ControlListModel.RENDERER_BUTTON, file: "RendererButton.qml", label: VLCIcons.renderer, text: qsTr("Renderer") },
+         { id: ControlListModel.ASPECT_RATIO_COMBOBOX, file: "AspectRatioWidget.qml", label: VLCIcons.aspect_ratio, text: qsTr("Aspect Ratio") },
+         { id: ControlListModel.WIDGET_SPACER, file: "SpacerWidget.qml", label: VLCIcons.space, text: qsTr("Spacer") },
+         { id: ControlListModel.WIDGET_SPACER_EXTEND, file: "ExpandingSpacerWidget.qml", label: VLCIcons.space, text: qsTr("Expanding Spacer") },
+         { id: ControlListModel.PLAYER_SWITCH_BUTTON, file: "PlayerSwitchButton.qml", label: VLCIcons.fullscreen, text: qsTr("Switch Player") },
+         { id: ControlListModel.ARTWORK_INFO, file: "ArtworkInfoWidget.qml", label: VLCIcons.info, text: qsTr("Artwork Info") },
+         { id: ControlListModel.PLAYBACK_SPEED_BUTTON, file: "PlaybackSpeedButton.qml", label: "1x", text: qsTr("Playback Speed") },
+-        { id: ControlListModel.HIGH_RESOLUTION_TIME_WIDGET, file: "HighResolutionTimeWidget.qml", label: VLCIcons.time, text: qsTr("High Resolution Time") }
++        { id: ControlListModel.HIGH_RESOLUTION_TIME_WIDGET, file: "HighResolutionTimeWidget.qml", label: VLCIcons.time, text: qsTr("High Resolution Time") },
++        // VEYLO: itens do modo de personalização
++        { id: ControlListModel.MENU_BUTTON, file: "MenuButton.qml", label: VLCIcons.more, text: qsTr("Menu") },
++        { id: ControlListModel.VEYLO_SEEKBAR, file: "VeyloSeekSlot.qml", label: VLCIcons.time, text: qsTr("Progress bar") },
++        { id: ControlListModel.VEYLO_DIVIDER, file: "VeyloDivider.qml", label: "|", text: qsTr("Divider") },
++        { id: ControlListModel.VEYLO_LIBRARY, file: "VeyloLibraryButton.qml", label: VLCIcons.ic_fluent_folder_open_24_regular, text: qsTr("Library") },
++        { id: ControlListModel.VEYLO_TITLE, file: "VeyloTitleLabel.qml", label: VLCIcons.info, text: qsTr("File name") },
++        { id: ControlListModel.VEYLO_ARTIST, file: "VeyloArtistLabel.qml", label: VLCIcons.info, text: qsTr("Artist name") },
++        { id: ControlListModel.VEYLO_FOLDER, file: "VeyloFolderLabel.qml", label: VLCIcons.info, text: qsTr("Folder name") },
++        { id: ControlListModel.VEYLO_SETTINGS, file: "VeyloSettingsButton.qml", label: VLCIcons.settings, text: qsTr("Settings") },
++        { id: ControlListModel.VEYLO_HOME, file: "VeyloHomeButton.qml", label: VLCIcons.home, text: qsTr("Go home") }
+     ]
+ 
+     function control(id) {
+diff --git a/modules/gui/qt/player/qml/PlayerView.qml b/modules/gui/qt/player/qml/PlayerView.qml
+index 768ef9c..77ca988 100644
+--- a/modules/gui/qt/player/qml/PlayerView.qml
++++ b/modules/gui/qt/player/qml/PlayerView.qml
+@@ -930,6 +930,27 @@ FocusScope {
+         }
+     }
+ 
++    // VEYLO: fila e biblioteca, pedidas por um botão em qualquer das barras
++    Connections {
++        target: MainCtx
++
++        function onVeyloQueueToggleRequested() {
++            playlistVisibility.togglePlaylistVisibility()
++        }
++
++        function onVeyloLibraryToggleRequested() {
++            veyloLibrary.active = !veyloLibrary.active
++            if (veyloLibrary.active)
++                veyloSidebar.currentTab = VeyloSidebar.Tab.None
++        }
++    }
++
++    Binding {
++        target: MainCtx
++        property: "veyloPlayerQueueVisible"
++        value: playlistVisibility.isPlaylistVisible
++    }
++
+     TopBar {
+         id: topBar
+ 
+@@ -961,16 +982,6 @@ FocusScope {
+ 
+         showCSD: MainCtx.clientSideDecoration && (MainCtx.intfMainWindow.visibility !== Window.FullScreen)
+         showToolbar: MainCtx.hasToolbarMenu && (MainCtx.intfMainWindow.visibility !== Window.FullScreen)
+-        playlistVisible: playlistVisibility.isPlaylistVisible
+-
+-        plListView: {
+-            if (playlistpopup.active)
+-                return playlistpopup.item
+-            else if (playlistWindowLoader?.status === Loader.Ready)
+-                return playlistWindowLoader.item.playlistView
+-            else
+-                return null
+-        }
+ 
+         Navigation.parentItem: rootPlayer
+         Navigation.downItem: {
+@@ -989,18 +1000,10 @@ FocusScope {
+             value: (playerToolbarVisibilityFSM.isVisible || rootPlayer._controlsUnderVideo) ? "visible" : "hidden"
+         }
+ 
+-        onTogglePlaylistVisibility: playlistVisibility.togglePlaylistVisibility()
+-
+         onRequestLockUnlockAutoHide: (lock) => {
+             rootPlayer.lockUnlockAutoHide(lock)
+         }
+ 
+-        onLibraryRequested: {
+-            veyloLibrary.active = !veyloLibrary.active
+-            if (veyloLibrary.active)
+-                veyloSidebar.currentTab = VeyloSidebar.Tab.None
+-        }
+-
+         onBackRequested: {
+             if (MainCtx.hasEmbededVideo && !MainCtx.canShowVideoPIP) {
+                MainPlaylistController.stop()
+diff --git a/modules/gui/qt/player/qml/TopBar.qml b/modules/gui/qt/player/qml/TopBar.qml
+index 68f3fd1..32f9108 100644
+--- a/modules/gui/qt/player/qml/TopBar.qml
++++ b/modules/gui/qt/player/qml/TopBar.qml
+@@ -24,8 +24,8 @@ import QtQuick.Window
+ 
+ import VLC.MainInterface
+ import VLC.Style
++import VLC.Player
+ import VLC.PlayerControls
+-import VLC.Playlist
+ import VLC.Widgets as Widgets
+ import VLC.Menus as Menus
+ import VLC.Util
+@@ -37,10 +37,6 @@ FocusScope{
+ 
+     required property int textWidth
+ 
+-    // For now, used for d&d functionality
+-    // Not strictly necessary to set
+-    property Item plListView
+-
+     property int reservedHeight: 0
+ 
+     property int topMargin: 0
+@@ -57,6 +53,11 @@ FocusScope{
+         colorSet: ColorContext.Window
+     }
+ 
++    // VEYLO: os itens vêm do perfil (modo de personalização). Voltar, a marca
++    // e os botões da janela são fixos.
++    readonly property PlayerControlbarModel controlsModel:
++        MainCtx.controlbarProfileModel.currentModel?.getModel(PlayerControlbarModel.VeyloTopbar) ?? null
++
+     // Private
+ 
+     property bool _showTopBar: (pinControls === false || showToolbar === false)
+@@ -70,15 +71,10 @@ FocusScope{
+ 
+     property alias resumeVisible: resumeDialog.visible
+ 
+-    property alias playlistVisible: playlistButton.checked
+-
+     // Signals
+ 
+-    signal togglePlaylistVisibility()
+     signal requestLockUnlockAutoHide(bool lock)
+     signal backRequested()
+-    // VEYLO: botão "Library" ao lado da marca abre a biblioteca compacta
+-    signal libraryRequested()
+ 
+     ///incomming signal to request all menu and popup to close
+     signal forceUnlock()
+@@ -143,8 +139,8 @@ FocusScope{
+             const lineHeight = Math.max(logoOrResume.implicitHeight, playlistGroup.implicitHeight, VLCStyle.icon_normal,
+                                         VLCStyle.dp(40, VLCStyle.scale)) // [figma] 40 px
+ 
+-            centerTitleText.y = 0
+-            centerTitleText.height = lineHeight
++            centerGroup.y = 0
++            centerGroup.height = lineHeight
+ 
+             csdDecorations.height  = lineHeight
+ 
+@@ -250,6 +246,10 @@ FocusScope{
+         implicitWidth: resumeVisible ? resumeDialog.implicitWidth
+                                      : logoGroup.implicitWidth
+ 
++        // VEYLO: um título comprido à esquerda encolhe, sem cobrir a direita
++        width: resumeVisible ? implicitWidth
++                             : Math.min(implicitWidth, playlistGroup.x - x - VLCStyle.margin_small)
++
+         implicitHeight: {
+             if (root.resumeVisible) {
+                 // Only if there are multiple lines use `resumeDialog`'s implicit height, otherwise the video
+@@ -275,7 +275,7 @@ FocusScope{
+ 
+             implicitHeight: VLCStyle.icon_banner + VLCStyle.margin_xxsmall * 2
+             implicitWidth: backBtn.implicitWidth + logo.implicitWidth + VLCStyle.margin_xxsmall
+-                           + (libraryBtn.visible ? libraryBtn.implicitWidth + VLCStyle.margin_small : 0)
++                           + (leftGroup.implicitWidth > 0 ? leftGroup.implicitWidth + VLCStyle.margin_small : 0)
+ 
+             Widgets.IconToolButton {
+                 id: backBtn
+@@ -293,7 +293,7 @@ FocusScope{
+                 focus: true
+ 
+                 Navigation.parentItem: root
+-                Navigation.rightItem: menuSelector
++                Navigation.rightAction: () => root._focusGroup([leftRepeater, centerRepeater, rightRepeater], Qt.TabFocusReason)
+                 onClicked: root.backRequested()
+ 
+                 onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+@@ -309,22 +309,21 @@ FocusScope{
+                 color: theme.accent
+             }
+ 
+-            // VEYLO [figma]: pasta + "Library", entrada da biblioteca no player
+-            Widgets.ButtonExt {
+-                id: libraryBtn
++            TopBarGroup {
++                id: leftGroup
+ 
+-                anchors.verticalCenter: parent.verticalCenter
+                 anchors.left: logo.right
+                 anchors.leftMargin: VLCStyle.margin_small
+-
+-                visible: MainCtx.mediaLibraryAvailable
+-                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+-                text: qsTr("Library")
+-                font.pixelSize: VLCStyle.fontSize_normal
+-                iconSize: VLCStyle.icon_banner
+-
+-                onClicked: root.libraryRequested()
+-                onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
++                anchors.right: parent.right
++                anchors.top: parent.top
++                anchors.bottom: parent.bottom
++
++                TopBarRepeater {
++                    id: leftRepeater
++                    sourceModel: root.controlsModel?.left ?? null
++                    Navigation.leftItem: backBtn
++                    Navigation.rightAction: () => root._focusGroup([centerRepeater, rightRepeater], Qt.TabFocusReason)
++                }
+             }
+         }
+ 
+@@ -355,44 +354,24 @@ FocusScope{
+         }
+     }
+ 
+-    //FIXME use the the right class
+-    T.Label {
+-        id: centerTitleText
+-
+-        readonly property int _leftLimit: logoOrResume.x + logoOrResume.width
+-        readonly property int _rightLimit: playlistGroup.x
+-        readonly property int _availableWidth: _rightLimit - _leftLimit
+-        readonly property int _centerX: ((root.width - centerTitleText.implicitWidth) / 2)
+-        readonly property bool _alignHCenter: _centerX > _leftLimit
+-                                              && _centerX + centerTitleText.implicitWidth < _rightLimit
+-
+-        visible: (_showCenterText && root.resumeVisible === false)
+-
+-        enabled: visible
++    TopBarGroup {
++        id: centerGroup
+ 
+-        width: Math.min(centerTitleText._availableWidth, centerTitleText.implicitWidth)
++        readonly property real _leftLimit: logoOrResume.x + logoOrResume.width + VLCStyle.margin_small
++        readonly property real _rightLimit: playlistGroup.x - VLCStyle.margin_small
+ 
+-        leftPadding: VLCStyle.margin_small
+-        rightPadding: VLCStyle.margin_small
++        visible: (_showCenterText && root.resumeVisible === false && width > 0)
+ 
+-        text: root.title
+-        color: theme.fg.secondary
+-        font.pixelSize: VLCStyle.fontSize_normal
+-        font.weight: Font.Normal
+-        elide: Text.ElideRight
+-        verticalAlignment: Text.AlignVCenter
++        width: Math.max(0, Math.min(_rightLimit - _leftLimit, implicitWidth))
+ 
+-        on_AlignHCenterChanged: _layout()
+-        Component.onCompleted: _layout()
++        // no centro da barra, ou o mais perto que os lados deixarem
++        x: Math.max(_leftLimit, Math.min((root.width - width) / 2, _rightLimit - width))
+ 
+-        function _layout() {
+-            if (_alignHCenter) {
+-                centerTitleText.x = 0
+-                centerTitleText.anchors.horizontalCenter = root.horizontalCenter
+-            } else {
+-                centerTitleText.anchors.horizontalCenter = undefined
+-                centerTitleText.x = Qt.binding(function() { return centerTitleText._leftLimit })
+-            }
++        TopBarRepeater {
++            id: centerRepeater
++            sourceModel: root.controlsModel?.center ?? null
++            Navigation.leftAction: () => root._focusGroup([leftRepeater], Qt.BacktabFocusReason)
++            Navigation.rightAction: () => root._focusGroup([rightRepeater], Qt.TabFocusReason)
+         }
+     }
+ 
+@@ -443,91 +422,78 @@ FocusScope{
+         }
+     }
+ 
+-    Row {
++    TopBarGroup {
+         id: playlistGroup
+ 
+         property int extraRightMargin: 0
+ 
+         focus: true
+-        spacing: VLCStyle.margin_xxsmall
+ 
+         anchors.top: parent.top
+         anchors.right: parent.right
+         anchors.rightMargin: root._sideMargin + extraRightMargin
+ 
+-        visible: root._showTopBar
+-
+-        Widgets.IconToolButton {
+-            id: menuSelector
+-
+-            anchors.verticalCenter: parent.verticalCenter
+-            visible: !root.showToolbar
+-            enabled: visible
+-            focus: visible
+-            font.pixelSize: VLCStyle.icon_banner
++        implicitHeight: VLCStyle.bannerButton_height
+ 
+-            width: VLCStyle.bannerButton_width
+-            height: VLCStyle.bannerButton_height
+-
+-            text: VLCIcons.more
+-            description: qsTr("Menu")
++        visible: root._showTopBar
+ 
+-            AccessibleCompat.id: "topBarMenuButton"
++        TopBarRepeater {
++            id: rightRepeater
++            sourceModel: root.controlsModel?.right ?? null
++            Navigation.leftAction: () => root._focusGroup([centerRepeater, leftRepeater], Qt.BacktabFocusReason)
++        }
++    }
+ 
+-            checked: contextMenu.shown
++    // passa o foco para o primeiro grupo que tiver um botão
++    function _focusGroup(repeaters, reason) {
++        for (const repeater of repeaters) {
++            for (let i = 0; i < repeater.count; ++i) {
++                const n = (reason === Qt.BacktabFocusReason) ? repeater.count - 1 - i : i
++                const item = repeater.itemAt(n)?.item
++                if (item && item.focus) {
++                    item.forceActiveFocus(reason)
++                    return
++                }
++            }
++        }
++        if (reason === Qt.BacktabFocusReason)
++            backBtn.forceActiveFocus(reason)
++    }
+ 
+-            Navigation.parentItem: root
+-            Navigation.leftItem: backBtn
+-            Navigation.rightItem: playlistButton
++    component TopBarGroup: FocusScope {
++        default property alias content: groupLayout.data
+ 
+-            onClicked: contextMenu.popup(this.mapToGlobal(0, height))
++        implicitWidth: groupLayout.implicitWidth
++        implicitHeight: VLCStyle.bannerButton_height
+ 
++        HoverHandler {
+             onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+-
+-            Menus.QmlGlobalMenu {
+-                id: contextMenu
+-
+-                ctx: MainCtx
+-
+-                onAboutToShow: root.requestLockUnlockAutoHide(true)
+-                onAboutToHide: root.requestLockUnlockAutoHide(false)
+-            }
+-
+-            Connections {
+-                target: root
+-
+-                function onForceUnlock() {
+-                    contextMenu.close()
+-                }
+-            }
+         }
+ 
+-        PlaylistPane.PlaylistToggleButton {
+-            id: playlistButton
++        RowLayout {
++            id: groupLayout
+ 
+-            anchors.verticalCenter: parent.verticalCenter
+-            objectName: ControlListModel.PLAYLIST_BUTTON
+-            font.pixelSize: VLCStyle.icon_banner
+-            text: VLCIcons.playlist
+-            description: qsTr("Queue")
++            anchors.fill: parent
++            spacing: VLCStyle.margin_xsmall
++        }
++    }
+ 
+-            AccessibleCompat.id: "topBarPlayqueueButton"
++    component TopBarRepeater: ControlRepeater {
++        id: topBarRepeater
+ 
+-            focus: root.showToolbar
++        property ControlListModel sourceModel: null
+ 
+-            width: VLCStyle.bannerButton_width
+-            height: VLCStyle.bannerButton_height
++        model: ControlListFilter {
++            sourceModel: topBarRepeater.sourceModel
+ 
+-            plListView: root.plListView
+-            
+-            Navigation.parentItem: root
+-            Navigation.leftItem: menuSelector.visible ? menuSelector : backBtn
++            player: Player
++            ctx: MainCtx
++        }
+ 
+-            onClicked: togglePlaylistVisibility()
++        Navigation.parentItem: root
+ 
+-            Accessible.onToggleAction:togglePlaylistVisibility()
++        onRequestLockUnlockAutoHide: (lock) => root.requestLockUnlockAutoHide(lock)
+ 
+-            onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+-        }
++        Component.onCompleted: root.forceUnlock.connect(topBarRepeater.forceUnlock)
+     }
+ }
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/LangButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/LangButton.qml
+index 616743c..5ef9f81 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/LangButton.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/LangButton.qml
+@@ -33,8 +33,10 @@ Widgets.IconToolButton {
+     readonly property var _parentItem: {
+         if ((typeof rootPlayer !== 'undefined') && (rootPlayer !== null))
+             return rootPlayer
+-        else
++        else if (typeof g_mainDisplay !== 'undefined')
+             return g_mainDisplay
++        else
++            return null // VEYLO: modo de personalização
+     }
+ 
+     // Signals
+@@ -71,7 +73,7 @@ Widgets.IconToolButton {
+                     Qt.rect(0, 0, root._parentItem.width, root._parentItem.positionSliderY))
+                 : Qt.rect(0, 0, 0, 0)
+ 
+-            width: Math.min(preferredWidth ?? root._parentItem.width, root._parentItem.width)
++            width: Math.min(preferredWidth ?? (root._parentItem?.width ?? 0), root._parentItem?.width ?? 0)
+             x: _viewRect.x
+             y: _viewRect.y + _viewRect.height - height
+             z: 1
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/MenuButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/MenuButton.qml
+index a688363..4538db9 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/MenuButton.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/MenuButton.qml
+@@ -36,7 +36,11 @@ Widgets.IconToolButton {
+ 
+     checked: contextMenu.shown
+ 
+-    onClicked: contextMenu.popup(this.mapToGlobal(0, 0))
++    onClicked: {
++        // VEYLO: na barra superior o menu abre abaixo do botão
++        const onTop = menuBtn.mapToItem(null, 0, 0).y < menuBtn.Window.height / 2
++        contextMenu.popup(menuBtn.mapToGlobal(0, onTop ? menuBtn.height : 0))
++    }
+ 
+     QmlGlobalMenu {
+         id: contextMenu
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml
+index 722306d..0be5dc8 100644
+--- a/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml
++++ b/modules/gui/qt/player/qml/controlbarcontrols/PlaylistButton.qml
+@@ -29,14 +29,35 @@ Widgets.IconToolButton {
+ 
+     text: VLCIcons.playlist
+     onClicked: {
++        // VEYLO: no player quem mostra e esconde a fila é a PlayerView
++        if (MainCtx.playerView) {
++            MainCtx.veyloQueueToggleRequested()
++            return
++        }
++
+         MainCtx.playqueuePanel.visible = !MainCtx.playqueuePanel.visible
+         if (MainCtx.playqueuePanel.visible && MainCtx.playqueuePanel.docked) {
+             playlistWidget.gainFocus(playlistBtn)
+         }
+     }
+-    checked: MainCtx.playqueuePanel.visible
++    checked: MainCtx.playerView ? MainCtx.veyloPlayerQueueVisible : MainCtx.playqueuePanel.visible
+ 
+     description: qsTr("Queue")
+ 
+     AccessibleCompat.id: "playqueueButton"
++
++    // arrastar um item e parar sobre o botão abre a fila
++    DropArea {
++        anchors.fill: parent
++        enabled: !playlistBtn.paintOnly && !playlistBtn.checked
++
++        onEntered: openTimer.restart()
++        onExited: openTimer.stop()
++
++        Timer {
++            id: openTimer
++            interval: VLCStyle.duration_humanMoment
++            onTriggered: playlistBtn.clicked()
++        }
++    }
+ }
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloArtistLabel.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloArtistLabel.qml
+new file mode 100644
+index 0000000..a939ca5
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloArtistLabel.qml
+@@ -0,0 +1,12 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: nome do artista
++ */
++import QtQuick
++
++import VLC.Player
++
++VeyloTextLabel {
++    text: Player.artist
++    placeholder: qsTr("Artist name")
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloDivider.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloDivider.qml
+new file mode 100644
+index 0000000..cc90777
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloDivider.qml
+@@ -0,0 +1,29 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: linha vertical entre grupos de botões [figma]
++ */
++import QtQuick
++
++import VLC.Style
++
++Item {
++    property bool paintOnly: false
++
++    enabled: false
++
++    implicitWidth: VLCStyle.dp(8, VLCStyle.scale)
++    implicitHeight: VLCStyle.icon_toolbar
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.Window
++    }
++
++    Rectangle {
++        anchors.centerIn: parent
++        width: VLCStyle.dp(1, VLCStyle.scale)
++        height: VLCStyle.dp(20, VLCStyle.scale)
++        color: theme.fg.secondary
++        opacity: 0.5
++    }
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloFolderLabel.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloFolderLabel.qml
+new file mode 100644
+index 0000000..da373d5
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloFolderLabel.qml
+@@ -0,0 +1,23 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: pasta do arquivo atual
++ */
++import QtQuick
++
++import VLC.Player
++
++VeyloTextLabel {
++    text: {
++        const url = Player.url?.toString() ?? ""
++        if (!url.startsWith("file:"))
++            return ""
++        const parts = url.split("/")
++        const name = (parts.length > 2) ? parts[parts.length - 2] : ""
++        try {
++            return decodeURIComponent(name)
++        } catch (e) {
++            return name
++        }
++    }
++    placeholder: qsTr("Folder name")
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloHomeButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloHomeButton.qml
+new file mode 100644
+index 0000000..0ec0336
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloHomeButton.qml
+@@ -0,0 +1,19 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: volta à biblioteca sem parar o que está tocando
++ */
++import QtQuick
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Util
++
++Widgets.IconToolButton {
++    text: VLCIcons.home
++    description: qsTr("Go home")
++
++    AccessibleCompat.id: "veyloHomeButton"
++
++    onClicked: MainCtx.playerView = false
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloLibraryButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloLibraryButton.qml
+new file mode 100644
+index 0000000..c257578
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloLibraryButton.qml
+@@ -0,0 +1,23 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: pasta + "Library" [figma], abre a biblioteca compacta no player
++ */
++import QtQuick
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Util
++
++Widgets.ButtonExt {
++    property bool paintOnly: false
++
++    iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
++    text: qsTr("Library")
++    font.pixelSize: VLCStyle.fontSize_normal
++    iconSize: VLCStyle.icon_toolbar
++
++    AccessibleCompat.id: "veyloLibraryButton"
++
++    onClicked: MainCtx.veyloLibraryToggleRequested()
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloSeekSlot.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloSeekSlot.qml
+new file mode 100644
+index 0000000..a0eb79a
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloSeekSlot.qml
+@@ -0,0 +1,24 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: lugar da barra de progresso na linha dos botões; a ControlBar põe
++ * [tempo | barra | duração] aqui dentro
++ */
++import QtQuick
++import QtQuick.Layouts
++
++import VLC.Style
++
++Item {
++    id: slot
++
++    readonly property bool veyloSeekSlot: true
++    property bool paintOnly: false
++
++    implicitWidth: VLCStyle.dp(240, VLCStyle.scale)
++    implicitHeight: VLCStyle.dp(28, VLCStyle.scale)
++
++    Layout.minimumWidth: VLCStyle.dp(120, VLCStyle.scale)
++
++    // o foco do teclado chega à barra por ela mesma (ControlBar)
++    enabled: !paintOnly
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloSettingsButton.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloSettingsButton.qml
+new file mode 100644
+index 0000000..28c57a7
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloSettingsButton.qml
+@@ -0,0 +1,19 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: abre as configurações do VEYLO
++ */
++import QtQuick
++
++import VLC.Dialogs
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Util
++
++Widgets.IconToolButton {
++    text: VLCIcons.settings
++    description: qsTr("Settings")
++
++    AccessibleCompat.id: "veyloSettingsButton"
++
++    onClicked: DialogsProvider.prefsDialog()
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloTextLabel.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloTextLabel.qml
+new file mode 100644
+index 0000000..aaaa21d
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloTextLabel.qml
+@@ -0,0 +1,45 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: texto dentro de uma barra (nome do arquivo, artista, pasta)
++ */
++import QtQuick
++import QtQuick.Templates as T
++import QtQuick.Layouts
++
++import VLC.Style
++
++Item {
++    id: root
++
++    property bool paintOnly: false
++
++    property string text: ""
++    // mostrado no modo de personalização quando não há nada tocando
++    property string placeholder: ""
++
++    readonly property string _shown: (text !== "") ? text : (paintOnly ? placeholder : "")
++
++    enabled: false
++
++    implicitWidth: (_shown === "") ? 0 : Math.min(Math.ceil(label.implicitWidth), VLCStyle.dp(520, VLCStyle.scale))
++    implicitHeight: VLCStyle.icon_toolbar
++
++    Layout.minimumWidth: Math.min(implicitWidth, VLCStyle.dp(48, VLCStyle.scale))
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.Window
++    }
++
++    T.Label {
++        id: label
++
++        anchors.fill: parent
++
++        text: root._shown
++        color: theme.fg.secondary
++        font.pixelSize: VLCStyle.fontSize_normal
++        elide: Text.ElideRight
++        verticalAlignment: Text.AlignVCenter
++    }
++}
+diff --git a/modules/gui/qt/player/qml/controlbarcontrols/VeyloTitleLabel.qml b/modules/gui/qt/player/qml/controlbarcontrols/VeyloTitleLabel.qml
+new file mode 100644
+index 0000000..c765540
+--- /dev/null
++++ b/modules/gui/qt/player/qml/controlbarcontrols/VeyloTitleLabel.qml
+@@ -0,0 +1,12 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ * VEYLO: nome do vídeo ou da música
++ */
++import QtQuick
++
++import VLC.Player
++
++VeyloTextLabel {
++    text: Player.title
++    placeholder: qsTr("File name")
++}

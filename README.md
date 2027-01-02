@@ -115,10 +115,20 @@ from Settings ▸ General.
 
 <p align="center"><img src="docs/img/fase8-onboarding.png" width="720" alt="Welcome screens"></p>
 
+### Customize the player
+
+Tools ▸ **Customize Player** turns the top bar and the control bar into
+editable strips: drag buttons between them, drop new ones from the box in the
+middle, or give the progress bar its own line. Nothing is kept until you press
+Save. Layouts are saved as **profiles** (one for movies, one for music...) and
+switched in Tools ▸ Profile.
+
+<p align="center"><img src="docs/img/fase8-personalizacao.png" width="720" alt="Customization mode"></p>
+
 ### Coming next
 
-An interface customization mode, the "add subtitles to a folder" dialog and a
-Flatpak package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
+The "add subtitles to a folder" dialog and a Flatpak
+package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Status
 
