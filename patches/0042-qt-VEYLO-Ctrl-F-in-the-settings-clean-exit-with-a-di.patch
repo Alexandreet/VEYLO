@@ -1,0 +1,171 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 01:48:59 +0000
+Subject: [PATCH] qt: VEYLO Ctrl+F in the settings, clean exit with a dialog
+ open
+
+- Ctrl+F in the settings card was ambiguous with "open folder", so neither
+  fired. The global one is now off while the card is open.
+- Closing the card after a search left the hidden search field with the
+  active focus, swallowing every key. The focus goes back to the player.
+- Quitting with a modal dialog open (Open URL, file pickers) destroyed the
+  QML inside the nested event loop of a running signal handler, and Qt
+  aborted. The modal dialogs are now closed and unwound first.
+- Clearing the settings search with Esc or by picking a category kept the
+  typed text on screen. It now clears the field.
+---
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  |  4 +-
+ .../qt/maininterface/qml/MainInterface.qml    | 12 ++++++
+ modules/gui/qt/menus/qml/GlobalShortcuts.qml  |  5 ++-
+ modules/gui/qt/qt.cpp                         | 37 +++++++++++++++++++
+ .../gui/qt/widgets/qml/VeyloSearchField.qml   |  4 ++
+ 5 files changed, 59 insertions(+), 3 deletions(-)
+
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+index e15e041..3111f27 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -168,7 +168,7 @@ FocusScope {
+         sequence: "Esc"
+         onActivated: {
+             if (searchField.searchPattern !== "")
+-                searchField.searchPattern = ""
++                searchField.clear() // apaga o texto digitado, não só o filtro
+             else
+                 root.close()
+         }
+@@ -352,7 +352,7 @@ FocusScope {
+                                             }
+ 
+                                             onClicked: {
+-                                                searchField.searchPattern = ""
++                                                searchField.clear()
+                                                 root.currentCategory = index
+                                             }
+                                         }
+diff --git a/modules/gui/qt/maininterface/qml/MainInterface.qml b/modules/gui/qt/maininterface/qml/MainInterface.qml
+index b74725a..a54b6a5 100644
+--- a/modules/gui/qt/maininterface/qml/MainInterface.qml
++++ b/modules/gui/qt/maininterface/qml/MainInterface.qml
+@@ -232,6 +232,17 @@ Item {
+         Loader {
+             id: veyloSettingsLoader
+ 
++            Connections {
++                target: veyloSettingsLoader.item
++
++                // ao fechar o cartão, devolve o foco ao player. Sem isso, o
++                // campo de busca seguia em foco, escondido, e engolia as teclas
++                function onVisibleChanged() {
++                    if (!veyloSettingsLoader.item.visible && veyloSettingsLoader.activeFocus)
++                        viewLoader.forceActiveFocus()
++                }
++            }
++
+             anchors.fill: parent
+             z: 98
+             active: false
+@@ -411,6 +422,7 @@ Item {
+         Loader {
+             asynchronous: true
+             source: "qrc:///qt/qml/VLC/Menus/GlobalShortcuts.qml"
++            onLoaded: item.settingsOpen = Qt.binding(() => !!veyloSettingsLoader.item && veyloSettingsLoader.item.visible)
+         }
+ 
+         Loader {
+diff --git a/modules/gui/qt/menus/qml/GlobalShortcuts.qml b/modules/gui/qt/menus/qml/GlobalShortcuts.qml
+index 0a43e47..2e1ba8a 100644
+--- a/modules/gui/qt/menus/qml/GlobalShortcuts.qml
++++ b/modules/gui/qt/menus/qml/GlobalShortcuts.qml
+@@ -21,10 +21,13 @@ import VLC.MainInterface
+ import VLC.Dialogs
+ 
+ Item {
++    // VEYLO: com o cartão de configurações aberto, o Ctrl+F é da busca dele.
++    // Dois atalhos ativos com a mesma tecla se anulam.
++    property bool settingsOpen: false
+ 
+     ShortcutExt{ context: Qt.WindowShortcut; sequence:"Ctrl+O"; onActivated: DialogsProvider.simpleOpenDialog(); }
+     ShortcutExt{ sequence:"Ctrl+Shift+O"; onActivated: DialogsProvider.openFileDialog(); }
+-    ShortcutExt{ context: Qt.WindowShortcut; sequence:"Ctrl+F"; onActivated: DialogsProvider.PLOpenDir(); }
++    ShortcutExt{ context: Qt.WindowShortcut; sequence:"Ctrl+F"; enabled: MainCtx.useGlobalShortcuts && !settingsOpen; onActivated: DialogsProvider.PLOpenDir(); }
+     ShortcutExt{ sequence:"Ctrl+D"; onActivated: DialogsProvider.openDiscDialog(); }
+     ShortcutExt{ sequence:"Ctrl+N"; onActivated: DialogsProvider.openNetDialog(); }
+     ShortcutExt{ sequence:"Ctrl+C"; onActivated: DialogsProvider.openCaptureDialog(); }
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index a34e437..3236f66 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -52,6 +52,7 @@ extern "C" char **environ;
+ #endif
+ 
+ #include <QApplication>
++#include <QDialog>
+ #include <QFont>
+ #include <QDate>
+ #include <QMutex>
+@@ -756,6 +757,40 @@ static int OpenDialogs( vlc_object_t *p_this )
+     return OpenIntfCommon(p_this, false);
+ }
+ 
++/*
++ * VEYLO: fecha as janelas modais e espera as funções que as abriram
++ * terminarem.
++ *
++ * Uma janela aberta com exec() (Open URL, escolher arquivo ou pasta, salvar a
++ * fila...) prende a função que a chamou num laço de eventos próprio. Se a
++ * interface é desmontada dentro desse laço, o QML é destruído com um
++ * onActivated ou onClicked ainda em andamento, e o Qt aborta o programa.
++ */
++static void DismissModalDialogs( qt_intf_t *p_intf )
++{
++    // limite de 2 s: se algo não fechar, sai como antes, em vez de travar
++    for (int i = 0; i < 200; ++i)
++    {
++        bool nested = false;
++        QMetaObject::invokeMethod( p_intf->p_mi, [&nested] () {
++            // 1 é o laço do app.exec()
++            nested = QThread::currentThread()->loopLevel() > 1;
++            if (!nested)
++                return;
++            QWidget *const modal = QApplication::activeModalWidget();
++            if (auto *const dialog = qobject_cast<QDialog *>(modal))
++                dialog->reject();
++            else if (modal)
++                modal->close();
++        }, Qt::BlockingQueuedConnection);
++
++        if (!nested)
++            return;
++        vlc_tick_sleep( VLC_TICK_FROM_MS(10) );
++    }
++    msg_Warn( p_intf, "VEYLO: a modal dialog did not close in time" );
++}
++
+ /* close interface */
+ static void Close( vlc_object_t *p_this )
+ {
+@@ -763,6 +798,8 @@ static void Close( vlc_object_t *p_this )
+     auto p_intf = reinterpret_cast<qt_intf_t*>(intfThread->p_sys);
+     if (p_intf)
+     {
++        DismissModalDialogs( p_intf );
++
+         //cleanup the interface
+         QMetaObject::invokeMethod( p_intf->p_mi, [p_intf] () {
+             ThreadCleanup(p_intf, CLEANUP_INTF_CLOSED);
+diff --git a/modules/gui/qt/widgets/qml/VeyloSearchField.qml b/modules/gui/qt/widgets/qml/VeyloSearchField.qml
+index 463bf5b..d3214b4 100644
+--- a/modules/gui/qt/widgets/qml/VeyloSearchField.qml
++++ b/modules/gui/qt/widgets/qml/VeyloSearchField.qml
+@@ -25,6 +25,10 @@ FocusScope {
+         textField.forceActiveFocus(Qt.ShortcutFocusReason)
+     }
+ 
++    function clear() {
++        textField.clear()
++    }
++
+     Binding on searchPattern {
+         value: textField.text
+         delayed: true
