@@ -5,7 +5,7 @@
 **A modern media player built on the VLC engine.**
 
 [![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
-![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange.svg)
+![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
 ![Platform: Linux](https://img.shields.io/badge/platform-Linux-lightgrey.svg)
 
 </div>
@@ -14,8 +14,22 @@
 
 ---
 
-> ⚠️ **Early-stage project.** There is no release to download yet. Code,
-> documentation and visuals are changing all the time.
+> ⚠️ **Alpha.** VEYLO is ready to try, but expect bugs, and things still change
+> all the time.
+
+## Download
+
+Get `VEYLO.flatpak` from the [first alpha](https://github.com/Alexandreet/VEYLO/releases/tag/v0.1.0-alpha1) and, in the folder where you
+saved it, run:
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user ./VEYLO.flatpak
+flatpak run io.github.alexandreet.veylo
+```
+
+The alpha does not update itself yet: to move to a newer one, download it and
+install it over the old one. Found a bug? [Open an issue](https://github.com/Alexandreet/VEYLO/issues).
 
 ## What it is
 
@@ -160,8 +174,8 @@ switched in Tools ▸ Profile.
 
 ### Coming next
 
-The "add subtitles to a folder" dialog and a Flatpak
-package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
+The "add subtitles to a folder" dialog and automatic updates for the Flatpak.
+The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Status
 
@@ -217,13 +231,8 @@ To add a `veylo` command and a menu shortcut, run
 ### Flatpak
 
 `./scripts/build-flatpak.sh` builds `dist/VEYLO.flatpak` from the recipe in
-`flatpak/` (needs `flatpak` and `flatpak-builder`, outside the container). To
-install the file and run it:
-
-```bash
-flatpak install --user ./VEYLO.flatpak
-flatpak run io.github.alexandreet.veylo
-```
+`flatpak/` (needs `flatpak` and `flatpak-builder`, outside the container).
+Install it with the commands in [Download](#download).
 
 The Flatpak reads media from any folder but only writes to Videos, Music,
 Pictures and Downloads. Its settings and library are separate from the ones of
