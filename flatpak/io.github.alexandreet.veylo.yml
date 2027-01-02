@@ -60,6 +60,9 @@ cleanup:
   - /share/icons/hicolor/*/apps/vlc*
   - /share/metainfo/org.videolan.vlc.appdata.xml
   - /share/solid
+  # As traduções do VLC não cobrem as telas do VEYLO e a interface ficava meio
+  # em português, meio em inglês. Voltam quando o VEYLO tiver as suas.
+  - /share/locale
   - /share/kde4
   - /share/vlc/vlc.ico
 
@@ -235,6 +238,8 @@ modules:
       - --disable-update-check
       # O SDK traz o GStreamer; o VLC usa o FFmpeg, como no build do Distrobox
       - --disable-gst-decode
+      # Interface antiga do VLC, com a marca dele; o VEYLO não usa
+      - --disable-skins2
       - --enable-qt
       - --enable-lua
       - --enable-medialibrary
@@ -262,8 +267,11 @@ modules:
       - type: dir
         path: ../patches
         dest: veylo-patches
-      - type: dir
-        path: .
+      - type: file
+        path: veylo.sh
+        dest: veylo-data/flatpak
+      - type: file
+        path: io.github.alexandreet.veylo.metainfo.xml
         dest: veylo-data/flatpak
       - type: dir
         path: ../data
