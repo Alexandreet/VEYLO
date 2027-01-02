@@ -5,7 +5,7 @@
 **Um player de mídia moderno, construído sobre o motor do VLC.**
 
 [![Licença: GPL v2+](https://img.shields.io/badge/licen%C3%A7a-GPL--2.0--or--later-blue.svg)](LICENSE)
-![Status: pré-alfa](https://img.shields.io/badge/status-pr%C3%A9--alfa-orange.svg)
+![Status: alfa](https://img.shields.io/badge/status-alfa-orange.svg)
 ![Plataforma: Linux](https://img.shields.io/badge/plataforma-Linux-lightgrey.svg)
 
 </div>
@@ -14,8 +14,22 @@
 
 ---
 
-> ⚠️ **Projeto em fase inicial.** Ainda não há versão para download. O código, a
-> documentação e o visual mudam a todo momento.
+> ⚠️ **Alfa.** Já dá para experimentar o VEYLO, mas espere bugs, e muita coisa
+> ainda muda a todo momento.
+
+## Baixar
+
+Pegue o `VEYLO.flatpak` na [primeira alfa](https://github.com/Alexandreet/VEYLO/releases/tag/v0.1.0-alpha1) e, na pasta onde você o salvou,
+rode:
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user ./VEYLO.flatpak
+flatpak run io.github.alexandreet.veylo
+```
+
+A alfa ainda não se atualiza sozinha: para passar para uma mais nova, baixe e
+instale por cima. Achou um bug? [Abra uma issue](https://github.com/Alexandreet/VEYLO/issues).
 
 ## O que é
 
@@ -159,7 +173,7 @@ Tools ▸ Profile.
 
 ### Em seguida
 
-O diálogo "adicionar legendas à pasta" e o pacote Flatpak. O roteiro completo está em
+O diálogo "adicionar legendas à pasta" e atualizações automáticas do Flatpak. O roteiro completo está em
 [docs/ROADMAP.pt-BR.md](docs/ROADMAP.pt-BR.md).
 
 ## Status
@@ -216,13 +230,8 @@ Para ter o comando `veylo` e um atalho no menu, rode
 ### Flatpak
 
 `./scripts/build-flatpak.sh` gera o `dist/VEYLO.flatpak` a partir da receita em
-`flatpak/` (precisa do `flatpak` e do `flatpak-builder`, fora do container). Para
-instalar o arquivo e abrir:
-
-```bash
-flatpak install --user ./VEYLO.flatpak
-flatpak run io.github.alexandreet.veylo
-```
+`flatpak/` (precisa do `flatpak` e do `flatpak-builder`, fora do container).
+Instale com os comandos de [Baixar](#baixar).
 
 O Flatpak lê mídia de qualquer pasta, mas só grava em Vídeos, Música, Imagens e
 Downloads. As configurações e a biblioteca dele são separadas das do build no
