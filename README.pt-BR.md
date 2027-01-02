@@ -173,7 +173,7 @@ O diálogo "adicionar legendas à pasta" e o pacote Flatpak. O roteiro completo 
 | 5 | Barra lateral e ferramentas de legenda | ✅ pronto |
 | 6 | Biblioteca, fila e playlists | ✅ pronto |
 | 7 | Configurações | ✅ pronto |
-| 8 | Extras (personalização, onboarding etc.) | 🚧 em andamento |
+| 8 | Extras (personalização, onboarding etc.) | ✅ pronto |
 
 ## Como funciona por dentro
 

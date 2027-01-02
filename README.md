@@ -174,7 +174,7 @@ package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 | 5 | Sidebar and subtitle tools | ✅ done |
 | 6 | Library, queue and playlists | ✅ done |
 | 7 | Settings | ✅ done |
-| 8 | Extras (customization, onboarding, etc.) | 🚧 in progress |
+| 8 | Extras (customization, onboarding, etc.) | ✅ done |
 
 ## How it works
 
