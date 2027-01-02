@@ -33,7 +33,7 @@ project.
 ## What VEYLO adds on top of VLC
 
 Everything below is already merged and working in the current code. Playback
-itself is still 100% VLC.
+still runs on the VLC engine, with a few fixes of our own.
 
 ### New look, from a community Figma design
 
@@ -67,10 +67,8 @@ through menus and dialogs:
 
 - **Subtitles:** pick a track, open a subtitle file, main and secondary
   subtitle delay, subtitle speed, and **appearance** (size, color, outline and
-  background), applied right away. Can also restyle ASS/SSA subtitles (common in
-  MKV) when you choose to. A **subtitle timeline** shows the lines of the
-  subtitle file around the current time: drag them into sync or mark a line and
-  press "Line starts now". Delay and size can be **remembered per show folder**.
+  background). If you choose to, it also restyles ASS/SSA subtitles and
+  **image subtitles** such as Blu-ray PGS, which are common in MKV files.
 - **Audio:** track, audio delay, a **built-in equalizer**, **compressor** and
   **reverb**.
 - **Video:** track and **picture adjustments** (brightness, contrast,
@@ -82,11 +80,34 @@ a **Reset** button brings back VLC's defaults.
 
 <p align="center"><img src="docs/img/fase5-equalizador.png" width="360" alt="Equalizer in the side panel"></p>
 
+### Subtitle timeline
+
+- Shows the lines of the subtitle file (SRT, WebVTT, ASS/SSA) on a strip around
+  the current time. **Drag** it until the subtitles are in sync.
+- Or pick a line and press **Line starts now** the moment it is spoken.
+- Delay and size can be **remembered per folder**, so the next episode of the
+  show opens already adjusted.
+- Works with separate subtitle files. Tracks embedded in the video keep the
+  regular delay controls.
+
+<p align="center"><img src="docs/img/fase8-linha-tempo-legendas.png" width="360" alt="Subtitle timeline in the side panel"></p>
+
+### Sound
+
+- **AC-3, E-AC-3 and DTS decoded by default:** VEYLO decodes them instead
+  of sending them raw to a device that may not understand them. If you have a
+  receiver or TV that decodes them, turn on **HDMI/SPDIF passthrough** in
+  Settings ▸ Audio.
+- **Effects switch without gaps:** turning the equalizer, compressor or reverb
+  on and off no longer cuts the sound or freezes the video.
+- **Mix mode and stereo mode** can be changed during playback without the video
+  falling behind. The sound pauses for about a second on each change.
+
 ### Library
 
 - **Icon rail** with Videos, Music, **Playlists** and **Recent**.
 - **Video cards** in the Figma style, with duration badges, grouped by folder,
-  an item count and an always-visible search field (Ctrl+F).
+  an item count and an always-visible search field.
 - **Folder path** at the top ("Videos ▶ folder"), click to go back.
 - **Queue separate from playlists:** save the queue as a playlist or clear it
   without touching your saved playlists.
@@ -97,7 +118,7 @@ a **Reset** button brings back VLC's defaults.
 ### Settings in a card
 
 - Opens as a card inside the player with **Ctrl+P**, from any screen.
-- **Search** across option names and descriptions.
+- **Search** (Ctrl+F) across option names and descriptions.
 - Categories with plain names in three groups (App, Media, System): General,
   Interface, Privacy, Controls, Playback, Video, Audio, Subtitles, Library,
   Network, Performance, Recording, Extensions.
@@ -158,8 +179,9 @@ package. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 ## How it works
 
 VEYLO starts from the **VLC 4** development tree, whose interface is written in
-**Qt/QML**. The playback engine (libVLC, decoders, filters) is used as is; VEYLO's
-work is focused on the interface layer.
+**Qt/QML**. VEYLO's work is focused on the interface layer. The playback engine
+(libVLC, decoders, filters) is VLC's, with a few small patches for subtitle
+appearance and audio output.
 
 ```
 ┌──────────────────────────────┐
