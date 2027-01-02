@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 00:34:13 +0000
+Subject: [PATCH] aout: VEYLO restarts only the filters when an audio effect
+ changes (issue 25)
+
+A filter-only restart request (AOUT_RESTART_FILTERS, 0x1) also matched the
+AOUT_RESTART_OUTPUT mask (0x3), so every audio effect toggle closed and
+reopened the audio output: sound dropped out and the clock was reset.
+Compare the whole mask instead.
+
+Also don't touch the filters' clock delay when they failed to be created.
+---
+ src/audio_output/dec.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/audio_output/dec.c b/src/audio_output/dec.c
+index e50b38c..fa5dc68 100644
+--- a/src/audio_output/dec.c
++++ b/src/audio_output/dec.c
+@@ -485,7 +485,7 @@ static int stream_CheckReady (vlc_aout_stream *stream)
+ 
+         struct vlc_tracer *tracer = aout_stream_tracer(stream);
+ 
+-        if (restart & AOUT_RESTART_OUTPUT)
++        if ((restart & AOUT_RESTART_OUTPUT) == AOUT_RESTART_OUTPUT)
+         {   /* Reinitializes the output */
+             if (tracer != NULL)
+                 vlc_tracer_TraceEvent(tracer, "RENDER", stream->str_id, "restart");
+@@ -530,7 +530,8 @@ static int stream_CheckReady (vlc_aout_stream *stream)
+                 aout_OutputDelete (aout);
+                 stream->mixer_format.i_format = 0;
+             }
+-            aout_FiltersSetClockDelay(stream->filters, stream->sync.delay);
++            else
++                aout_FiltersSetClockDelay(stream->filters, stream->sync.delay);
+         }
+ 
+         vlc_audio_meter_Reset(&owner->meter,
