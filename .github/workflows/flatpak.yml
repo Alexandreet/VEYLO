@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Compila o Flatpak do VEYLO. Só roda quando alguém clica em "Run workflow"
+# na aba Actions; não publica nada, o arquivo fica nos artefatos da execução.
+name: Flatpak
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar o Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Compilar
+        run: sudo dbus-run-session ./scripts/build-flatpak.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEYLO-flatpak
+          path: dist/VEYLO.flatpak
+          compression-level: 0

@@ -58,10 +58,10 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 - [x] Miniaturas na barra de progresso: imagem do vídeo acima do tempo ao passar o mouse (`patches/0031`, arquivos locais; dá para desligar em Interface ▸ Playback Controls)
 
 ## Fase 9: distribuição em Flatpak
-- [ ] Manifesto Flatpak (runtime KDE com Qt 6) compilando o VLC 4 com os patches do VEYLO
-- [ ] Ícone, atalho (`veylo.desktop`) e metainfo AppStream
-- [ ] Permissões mínimas (arquivos de mídia, áudio, aceleração de vídeo)
-- [ ] Build automático no GitHub Actions gerando o `.flatpak`
+- [x] Manifesto Flatpak (runtime KDE com Qt 6) compilando o VLC 4 com os patches do VEYLO
+- [x] Ícone, atalho (`veylo.desktop`) e metainfo AppStream
+- [x] Permissões mínimas (arquivos de mídia, áudio, aceleração de vídeo)
+- [x] Build automático no GitHub Actions gerando o `.flatpak`
 - [ ] Repositório próprio para instalar e atualizar pelo Discover/GNOME Software
 - [ ] Publicação no Flathub, com nome e marca próprios do VEYLO
 - [ ] Mais adiante: versão AppImage

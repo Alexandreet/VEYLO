@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>io.github.alexandreet.veylo</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>VEYLO</name>
+  <summary>Modern video and music player</summary>
+  <summary xml:lang="pt_BR">Player moderno de vídeo e música</summary>
+  <description>
+    <p>VEYLO plays practically any video or music file, in a clean interface with a choice of accent colors, a media library inside the player and tools for subtitles and sound.</p>
+    <p xml:lang="pt_BR">O VEYLO toca praticamente qualquer arquivo de vídeo ou música, numa interface limpa com cor de destaque à sua escolha, biblioteca dentro do próprio player e ferramentas de legenda e som.</p>
+    <p>It is built on the open source VLC engine. VEYLO is an independent project, not affiliated with or endorsed by VideoLAN.</p>
+    <p xml:lang="pt_BR">Ele é construído sobre o motor de código aberto do VLC. O VEYLO é um projeto independente, sem ligação com o VideoLAN.</p>
+  </description>
+  <developer id="io.github.alexandreet">
+    <name>VEYLO contributors</name>
+  </developer>
+  <launchable type="desktop-id">io.github.alexandreet.veylo.desktop</launchable>
+  <url type="homepage">https://github.com/Alexandreet/VEYLO</url>
+  <url type="bugtracker">https://github.com/Alexandreet/VEYLO/issues</url>
+  <url type="vcs-browser">https://github.com/Alexandreet/VEYLO</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Alexandreet/VEYLO/8240831/docs/img/fase6-videos.png</image>
+      <caption>Media library</caption>
+      <caption xml:lang="pt_BR">Biblioteca de mídia</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0~alpha1" type="development" date="2027-01-02">
+      <description>
+        <p>First alpha, for testing.</p>
+        <p xml:lang="pt_BR">Primeira alfa, para testes.</p>
+      </description>
+    </release>
+  </releases>
+</component>

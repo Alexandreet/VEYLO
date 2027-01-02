@@ -75,3 +75,6 @@ Thumbs.db
 
 # dependências compiladas (scripts/build-medialibrary.sh)
 deps/
+
+# Flatpak gerado (scripts/build-flatpak.sh)
+dist/

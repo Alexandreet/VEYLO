@@ -1,0 +1,282 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Receita do Flatpak do VEYLO. Para compilar: ./scripts/build-flatpak.sh
+# (ou deixe o GitHub Actions fazer: .github/workflows/flatpak.yml).
+id: io.github.alexandreet.veylo
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: veylo
+
+# Um arquivo .flatpak avulso não leva a extensão .Locale junto
+separate-locales: false
+build-options:
+  libdir: /app/lib
+  no-debuginfo: true
+
+finish-args:
+  # Janela: XWayland, como no scripts/run.sh (no Wayland puro o VLC 4 deixa
+  # sem pintar as sobras ao lado do vídeo)
+  - --socket=x11
+  - --share=ipc
+  - --env=QT_QPA_PLATFORM=xcb
+  # Aceleração de vídeo
+  - --device=dri
+  # Som: PipeWire direto, com o PulseAudio de reserva
+  - --filesystem=xdg-run/pipewire-0
+  - --socket=pulseaudio
+  # Streams, servidores de mídia e download de legendas
+  - --share=network
+  # Lê mídia em qualquer pasta ou HD externo; só grava nas pastas de mídia
+  # (capturas de tela, gravações, legendas baixadas)
+  - --filesystem=host:ro
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-music
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-download
+  # Não deixa a tela apagar durante o vídeo
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.freedesktop.PowerManagement
+  # Ícone na bandeja e teclas de mídia
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.mpris.MediaPlayer2.veylo.*
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/doc
+  - /share/man
+  - /share/info
+  - /share/aclocal
+  - '*.a'
+  - '*.la'
+  # Ferramentas das bibliotecas
+  - /bin/lua*
+  # Atalhos, ícones e nome do VLC (marca do VideoLAN)
+  - /bin/?vlc
+  - /bin/vlc-wrapper
+  - /share/applications/vlc*.desktop
+  - /share/icons/hicolor/*/apps/vlc*
+  - /share/metainfo/org.videolan.vlc.appdata.xml
+  - /share/solid
+  - /share/kde4
+  - /share/vlc/vlc.ico
+
+cleanup-commands:
+  # O índice de módulos guarda a data e o tamanho de cada arquivo. O Flatpak
+  # zera as datas ao instalar, então o índice é refeito com elas já zeradas;
+  # sem isso o VEYLO varreria centenas de módulos a cada abertura.
+  - find /app/lib/vlc/plugins -name '*.so' -exec touch -d @0 {} +
+  - /app/libexec/vlc/vlc-cache-gen /app/lib/vlc/plugins
+
+modules:
+  - name: lua
+    buildsystem: simple
+    build-commands:
+      - make linux MYCFLAGS="-fPIC ${CFLAGS}" MYLDFLAGS="${LDFLAGS}" -j${FLATPAK_BUILDER_N_JOBS}
+      - make install INSTALL_TOP=/app
+      - install -Dm644 lua.pc /app/lib/pkgconfig/lua.pc
+    sources:
+      - type: archive
+        url: https://www.lua.org/ftp/lua-5.4.9.tar.gz
+        sha256: 2335b6c582a52654f94612bf10d2f4672805d05329aa6568b1d8cd9e5c6fb8e6
+      - type: inline
+        dest-filename: lua.pc
+        contents: |
+          prefix=/app
+          libdir=${prefix}/lib
+          includedir=${prefix}/include
+
+          Name: Lua
+          Description: Lua language engine
+          Version: 5.4.9
+          Libs: -L${libdir} -llua -lm -ldl
+          Cflags: -I${includedir}
+
+  - name: libass
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz
+        sha256: 2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc
+
+  - name: libplacebo
+    buildsystem: meson
+    config-opts:
+      - -Ddemos=false
+      - -Dtests=false
+      - -Dvulkan=enabled
+      - -Dopengl=enabled
+    sources:
+      - type: git
+        url: https://code.videolan.org/videolan/libplacebo.git
+        tag: v7.360.1
+        commit: cee9b076f2c63104ccfd497fa79c39a867293ec4
+
+  # Só cabeçalhos; a libebml precisa dele para compilar
+  - name: utf8cpp
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DUTF8_TESTS=OFF
+      - -DUTF8_SAMPLES=OFF
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    cleanup:
+      - '*'
+    sources:
+      - type: archive
+        url: https://github.com/nemtrif/utfcpp/archive/refs/tags/v3.2.5.tar.gz
+        sha256: 14fd1b3c466814cb4c40771b7f207b61d2c7a0aa6a5e620ca05c00df27f25afd
+
+  - name: libebml
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_SHARED_LIBS=ON
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    sources:
+      - type: archive
+        url: https://dl.matroska.org/downloads/libebml/libebml-1.4.6.tar.xz
+        sha256: d06cf1d5ad89390389eeb1eb7d50f70b55ac7538b19aeac8859eed3f2a9908dc
+
+  - name: libmatroska
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_SHARED_LIBS=ON
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    sources:
+      - type: archive
+        url: https://dl.matroska.org/downloads/libmatroska/libmatroska-1.7.2.tar.xz
+        sha256: f3e4d406daf7f1399962c43940e4a87de089474d5bcfbf2e6ca516e98bb87cfc
+
+  - name: libdvbpsi
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://downloads.videolan.org/pub/videolan/libdvbpsi/1.3.3/libdvbpsi-1.3.3.tar.bz2
+        sha256: 02b5998bcf289cdfbd8757bedd5987e681309b0a25b3ffe6cebae599f7a00112
+
+  - name: libdvdread
+    buildsystem: meson
+    sources:
+      - type: archive
+        url: https://downloads.videolan.org/pub/videolan/libdvdread/7.1.1/libdvdread-7.1.1.tar.xz
+        sha256: a0d47876548bec806774bbf8dbf20bb19ba139464383156b32eb8e59915b90a9
+
+  - name: libdvdnav
+    buildsystem: meson
+    sources:
+      - type: archive
+        url: https://downloads.videolan.org/pub/videolan/libdvdnav/7.0.0/libdvdnav-7.0.0.tar.xz
+        sha256: a2a18f5ad36d133c74bf9106b6445806fa253b09141a46392550394b647b221e
+
+  - name: libbluray
+    buildsystem: meson
+    config-opts:
+      - -Dbdj_jar=disabled
+      - -Denable_tools=false
+    sources:
+      - type: archive
+        url: https://downloads.videolan.org/pub/videolan/libbluray/1.4.1/libbluray-1.4.1.tar.xz
+        sha256: 76b5dc40097f28dca4ebb009c98ed51321b2927453f75cc72cf74acd09b9f449
+
+  # Som 3D no fone (Mix Mode > Binaural)
+  - name: libspatialaudio
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DHAVE_MIT_HRTF=OFF
+      - -DBUILD_STATIC_LIBS=OFF
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    sources:
+      - type: archive
+        url: https://github.com/videolabs/libspatialaudio/releases/download/0.3.0/spatialaudio-0.3.0.tar.bz2
+        sha256: 284c1dbd8efd46c03be84ac7070bc87cae81b7125352b143a70be3e2b96988e3
+
+  # Pastas compartilhadas do Windows (smb://)
+  - name: libsmb2
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - -DENABLE_LIBKRB5=OFF
+      - -DENABLE_GSSAPI=OFF
+      - -DENABLE_LIBDCERPC=OFF
+      - -DENABLE_UTILS=OFF
+    sources:
+      - type: archive
+        url: https://github.com/sahlberg/libsmb2/archive/refs/tags/libsmb2-7.0.0.tar.gz
+        sha256: 494c238c7b067781d5ceaa89bb588add88d3e6ad3733fb1f65d296ac23fc5590
+
+  # Biblioteca de mídia; mesma versão de scripts/build-medialibrary.sh
+  - name: medialibrary
+    buildsystem: meson
+    config-opts:
+      - -Dlibvlc=disabled
+      - -Dtests=disabled
+      - -Dlibtool_workaround=true
+    sources:
+      - type: archive
+        url: https://code.videolan.org/videolan/medialibrary/-/archive/0.14.1/medialibrary-0.14.1.tar.bz2
+        sha256: 76e5b5396cb210c61addd03f06b49d5961a96973b3aab62b195ac5eae25d98a6
+
+  - name: veylo
+    builddir: true
+    build-options:
+      env:
+        BUILDCC: gcc -std=c17
+        QMAKE6: /usr/bin/qmake
+    config-opts:
+      - --disable-debug
+      - --disable-static
+      - --disable-update-check
+      # O SDK traz o GStreamer; o VLC usa o FFmpeg, como no build do Distrobox
+      - --disable-gst-decode
+      - --enable-qt
+      - --enable-lua
+      - --enable-medialibrary
+      - --enable-libplacebo
+      - --enable-avcodec
+      - --enable-pulse
+      - --enable-pipewire
+    post-install:
+      - install -Dm755 ../veylo-data/flatpak/veylo.sh /app/bin/veylo
+      - install -Dm644 ../veylo-data/flatpak/${FLATPAK_ID}.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 ../veylo-data/LICENSE ../veylo-data/CREDITS.md -t /app/share/licenses/${FLATPAK_ID}/veylo
+      - install -Dm644 ../veylo-data/data/veylo.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - desktop-file-edit --set-key=Icon --set-value=${FLATPAK_ID} --remove-key=TryExec
+        /app/share/applications/${FLATPAK_ID}.desktop
+      - |
+        cd ../veylo-data/data/icons/hicolor
+        for f in */apps/veylo*; do
+          install -Dm644 "$f" "/app/share/icons/hicolor/${f%%/*}/apps/${FLATPAK_ID}${f##*/veylo}"
+        done
+    sources:
+      # O commit é o mesmo de vlc.commit (scripts/build-flatpak.sh confere)
+      - type: archive
+        url: https://github.com/videolan/vlc/archive/112cf6260aecf04b15ca3b5f0b622e4518693d26.tar.gz
+        sha256: c848a6070153f2eacdae7331f41ed4c421a944a80276ea1058dea06925317d21
+      - type: dir
+        path: ../patches
+        dest: veylo-patches
+      - type: dir
+        path: .
+        dest: veylo-data/flatpak
+      - type: dir
+        path: ../data
+        dest: veylo-data/data
+      - type: file
+        path: ../LICENSE
+        dest: veylo-data
+      - type: file
+        path: ../CREDITS.md
+        dest: veylo-data
+      - type: shell
+        commands:
+          - set -e; for p in veylo-patches/*.patch; do echo "$p"; git apply --whitespace=nowarn "$p"; done
+          # O código vem sem o histórico do git, de onde o VLC tira este texto
+          - echo veylo-alpha > src/revision.txt
+          - ./bootstrap

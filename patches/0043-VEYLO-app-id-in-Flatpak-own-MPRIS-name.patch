@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 02:47:40 +0000
+Subject: [PATCH] VEYLO: app id in Flatpak, own MPRIS name
+
+Inside a Flatpak the desktop file is named after the app id, so the window
+and the media controls must point to it. The MPRIS service is now
+org.mpris.MediaPlayer2.veylo with the VEYLO name, so it no longer
+clashes with an installed VLC. The request that keeps the screen on also
+says VEYLO.
+---
+ modules/control/dbus/dbus.c      | 6 +++---
+ modules/control/dbus/dbus_root.c | 7 +++++--
+ modules/gui/qt/qt.cpp            | 3 ++-
+ modules/misc/inhibit/dbus.c      | 2 +-
+ 4 files changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/modules/control/dbus/dbus.c b/modules/control/dbus/dbus.c
+index 360b4ae..554c000 100644
+--- a/modules/control/dbus/dbus.c
++++ b/modules/control/dbus/dbus.c
+@@ -70,7 +70,7 @@
+ #include <errno.h>
+ #include <unistd.h>
+ 
+-#define DBUS_MPRIS_BUS_NAME "org.mpris.MediaPlayer2.vlc"
++#define DBUS_MPRIS_BUS_NAME "org.mpris.MediaPlayer2.veylo" /* VEYLO */
+ #define DBUS_INSTANCE_ID_PREFIX "instance"
+ 
+ #define SEEK_THRESHOLD 1000 /* µsec */
+@@ -226,14 +226,14 @@ static int Open( vlc_object_t *p_this )
+     dbus_connection_register_object_path( p_conn, DBUS_MPRIS_OBJECT_PATH,
+             &dbus_mpris_vtable, p_this );
+ 
+-    /* Try to register org.mpris.MediaPlayer2.vlc */
++    /* Try to register org.mpris.MediaPlayer2.veylo */
+     const unsigned bus_flags = DBUS_NAME_FLAG_DO_NOT_QUEUE;
+     var_Create(vlc, "dbus-mpris-name", VLC_VAR_STRING);
+     if( dbus_bus_request_name( p_conn, DBUS_MPRIS_BUS_NAME, bus_flags, NULL )
+                                      != DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER )
+     {
+         /* Register an instance-specific well known name of the form
+-         * org.mpris.MediaPlayer2.vlc.instanceXXXX where XXXX is the
++         * org.mpris.MediaPlayer2.veylo.instanceXXXX where XXXX is the
+          * current Process ID */
+         char unique_service[sizeof( DBUS_MPRIS_BUS_NAME ) +
+                             sizeof( DBUS_INSTANCE_ID_PREFIX ) + 10];
+diff --git a/modules/control/dbus/dbus_root.c b/modules/control/dbus/dbus_root.c
+index 07ad570..b8c2d16 100644
+--- a/modules/control/dbus/dbus_root.c
++++ b/modules/control/dbus/dbus_root.c
+@@ -75,7 +75,7 @@ static int
+ MarshalIdentity( intf_thread_t *p_intf, DBusMessageIter *container )
+ {
+     VLC_UNUSED( p_intf );
+-    const char *psz_id = _("VLC media player");
++    const char *psz_id = "VEYLO";
+ 
+     if (!dbus_message_iter_append_basic( container, DBUS_TYPE_STRING, &psz_id ))
+         return VLC_ENOMEM;
+@@ -158,7 +158,10 @@ static int
+ MarshalDesktopEntry( intf_thread_t *p_intf, DBusMessageIter *container )
+ {
+     VLC_UNUSED( p_intf );
+-    const char* psz_ret = PACKAGE;
++    /* VEYLO: inside a Flatpak the desktop file is named after the app id */
++    const char* psz_ret = getenv( "FLATPAK_ID" );
++    if( psz_ret == NULL || *psz_ret == '\0' )
++        psz_ret = "veylo";
+ 
+     if (!dbus_message_iter_append_basic( container, DBUS_TYPE_STRING, &psz_ret ))
+         return VLC_ENOMEM;
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index 3236f66..df07e7e 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -1337,7 +1337,8 @@ static void *Thread( void *obj )
+     else
+         app.setWindowIcon( QIcon::fromTheme( "veylo", QIcon( ":/misc/veylo-app.svg" ) ) );
+ 
+-    app.setDesktopFileName( QStringLiteral("veylo") ); /* VEYLO: data/veylo.desktop */
++    /* VEYLO: data/veylo.desktop, or the app id when running as a Flatpak */
++    app.setDesktopFileName( qEnvironmentVariable( "FLATPAK_ID", QStringLiteral("veylo") ) );
+ 
+     /* VEYLO: fonte Inter em toda a interface (style/veylotokens.hpp) */
+     {
+diff --git a/modules/misc/inhibit/dbus.c b/modules/misc/inhibit/dbus.c
+index 59a6606..82cb5a9 100644
+--- a/modules/misc/inhibit/dbus.c
++++ b/modules/misc/inhibit/dbus.c
+@@ -132,7 +132,7 @@ static void Inhibit(vlc_inhibit_t *ih, unsigned flags)
+ 
+     if (flags)
+     {
+-        const char *app = PACKAGE;
++        const char *app = "VEYLO";
+         const char *reason = (flags & VLC_INHIBIT_VIDEO) ? N_("Playing video")
+                                                          : N_("Playing audio");
+         reason = vlc_gettext(reason);
