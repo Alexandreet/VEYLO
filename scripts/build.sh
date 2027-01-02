@@ -36,12 +36,31 @@ else
     info "Para ter a biblioteca, rode antes: ./scripts/build-medialibrary.sh"
 fi
 
+# Lua: necessário para as extensões (Configurações > Extensions). O VLC
+# precisa da biblioteca e do compilador luac.
+if command -v luac >/dev/null 2>&1 && \
+   { pkg-config --exists lua5.2 || pkg-config --exists lua5.1 || pkg-config --exists 'lua >= 5.1'; }; then
+    HAVE_LUA=1
+    LUA_OPTION="--enable-lua"
+else
+    HAVE_LUA=0
+    LUA_OPTION="--disable-lua"
+    info "Sem Lua: as extensões não vão aparecer nas configurações."
+    info "Para ter as extensões, rode antes: ./scripts/install-deps-fedora.sh"
+fi
+
 mkdir -p "${BUILD_DIR}"
 cd "${BUILD_DIR}"
 
 # Se a biblioteca apareceu depois do primeiro configure, configura de novo
 if [[ -f Makefile && "${HAVE_ML}" == 1 ]] && ! grep -q '^LTLIBmedialibrary = libmedialibrary_plugin.la' modules/Makefile 2>/dev/null; then
     info "libmedialibrary encontrada: reconfigurando o VLC..."
+    rm -f Makefile
+fi
+
+# O mesmo para o Lua (builds antigos foram configurados com --disable-lua)
+if [[ -f Makefile && "${HAVE_LUA}" == 1 ]] && ! grep -q 'BUILD_LUA_TRUE"\]=""' config.status; then
+    info "Lua encontrado: reconfigurando o VLC..."
     rm -f Makefile
 fi
 
@@ -58,7 +77,7 @@ if [[ ! -f Makefile ]]; then
     "${VLC_DIR}/configure" \
         --prefix="${VEYLO_ROOT}/install" \
         --enable-qt \
-        --disable-lua
+        "${LUA_OPTION}"
 fi
 
 info "Compilando com $(nproc) núcleos..."

@@ -47,6 +47,7 @@ Planned build order. Each phase delivers something usable before the next one.
 ## Phase 7: settings
 - [x] Settings window with search and categories, following the Figma (`patches/0028`): 12 categories wired to real VLC options, "Advanced Options" per category and a link to all VLC preferences
 - [x] Theme and accent color picker, applied instantly (`patches/0028`)
+- [x] Extensions category (`patches/0039`): VLC built with Lua; list, start, stop, add and remove extensions
 
 ## Phase 8: extras
 - [x] Customization mode with profiles (`patches/0036`): drag and drop buttons on the top bar and the control bar, give the progress bar its own line, save layouts as profiles and switch them in Tools ▸ Profile

@@ -47,6 +47,7 @@ Ordem de construção planejada. Cada fase entrega algo utilizável antes da seg
 ## Fase 7: configurações
 - [x] Janela de configurações com busca e categorias, seguindo o Figma (`patches/0028`): 12 categorias ligadas às opções reais do VLC, "Advanced Options" em cada categoria e atalho para todas as preferências do VLC
 - [x] Seletor de tema e de cor de destaque, aplicado na hora (`patches/0028`)
+- [x] Categoria Extensions (`patches/0039`): VLC compilado com Lua; listar, ligar, parar, adicionar e remover extensões
 
 ## Fase 8: extras
 - [x] Modo de personalização com perfis (`patches/0036`): arrastar e soltar botões na barra de cima e na de controles, barra de progresso em linha própria, layouts salvos como perfis e trocados em Tools ▸ Profile

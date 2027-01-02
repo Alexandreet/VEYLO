@@ -39,6 +39,7 @@ LIBS=(
     taglib-devel libnotify-devel libarchive-devel libsmbclient-devel
     libbluray-devel libdvdnav-devel libdvdread-devel libcddb-devel
     systemd-devel dbus-devel
+    lua lua-devel   # extensões (Configurações > Extensions)
     sqlite-devel libjpeg-turbo-devel curl   # libmedialibrary (Fase 6)
 )
 

@@ -67,5 +67,6 @@
  "window_close": "close",
  "window_maximize": "maximize",
  "window_minimize": "minimize",
- "window_restore": "window"
+ "window_restore": "window",
+ "veylo_plugins": "plugins"
 }
