@@ -1,0 +1,1037 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 00:52:55 +0000
+Subject: [PATCH] qt: VEYLO extensions category in the settings (Lua add-ons)
+
+List, start, stop, search, add and remove Lua extensions from Settings >
+Extensions. Extensions load shortly after startup, and their windows stay
+above the player.
+---
+ modules/gui/qt/Makefile.am                    |   4 +
+ .../gui/qt/dialogs/extensions/extensions.cpp  |   8 +-
+ .../dialogs/veylo/qml/VeyloExtensionsList.qml | 206 +++++++++++++
+ .../qt/dialogs/veylo/qml/VeyloSettingRow.qml  |  45 +--
+ .../dialogs/veylo/qml/VeyloSettingsModel.qml  |  13 +-
+ .../dialogs/veylo/qml/VeyloSettingsPanel.qml  |  11 +-
+ .../qt/dialogs/veylo/qml/VeyloSmallButton.qml |  50 ++++
+ modules/gui/qt/dialogs/veylo/veylo_config.cpp |   6 +
+ modules/gui/qt/dialogs/veylo/veylo_config.hpp |   1 +
+ .../gui/qt/dialogs/veylo/veylo_extensions.cpp | 278 ++++++++++++++++++
+ .../gui/qt/dialogs/veylo/veylo_extensions.hpp |  58 ++++
+ modules/gui/qt/maininterface/mainui.cpp       |   2 +
+ modules/gui/qt/meson.build                    |   5 +
+ modules/gui/qt/pixmaps/VLCIcons.json          |   3 +-
+ modules/gui/qt/pixmaps/VLCIcons.ttf           | Bin 18892 -> 19136 bytes
+ .../gui/qt/pixmaps/icons/veylo/plugins.svg    |   1 +
+ modules/gui/qt/qt.cpp                         |  11 +
+ modules/gui/qt/style/vlcicons.hpp             |   2 +
+ 18 files changed, 668 insertions(+), 36 deletions(-)
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloExtensionsList.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/qml/VeyloSmallButton.qml
+ create mode 100644 modules/gui/qt/dialogs/veylo/veylo_extensions.cpp
+ create mode 100644 modules/gui/qt/dialogs/veylo/veylo_extensions.hpp
+ create mode 100644 modules/gui/qt/pixmaps/icons/veylo/plugins.svg
+
+diff --git a/modules/gui/qt/Makefile.am b/modules/gui/qt/Makefile.am
+index c5e059f..57facf8 100644
+--- a/modules/gui/qt/Makefile.am
++++ b/modules/gui/qt/Makefile.am
+@@ -296,6 +296,7 @@ libqt_plugin_la_SOURCES = \
+ 	player/veylo_equalizer.cpp player/veylo_equalizer.hpp \
+ 	player/veylo_filter.cpp player/veylo_filter.hpp \
+ 	dialogs/veylo/veylo_config.cpp dialogs/veylo/veylo_config.hpp \
++	dialogs/veylo/veylo_extensions.cpp dialogs/veylo/veylo_extensions.hpp \
+ 	player/veylo_substyle.cpp player/veylo_substyle.hpp \
+ 	player/veylo_seekpreview.cpp player/veylo_seekpreview.hpp \
+ 	player/veylo_subtimeline.cpp player/veylo_subtimeline.hpp \
+@@ -513,6 +514,7 @@ nodist_libqt_plugin_la_SOURCES = \
+ 	player/veylo_equalizer.moc.cpp \
+ 	player/veylo_filter.moc.cpp \
+ 	dialogs/veylo/veylo_config.moc.cpp \
++	dialogs/veylo/veylo_extensions.moc.cpp \
+ 	player/veylo_substyle.moc.cpp \
+ 	player/veylo_seekpreview.moc.cpp \
+ 	player/veylo_subtimeline.moc.cpp \
+@@ -1087,9 +1089,11 @@ libqml_module_dialogs_a_QML = \
+ 	dialogs/veylo/qml/VeyloCustomizeBar.qml \
+ 	dialogs/veylo/qml/VeyloCustomizePanel.qml \
+ 	dialogs/veylo/qml/VeyloDashedBorder.qml \
++	dialogs/veylo/qml/VeyloExtensionsList.qml \
+ 	dialogs/veylo/qml/VeyloSettingRow.qml \
+ 	dialogs/veylo/qml/VeyloSettingsModel.qml \
+ 	dialogs/veylo/qml/VeyloSettingsPanel.qml \
++	dialogs/veylo/qml/VeyloSmallButton.qml \
+ 	dialogs/veylo/qml/VeyloOnboarding.qml
+ libqml_module_dialogs_a_Singleton_QML =
+ libqml_module_dialogs_a_SOURCES = $(QML_MODULE_dialogs_SRC)
+diff --git a/modules/gui/qt/dialogs/extensions/extensions.cpp b/modules/gui/qt/dialogs/extensions/extensions.cpp
+index aeabff9..4fc892a 100644
+--- a/modules/gui/qt/dialogs/extensions/extensions.cpp
++++ b/modules/gui/qt/dialogs/extensions/extensions.cpp
+@@ -39,6 +39,7 @@
+ #include <QCloseEvent>
+ #include <QKeyEvent>
+ #include "widgets/native/customwidgets.hpp"
++#include "widgets/native/qvlcframe.hpp"
+ 
+ #include <algorithm>
+ 
+@@ -154,10 +155,15 @@ ExtensionDialog::ExtensionDialog( qt_intf_t *_p_intf,
+     assert( p_dialog );
+ 
+     msg_Dbg( p_intf, "Creating a new dialog: '%s'", p_dialog->psz_title );
+-    this->setWindowFlags( Qt::WindowMinMaxButtonsHint
++    this->setWindowFlags( Qt::Dialog // VEYLO: needed for the transient parent below
++                        | Qt::WindowMinMaxButtonsHint
+                         | Qt::WindowCloseButtonHint );
+     this->setWindowTitle( qfu( p_dialog->psz_title ) );
+ 
++    /* VEYLO: keep the extension window above the player, otherwise some
++     * window managers open it behind */
++    QVLCDialog::setWindowTransientParent( this, nullptr, p_intf );
++
+     layout = new QGridLayout( this );
+     p_dialog->p_sys_intf = this;
+ }
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloExtensionsList.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloExtensionsList.qml
+new file mode 100644
+index 0000000..b231395
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloExtensionsList.qml
+@@ -0,0 +1,206 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloExtensionsList.qml: lista de extensões das configurações (Figma
++ * "Settings - extensions"): caixa com as extensões e, embaixo, busca,
++ * "Find more extensions", "Add" e "Remove"
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Layouts
++import QtQuick.Templates as T
++
++import VLC.MainInterface
++import VLC.Widgets as Widgets
++import VLC.Style
++import VLC.Dialogs
++
++ColumnLayout {
++    id: root
++
++    property string selectedPath: ""
++
++    readonly property var shown: {
++        const words = filterField.searchPattern.trim().toLowerCase().split(/\s+/)
++        return extensions.items.filter((e) => {
++            const hay = [e.title, e.description, e.author].join(" ").toLowerCase()
++            return words.every((w) => hay.includes(w))
++        })
++    }
++    readonly property var selected: shown.find((e) => e.path === selectedPath) ?? null
++
++    spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++    VeyloExtensions {
++        id: extensions
++    }
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    readonly property ColorContext windowTheme: ColorContext {
++        colorSet: ColorContext.Window
++    }
++
++    readonly property ColorContext itemTheme: ColorContext {
++        colorSet: ColorContext.Item
++    }
++
++    // [figma] caixa 780x190 #090909 r2
++    Rectangle {
++        Layout.fillWidth: true
++        Layout.preferredHeight: VLCStyle.dp(194, VLCStyle.scale)
++        radius: VLCStyle.dp(2, VLCStyle.scale)
++        color: root.windowTheme.bg.primary
++
++        ListView {
++            id: list
++
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(4, VLCStyle.scale)
++            clip: true
++            // só a quantidade: a lista inteira é refeita a cada mudança e
++            // trocar o modelo voltaria a rolagem para o topo
++            model: root.shown.length
++            boundsBehavior: Flickable.StopAtBounds
++
++            T.ScrollBar.vertical: Widgets.ScrollBarExt { }
++
++            delegate: T.AbstractButton {
++                id: item
++
++                required property int index
++                readonly property var info: root.shown[index] ?? {}
++                readonly property bool current: info.path === root.selectedPath
++
++                width: list.width
++                height: VLCStyle.dp(56, VLCStyle.scale)
++                leftPadding: VLCStyle.dp(10, VLCStyle.scale)
++                rightPadding: VLCStyle.dp(14, VLCStyle.scale)
++
++                Accessible.name: info.title ?? ""
++
++                background: Rectangle {
++                    radius: VLCStyle.dp(2, VLCStyle.scale)
++                    color: item.current ? theme.border
++                                        : (item.hovered ? root.itemTheme.bg.highlight : "transparent")
++                }
++
++                contentItem: RowLayout {
++                    spacing: VLCStyle.dp(12, VLCStyle.scale)
++
++                    Widgets.IconLabel {
++                        text: VLCIcons.veylo_plugins
++                        font.pixelSize: VLCStyle.icon_normal
++                        color: item.info.active ? theme.accent : theme.fg.secondary
++                    }
++
++                    ColumnLayout {
++                        Layout.fillWidth: true
++                        spacing: VLCStyle.dp(2, VLCStyle.scale)
++
++                        T.Label {
++                            Layout.fillWidth: true
++                            text: {
++                                const title = item.info.title ?? ""
++                                const version = item.info.version ?? ""
++                                return !version || title.includes(version) ? title : title + "  " + version
++                            }
++                            textFormat: Text.PlainText
++                            color: theme.fg.primary
++                            font.pixelSize: VLCStyle.fontSize_normal
++                            elide: Text.ElideRight
++                        }
++
++                        T.Label {
++                            Layout.fillWidth: true
++                            visible: text !== ""
++                            text: [item.info.author, item.info.description].filter((s) => !!s).join("  ·  ")
++                            textFormat: Text.PlainText
++                            color: theme.fg.secondary
++                            font.pixelSize: VLCStyle.fontSize_small
++                            elide: Text.ElideRight
++                        }
++                    }
++
++                    VeyloSmallButton {
++                        text: item.info.triggerOnly ? qsTr("Run")
++                                                    : (item.info.active ? qsTr("Stop") : qsTr("Start"))
++                        onClicked: {
++                            root.selectedPath = item.info.path
++                            extensions.trigger(item.info.path)
++                        }
++                    }
++                }
++
++                onClicked: root.selectedPath = info.path
++            }
++        }
++
++        T.Label {
++            anchors.centerIn: parent
++            width: parent.width - VLCStyle.dp(48, VLCStyle.scale)
++            visible: root.shown.length === 0
++            horizontalAlignment: Text.AlignHCenter
++            wrapMode: Text.WordWrap
++            text: extensions.items.length === 0 ? qsTr("No extensions yet. Use \"Add\" to choose a .lua file.")
++                                                : qsTr("No extensions match \"%1\"").arg(filterField.searchPattern)
++            color: theme.fg.secondary
++            font.pixelSize: VLCStyle.fontSize_normal
++        }
++    }
++
++    // [figma] busca 206x32 à esquerda, botões à direita
++    RowLayout {
++        Layout.fillWidth: true
++        spacing: VLCStyle.dp(10, VLCStyle.scale)
++
++        Widgets.VeyloSearchField {
++            id: filterField
++
++            Layout.preferredWidth: VLCStyle.dp(206, VLCStyle.scale)
++        }
++
++        Item { Layout.fillWidth: true }
++
++        VeyloSmallButton {
++            text: qsTr("Find more extensions")
++            onClicked: extensions.openWebsite()
++        }
++
++        VeyloSmallButton {
++            text: qsTr("Add")
++            onClicked: extensions.add()
++        }
++
++        VeyloSmallButton {
++            text: qsTr("Remove")
++            // as que vêm com o player não podem ser removidas
++            enabled: root.selected?.removable ?? false
++            opacity: enabled ? 1 : 0.4
++            onClicked: {
++                const path = root.selectedPath
++                root.selectedPath = ""
++                extensions.remove(path)
++            }
++        }
++    }
++
++    T.Label {
++        Layout.fillWidth: true
++        visible: text !== ""
++        wrapMode: Text.WordWrap
++        text: extensions.message
++        textFormat: Text.PlainText
++        color: theme.accent
++        font.pixelSize: VLCStyle.fontSize_normal
++    }
++
++    T.Label {
++        Layout.fillWidth: true
++        wrapMode: Text.WordWrap
++        text: qsTr("Extensions are scripts that can read and change your files, so add only the ones you trust. Many were written for VLC 3 and may not work here. Running extensions show their options in the View menu.")
++        color: theme.fg.secondary
++        font.pixelSize: VLCStyle.fontSize_small
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
+index 94801d5..f02befe 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingRow.qml
+@@ -40,7 +40,8 @@ Item {
+     }
+ 
+     // [figma] linha 42 (toggle) ou 46 (dropdown/campos); slider tem marcas
+-    implicitHeight: VLCStyle.dp(kind === "slider" ? 57 : (kind === "toggle" ? 42 : 46), VLCStyle.scale)
++    implicitHeight: kind === "extensions" ? extensionsLoader.implicitHeight + VLCStyle.dp(10, VLCStyle.scale)
++                                         : VLCStyle.dp(kind === "slider" ? 57 : (kind === "toggle" ? 42 : 46), VLCStyle.scale)
+ 
+     readonly property real controlWidth: VLCStyle.dp(320, VLCStyle.scale)
+     readonly property real controlHeight: VLCStyle.dp(36, VLCStyle.scale)
+@@ -62,7 +63,18 @@ Item {
+         config.setValue(varName, v)
+     }
+ 
++    // lista de extensões: ocupa a largura toda, sem rótulo
++    Loader {
++        id: extensionsLoader
++
++        anchors.left: parent.left
++        anchors.right: parent.right
++        active: row.kind === "extensions"
++        source: active ? "VeyloExtensionsList.qml" : ""
++    }
++
+     RowLayout {
++        visible: row.kind !== "extensions"
+         anchors.fill: parent
+         anchors.topMargin: VLCStyle.dp(5, VLCStyle.scale)
+         anchors.bottomMargin: VLCStyle.dp(5, VLCStyle.scale)
+@@ -303,36 +315,7 @@ Item {
+         }
+     }
+ 
+-    component SmallButton: T.Button {
+-        id: btn
+-
+-        implicitWidth: Math.max(VLCStyle.dp(80, VLCStyle.scale), implicitContentWidth + leftPadding + rightPadding)
+-        implicitHeight: row.controlHeight
+-        leftPadding: VLCStyle.dp(14, VLCStyle.scale)
+-        rightPadding: leftPadding
+-        font.pixelSize: VLCStyle.fontSize_normal
+-
+-        background: Rectangle {
+-            radius: VLCStyle.dp(6, VLCStyle.scale)
+-            color: row.panelTheme.bg.primary
+-
+-            Rectangle {
+-                anchors.fill: parent
+-                anchors.margins: VLCStyle.dp(2, VLCStyle.scale)
+-                radius: VLCStyle.dp(4, VLCStyle.scale)
+-                color: btn.hovered || btn.visualFocus ? Qt.lighter(row.panelTheme.bg.secondary, 1.15)
+-                                                      : row.panelTheme.bg.secondary
+-            }
+-        }
+-
+-        contentItem: T.Label {
+-            text: btn.text
+-            font: btn.font
+-            color: btn.hovered ? theme.fg.secondary.lighter(1.3) : theme.fg.secondary
+-            horizontalAlignment: Text.AlignHCenter
+-            verticalAlignment: Text.AlignVCenter
+-        }
+-    }
++    component SmallButton: VeyloSmallButton { }
+ 
+     Component {
+         id: browseComp
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+index cb7812b..29d05e4 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsModel.qml
+@@ -6,7 +6,7 @@
+  * Cada linha aponta para uma opção do VLC ("var"). Linhas cuja opção não
+  * existe neste build (módulo não compilado) são escondidas.
+  * Tipos: toggle, choice, segmented, slider, text, password, number, browse,
+- * color, action, theme, accent. "advanced: true" só aparece depois de
++ * color, action, theme, accent, extensions. "advanced: true" só aparece depois de
+  * "Advanced Options".
+  *****************************************************************************/
+ import QtQml
+@@ -320,5 +320,16 @@ QtObject {
+             ]},
+         ]
+     },
++    {
++        // só existe quando o VLC foi compilado com Lua
++        id: "extensions", group: 2, name: qsTr("Extensions"), title: qsTr("Add-ons & Scripts"), icon: "veylo_plugins", needs: "lua",
++        sections: [
++            { title: qsTr("Add-ons"), rows: [
++                { type: "extensions", label: qsTr("Extensions"), keywords: "add-ons addons plugins scripts lua", needs: "lua" },
++                { type: "toggle", label: qsTr("Load add-ons on startup"), var: "qt-autoload-extensions", needs: "lua" },
++                { type: "action", label: qsTr("Open the add-ons folder"), button: qsTr("Open"), action: "openExtensions", needs: "lua", advanced: true },
++            ]},
++        ]
++    },
+     ]
+ }
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+index 668f982..e15e041 100644
+--- a/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSettingsPanel.qml
+@@ -74,6 +74,9 @@ FocusScope {
+         case "openConfig":
+             veyloConfig.openConfigFolder()
+             break
++        case "openExtensions":
++            veyloConfig.openExtensionsFolder()
++            break
+         case "classicPrefs":
+             veyloConfig.saveNow()
+             DialogsProvider.classicPrefsDialog()
+@@ -105,8 +108,11 @@ FocusScope {
+     function rowVisible(spec, ignoreAdvanced, context) {
+         if (spec.var && !veyloConfig.exists(spec.var))
+             return false
++        // "needs": depende de um módulo do VLC (ex.: extensões e Lua)
++        if (spec.needs && !veyloConfig.exists(spec.needs))
++            return false
+         if (root.searchText !== "") {
+-            const hay = [spec.label, spec.var ?? "",
++            const hay = [spec.label, spec.var ?? "", spec.keywords ?? "",
+                          spec.var ? veyloConfig.description(spec.var) : "",
+                          context ?? ""].join(" ").toLowerCase()
+             return root.searchText.split(/\s+/).every((w) => hay.includes(root.stem(w)))
+@@ -313,6 +319,7 @@ FocusScope {
+                                             readonly property bool selected: root.searchText === "" && root.currentCategory === index
+ 
+                                             visible: modelData.group === groupColumn.index
++                                                     && (!modelData.needs || veyloConfig.exists(modelData.needs))
+                                             width: groupColumn.width
+                                             height: visible ? VLCStyle.dp(40, VLCStyle.scale) : 0
+                                             padding: VLCStyle.dp(4, VLCStyle.scale)
+@@ -462,7 +469,7 @@ FocusScope {
+ 
+                     T.Label {
+                         Layout.fillWidth: true
+-                        visible: root.searchText === ""
++                        visible: root.searchText === "" && settingsModel.categories[root.currentCategory].id !== "extensions"
+                         text: qsTr("Most changes apply to the next video you open.")
+                         color: theme.fg.primary.darker(1.4)
+                         font.pixelSize: VLCStyle.fontSize_small
+diff --git a/modules/gui/qt/dialogs/veylo/qml/VeyloSmallButton.qml b/modules/gui/qt/dialogs/veylo/qml/VeyloSmallButton.qml
+new file mode 100644
+index 0000000..5ef17a2
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/qml/VeyloSmallButton.qml
+@@ -0,0 +1,50 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * VeyloSmallButton.qml: botão pequeno das configurações (Figma: 32 px,
++ * moldura escura de 2 px)
++ *****************************************************************************/
++import QtQuick
++import QtQuick.Templates as T
++
++import VLC.MainInterface
++import VLC.Style
++
++T.Button {
++    id: btn
++
++    readonly property ColorContext colorContext: ColorContext {
++        id: theme
++        colorSet: ColorContext.View
++    }
++
++    readonly property ColorContext panelTheme: ColorContext {
++        colorSet: ColorContext.ComboBox
++    }
++
++    implicitWidth: Math.max(VLCStyle.dp(80, VLCStyle.scale), implicitContentWidth + leftPadding + rightPadding)
++    implicitHeight: VLCStyle.dp(36, VLCStyle.scale)
++    leftPadding: VLCStyle.dp(14, VLCStyle.scale)
++    rightPadding: leftPadding
++    font.pixelSize: VLCStyle.fontSize_normal
++
++    background: Rectangle {
++        radius: VLCStyle.dp(6, VLCStyle.scale)
++        color: btn.panelTheme.bg.primary
++
++        Rectangle {
++            anchors.fill: parent
++            anchors.margins: VLCStyle.dp(2, VLCStyle.scale)
++            radius: VLCStyle.dp(4, VLCStyle.scale)
++            color: btn.hovered || btn.visualFocus ? Qt.lighter(btn.panelTheme.bg.secondary, 1.15)
++                                                  : btn.panelTheme.bg.secondary
++        }
++    }
++
++    contentItem: T.Label {
++        text: btn.text
++        font: btn.font
++        color: btn.hovered ? theme.fg.secondary.lighter(1.3) : theme.fg.secondary
++        horizontalAlignment: Text.AlignHCenter
++        verticalAlignment: Text.AlignVCenter
++    }
++}
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.cpp b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
+index dfb3776..ae60893 100644
+--- a/modules/gui/qt/dialogs/veylo/veylo_config.cpp
++++ b/modules/gui/qt/dialogs/veylo/veylo_config.cpp
+@@ -9,6 +9,7 @@
+ #endif
+ 
+ #include "veylo_config.hpp"
++#include "veylo_extensions.hpp"
+ 
+ #include "qt.hpp"
+ #include "maininterface/mainctx.hpp"
+@@ -284,6 +285,11 @@ void VeyloConfig::openConfigFolder() const
+     free(dir);
+ }
+ 
++void VeyloConfig::openExtensionsFolder() const
++{
++    VeyloExtensions::openFolder();
++}
++
+ QString VeyloConfig::browse(const QString &name, const QString &current) const
+ {
+     const QString k = kind(name);
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_config.hpp b/modules/gui/qt/dialogs/veylo/veylo_config.hpp
+index c22e334..c65d979 100644
+--- a/modules/gui/qt/dialogs/veylo/veylo_config.hpp
++++ b/modules/gui/qt/dialogs/veylo/veylo_config.hpp
+@@ -57,6 +57,7 @@ public:
+ 
+     Q_INVOKABLE void resetAll();
+     Q_INVOKABLE void openConfigFolder() const;
++    Q_INVOKABLE void openExtensionsFolder() const;
+     // seletor de pasta/arquivo; devolve "" se cancelado
+     Q_INVOKABLE QString browse(const QString &name, const QString &current) const;
+     Q_INVOKABLE void saveNow();
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_extensions.cpp b/modules/gui/qt/dialogs/veylo/veylo_extensions.cpp
+new file mode 100644
+index 0000000..474595e
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/veylo_extensions.cpp
+@@ -0,0 +1,278 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_extensions.cpp: lista, adiciona, remove e liga as extensões Lua na
++ * categoria "Extensions" das configurações do VEYLO
++ *****************************************************************************/
++
++#ifdef HAVE_CONFIG_H
++# include "config.h"
++#endif
++
++#include "veylo_extensions.hpp"
++
++#include "qt.hpp"
++#include "dialogs/extensions/extensions_manager.hpp"
++
++#include <vlc_common.h>
++#include <vlc_configuration.h>
++#include <vlc_extensions.h>
++
++#include <QDesktopServices>
++#include <QDir>
++#include <QFile>
++#include <QFileDialog>
++#include <QFileInfo>
++#include <QStandardPaths>
++#include <QUrl>
++
++#include <algorithm>
++
++namespace {
++
++// pasta de extensões do usuário (~/.local/share/vlc/lua/extensions)
++QString userFolder()
++{
++    char *dir = config_GetUserDir(VLC_USERDATA_DIR);
++    const QString path = qfu(dir);
++    free(dir);
++    return path.isEmpty() ? QString() : path + QStringLiteral("/lua/extensions");
++}
++
++// o VLC lista pacotes .vle como "zip://arquivo.vle!/script.lua"
++QString filePath(const char *name)
++{
++    QString path = qfu(name);
++    if (path.startsWith(QLatin1String("zip://")))
++        path = path.mid(6).section(QLatin1String("!/"), 0, 0);
++    return path;
++}
++
++} // namespace
++
++VeyloExtensions::VeyloExtensions(QObject *parent)
++    : QObject(parent)
++{
++    ExtensionsManager *manager = ExtensionsManager::getInstance();
++    connect(manager, &ExtensionsManager::extensionsUpdated, this, &VeyloExtensions::refresh);
++
++    // uma extensão pode se desligar sozinha (ao fechar a janela dela) e o
++    // VLC não avisa: confere de tempos em tempos enquanto a lista existe
++    m_poll.setInterval(700);
++    connect(&m_poll, &QTimer::timeout, this, &VeyloExtensions::refresh);
++    m_poll.start();
++
++    if (manager->isLoaded())
++        refresh();
++    else
++        manager->loadExtensions();
++}
++
++void VeyloExtensions::refresh()
++{
++    QVariantList items;
++
++    if (extensions_manager_t *mgr = ExtensionsManager::getInstance()->getManager())
++    {
++        const QString folder = QFileInfo(userFolder()).canonicalFilePath();
++
++        vlc_mutex_locker lock{&mgr->lock};
++        extension_t *ext = nullptr;
++        ARRAY_FOREACH(ext, mgr->extensions)
++        {
++            const QString path = filePath(ext->psz_name);
++            const QString shortName = qfu(ext->psz_shortdescription).trimmed();
++            const QString title = qfu(ext->psz_title).trimmed();
++            QString description = qfu(ext->psz_description).simplified();
++            // muitas repetem o título na descrição curta: mostra uma vez só
++            if (description.isEmpty() && shortName != title)
++                description = shortName;
++
++            items.append(QVariantMap {
++                { QStringLiteral("path"), path },
++                { QStringLiteral("title"), title.isEmpty() ? QFileInfo(path).fileName() : title },
++                { QStringLiteral("description"), description },
++                { QStringLiteral("author"), qfu(ext->psz_author).simplified() },
++                { QStringLiteral("version"), qfu(ext->psz_version).simplified() },
++                { QStringLiteral("active"), extension_IsActivated(mgr, ext) },
++                { QStringLiteral("triggerOnly"), extension_TriggerOnly(mgr, ext) },
++                { QStringLiteral("removable"), !folder.isEmpty()
++                        && QFileInfo(path).canonicalPath() == folder },
++            });
++        }
++    }
++
++    std::stable_sort(items.begin(), items.end(), [](const QVariant &a, const QVariant &b) {
++        return QString::localeAwareCompare(a.toMap()[QStringLiteral("title")].toString(),
++                                           b.toMap()[QStringLiteral("title")].toString()) < 0;
++    });
++
++    if (items == m_items)
++        return;
++    m_items = items;
++    emit itemsChanged();
++}
++
++void VeyloExtensions::setMessage(const QString &message)
++{
++    if (message == m_message)
++        return;
++    m_message = message;
++    emit messageChanged();
++}
++
++bool VeyloExtensions::isListed(const QString &path) const
++{
++    return std::any_of(m_items.cbegin(), m_items.cend(), [&path](const QVariant &item) {
++        return item.toMap()[QStringLiteral("path")].toString() == path;
++    });
++}
++
++void VeyloExtensions::trigger(const QString &path)
++{
++    setMessage({});
++
++    extensions_manager_t *mgr = ExtensionsManager::getInstance()->getManager();
++    if (!mgr)
++        return;
++
++    extension_t *found = nullptr;
++    {
++        vlc_mutex_locker lock{&mgr->lock};
++        extension_t *ext = nullptr;
++        ARRAY_FOREACH(ext, mgr->extensions)
++        {
++            if (filePath(ext->psz_name) == path)
++            {
++                found = ext;
++                break;
++            }
++        }
++    }
++    if (!found)
++        return;
++
++    // VLSub e outras guardam as configurações aqui e falham se não existir
++    QDir().mkpath(userFolder());
++
++    // fora do lock, como no menu de extensões do VLC
++    if (extension_TriggerOnly(mgr, found))
++        extension_Trigger(mgr, found);
++    else if (extension_IsActivated(mgr, found))
++        extension_Deactivate(mgr, found);
++    else
++        extension_Activate(mgr, found);
++    refresh();
++}
++
++bool VeyloExtensions::install(const QString &source, QString &error)
++{
++    const QFileInfo info(source);
++    const QString folder = userFolder();
++    if (folder.isEmpty() || !QDir().mkpath(folder))
++    {
++        error = qtr("Could not create the add-ons folder.");
++        return false;
++    }
++
++    const QString target = folder + QLatin1Char('/') + info.fileName();
++    const bool inPlace = info.canonicalFilePath() == QFileInfo(target).canonicalFilePath();
++    const QString backup = target + QStringLiteral(".old");
++
++    if (!inPlace)
++    {
++        // versão anterior guardada até a nova provar que funciona
++        QFile::remove(backup);
++        if (QFile::exists(target) && !QFile::rename(target, backup))
++        {
++            error = qtr("Could not replace %1.").arg(info.fileName());
++            return false;
++        }
++        if (!QFile::copy(source, target))
++        {
++            QFile::rename(backup, target);
++            error = qtr("Could not copy %1.").arg(info.fileName());
++            return false;
++        }
++    }
++
++    ExtensionsManager::getInstance()->reloadExtensions();
++    refresh();
++
++    if (isListed(target))
++    {
++        if (!inPlace)
++            QFile::remove(backup);
++        return true;
++    }
++
++    error = qtr("%1 is not an extension this player can use.").arg(info.fileName());
++    if (!inPlace)
++    {
++        QFile::remove(target);
++        QFile::rename(backup, target);
++        ExtensionsManager::getInstance()->reloadExtensions();
++        refresh();
++    }
++    return false;
++}
++
++void VeyloExtensions::add()
++{
++    setMessage({});
++
++    QString start = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
++    if (!QFileInfo::exists(start))
++        start = QDir::homePath();
++    const QStringList files = QFileDialog::getOpenFileNames(nullptr, qtr("Choose extensions to add"),
++            start, qtr("VLC extensions") + QStringLiteral(" (*.lua *.luac *.vle)"));
++    if (files.isEmpty())
++        return;
++
++    int added = 0;
++    QStringList errors;
++    for (const QString &file : files)
++    {
++        QString error;
++        if (install(file, error))
++            ++added;
++        else
++            errors << error;
++    }
++
++    if (!errors.isEmpty())
++        setMessage(errors.join(QLatin1Char('\n')));
++    else if (added == 1)
++        setMessage(qtr("Extension added."));
++    else
++        setMessage(qtr("%1 extensions added.").arg(added));
++}
++
++void VeyloExtensions::remove(const QString &path)
++{
++    setMessage({});
++
++    const QString folder = QFileInfo(userFolder()).canonicalFilePath();
++    if (folder.isEmpty() || QFileInfo(path).canonicalPath() != folder)
++        return;
++
++    if (!QFile::moveToTrash(path))
++    {
++        setMessage(qtr("Could not move %1 to the trash.").arg(QFileInfo(path).fileName()));
++        return;
++    }
++    ExtensionsManager::getInstance()->reloadExtensions();
++    refresh();
++    setMessage(qtr("%1 was moved to the trash.").arg(QFileInfo(path).fileName()));
++}
++
++void VeyloExtensions::openFolder()
++{
++    const QString folder = userFolder();
++    if (!folder.isEmpty() && QDir().mkpath(folder))
++        QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
++}
++
++void VeyloExtensions::openWebsite()
++{
++    QDesktopServices::openUrl(QUrl(QStringLiteral("https://addons.videolan.org/")));
++}
+diff --git a/modules/gui/qt/dialogs/veylo/veylo_extensions.hpp b/modules/gui/qt/dialogs/veylo/veylo_extensions.hpp
+new file mode 100644
+index 0000000..5d046ba
+--- /dev/null
++++ b/modules/gui/qt/dialogs/veylo/veylo_extensions.hpp
+@@ -0,0 +1,58 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++/*****************************************************************************
++ * veylo_extensions.hpp: lista, adiciona, remove e liga as extensões Lua na
++ * categoria "Extensions" das configurações do VEYLO
++ *****************************************************************************/
++#ifndef VEYLO_EXTENSIONS_HPP
++#define VEYLO_EXTENSIONS_HPP
++
++#include <QObject>
++#include <QString>
++#include <QStringList>
++#include <QTimer>
++#include <QVariant>
++#include <QQmlEngine>
++
++class VeyloExtensions : public QObject
++{
++    Q_OBJECT
++    QML_ELEMENT
++
++    // [{path, title, description, author, version, active, triggerOnly,
++    //   removable}], em ordem alfabética
++    Q_PROPERTY(QVariantList items READ items NOTIFY itemsChanged FINAL)
++    // resultado da última ação, para mostrar embaixo da lista ("" = nada)
++    Q_PROPERTY(QString message READ message NOTIFY messageChanged FINAL)
++
++public:
++    explicit VeyloExtensions(QObject *parent = nullptr);
++
++    QVariantList items() const { return m_items; }
++    QString message() const { return m_message; }
++
++    // liga/desliga (ou executa, se a extensão só tem uma ação)
++    Q_INVOKABLE void trigger(const QString &path);
++    // escolhe arquivos .lua, .luac ou .vle e copia para a pasta do usuário
++    Q_INVOKABLE void add();
++    // manda para a lixeira; só vale para as que o usuário adicionou
++    Q_INVOKABLE void remove(const QString &path);
++    // abre a pasta de extensões do usuário (também usado pelo VeyloConfig)
++    static void openFolder();
++    Q_INVOKABLE void openWebsite();
++
++signals:
++    void itemsChanged();
++    void messageChanged();
++
++private:
++    void refresh();
++    void setMessage(const QString &message);
++    bool isListed(const QString &path) const;
++    bool install(const QString &source, QString &error);
++
++    QVariantList m_items;
++    QString m_message;
++    QTimer m_poll;
++};
++
++#endif
+diff --git a/modules/gui/qt/maininterface/mainui.cpp b/modules/gui/qt/maininterface/mainui.cpp
+index 4e9a061..3d32a3a 100644
+--- a/modules/gui/qt/maininterface/mainui.cpp
++++ b/modules/gui/qt/maininterface/mainui.cpp
+@@ -28,6 +28,7 @@
+ #include "player/veylo_equalizer.hpp"
+ #include "player/veylo_filter.hpp"
+ #include "dialogs/veylo/veylo_config.hpp"
++#include "dialogs/veylo/veylo_extensions.hpp"
+ #include "player/veylo_substyle.hpp"
+ #include "player/veylo_seekpreview.hpp"
+ #include "player/veylo_subtimeline.hpp"
+@@ -283,6 +284,7 @@ void MainUI::registerQMLTypes()
+         assert(DialogErrorModel::getInstance());
+         qmlRegisterTypesAndRevisions<DialogErrorModel>(uri, versionMajor);
+         qmlRegisterTypesAndRevisions<VeyloConfig>(uri, versionMajor); // VEYLO
++        qmlRegisterTypesAndRevisions<VeyloExtensions>(uri, versionMajor); // VEYLO
+ 
+         qmlRegisterModule(uri, versionMajor, versionMinor);
+         qmlProtectModule(uri, versionMajor);
+diff --git a/modules/gui/qt/meson.build b/modules/gui/qt/meson.build
+index 2d96d1c..77de7f1 100644
+--- a/modules/gui/qt/meson.build
++++ b/modules/gui/qt/meson.build
+@@ -123,6 +123,7 @@ moc_headers = files(
+     'player/veylo_equalizer.hpp',
+     'player/veylo_filter.hpp',
+     'dialogs/veylo/veylo_config.hpp',
++    'dialogs/veylo/veylo_extensions.hpp',
+     'player/veylo_substyle.hpp',
+     'player/veylo_seekpreview.hpp',
+     'player/veylo_subtimeline.hpp',
+@@ -433,6 +434,8 @@ qt_plugin_sources = files(
+     'player/veylo_filter.hpp',
+     'dialogs/veylo/veylo_config.cpp',
+     'dialogs/veylo/veylo_config.hpp',
++    'dialogs/veylo/veylo_extensions.cpp',
++    'dialogs/veylo/veylo_extensions.hpp',
+     'player/veylo_substyle.cpp',
+     'player/veylo_substyle.hpp',
+     'player/veylo_seekpreview.cpp',
+@@ -648,9 +651,11 @@ qml_modules += {
+         'dialogs/toolbar/qml/ToolbarEditor.qml',
+         'dialogs/toolbar/qml/ToolbarEditorDialog.qml',
+         'dialogs/toolbar/qml/ToolbarEditorButtonList.qml',
++        'dialogs/veylo/qml/VeyloExtensionsList.qml',
+         'dialogs/veylo/qml/VeyloSettingRow.qml',
+         'dialogs/veylo/qml/VeyloSettingsModel.qml',
+         'dialogs/veylo/qml/VeyloSettingsPanel.qml',
++        'dialogs/veylo/qml/VeyloSmallButton.qml',
+         'dialogs/veylo/qml/VeyloOnboarding.qml'
+     ),
+ }
+diff --git a/modules/gui/qt/pixmaps/VLCIcons.json b/modules/gui/qt/pixmaps/VLCIcons.json
+index 6d0f3c4..00c1fc8 100644
+--- a/modules/gui/qt/pixmaps/VLCIcons.json
++++ b/modules/gui/qt/pixmaps/VLCIcons.json
+@@ -105,6 +105,7 @@
+         {"key":"veylo_audio", "path": "./icons/veylo/audio.svg"},
+         {"key":"veylo_video", "path": "./icons/veylo/video.svg"},
+         {"key":"veylo_speed", "path": "./icons/veylo/speed.svg"},
+-        {"key":"veylo_playback_settings", "path": "./icons/veylo/playback-settings.svg"}
++        {"key":"veylo_playback_settings", "path": "./icons/veylo/playback-settings.svg"},
++        {"key":"veylo_plugins", "path": "./icons/veylo/plugins.svg"}
+     ]
+ }
+diff --git a/modules/gui/qt/pixmaps/VLCIcons.ttf b/modules/gui/qt/pixmaps/VLCIcons.ttf
+index 540bafc6f9aba5939dc7fe41f2a3c7c5d7098853..2707ecc8cad97e7341d6fc431fa28e6987c1fdf0 100644
+GIT binary patch
+delta 802
+zcmYjPQAkr!82<m=JDc~EYhqww*P(X^&b942GqORrDSA)RgAyTGUDn*tEeDF&OGX97
+zlxUnH2!eX^rI1YOK|-R3ARmgt#CqthjD%GP5`q19TiCt)=X~Gy|MxrR{O2wST)d5w
+zfB@ixOCUj}v$L<~NuOr`pnHbYn&Z8GJ^xnf1;7d7XJctI^X+h60<g_eRK&)|+)!t`
+z4j?a5UQU>!nXN5yg6{jo9f{P1!OPE=?*Z6v0fh6(xOp!4>A(ld{h>IROvWcoha}6i
+zK!^k_nI4-6+-%rKe1-UOY9wZ^9s7NXyk8Q3lQt(Z@C?={f0DTSyqS*oPtUXfM6S|?
+z<jlzE*tIL!hX5VcrmDwjMf;;l^6$33*T%{Jki-9r_*csxu#P6`z}=ah>t~!tHh@tr
+zJzoYks{hTxjbTiP(>Q=}v4B7P*+L1O(mE;B6gmj#AZGQl24wh7vrI4X&vCJ0`-p>c
+zkEI<bp33iR>gL?EeOGwW23eSwUP~OBAwj#)_hXeF#!y=U(OBihI?`w)bsJG8RMeXH
+zSn75qA*!@|ifFsC=w$iS;~?)ha-7Aq;bD#OoY7BVcp4i$hM_2)p&^f=<k%_&*Subh
+zvz)TZB+gw;O)k!-lx1a#bJgcli5Mr0DSng{M8?!~T4k&tGUiI9Tuj_)4>f4;s@NiG
+zNI7B&+rf$65-tM=_K2VDzJ@NiXthx;r`k$bFJU{V$V#{jc4M39jMQVR7>d-=n2n4&
+zb?`xuLWclFtEh;o4&4{@=>fe}v_yx+gQ%PC@I`dVhKacw9ko)q^>=2H!9Y;VcI{>V
+N-}n2jO&R6^{sQH8uqprm
+
+delta 557
+zcmYk2O=uHQ5Xb+M{V<^)(OyIeX{;?lBsN(jQZNd36H-yCR-_lJOOiHXV;2%ayjU+n
+z1wB0l4?+u`6cHif2lSxesT84*gAkE=l8Qn_gdD{B-x$Gt%$xU{_n(=a_xi4^Dw&4>
+z2;w?4xS7n^lh1aJ?*p<g84Zn33|pIP+8ID<<cqnI<9<tjy$$#t)4FrjN(2MG1wi-o
+z`ixU{x3*Xb*{5Xx%<R=^>3z5e7`K2_cd_8)6N{4%c=wBzEEWs%j$hMtHaN(@V6jxG
+z#m(q$@_TY)b}r{^oM`4*dzt*M<kVcezy|Lp$&o8gsc`9ZeH}P<k3Y1{ohw&9O+B{&
+zdx<$cRdzI<^s#=nLH%Hr^$$%9{~))>4afi;UtneEe)B@`@K1D6%kT5io4@~g6_J!o
+zt0_4zd9^Ix_rsg8ZK3w-K}?eOjv?syLa%d?*YoOwuUUVknWEn4Yd)ZU$LL9^8>3cq
+z2rGY+DGf+l&O`%2Inarl@XIOnaWob^j%!{6JwR<AHalknVd?FhO>CDV%Ch%LQk}E=
+zxmWG-juFI=fW_THoR(BAI~*8^C9Iegw~{KHzN{9~dpO*q^lH79>DRo$)Y90luK(wM
+HJJ$LGV9tJg
+
+diff --git a/modules/gui/qt/pixmaps/icons/veylo/plugins.svg b/modules/gui/qt/pixmaps/icons/veylo/plugins.svg
+new file mode 100644
+index 0000000..48153a3
+--- /dev/null
++++ b/modules/gui/qt/pixmaps/icons/veylo/plugins.svg
+@@ -0,0 +1 @@
++<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.399999618530273,4.25 Q10.149999618530273,4.25 10.149999618530273,6 L10.149999618530273,6.390999794006348 Q10.149999618530273,7.440999984741211 11.199999809265137,7.440999984741211 Q12.25,7.440999984741211 12.25,6.390999794006348 L12.25,6 Q12.25,4.25 14,4.25 L17.399999618530273,4.25 Q19.149999618530273,4.25 19.149999618530273,6 L19.149999618530273,9.25 Q19.149999618530273,9.5 19.399999618530273,9.5 L20.25,9.5 Q22.75,9.5 22.75,12 Q22.75,14.5 20.25,14.5 L19.399999618530273,14.5 Q19.149999618530273,14.5 19.149999618530273,14.75 L19.149999618530273,18 Q19.149999618530273,19.75 17.399999618530273,19.75 L14,19.75 Q12.25,19.75 12.25,18 L12.25,17.299999237060547 Q12.25,16.25 11.199999809265137,16.25 Q10.149999618530273,16.25 10.149999618530273,17.299999237060547 L10.149999618530273,18 Q10.149999618530273,19.75 8.399999618530273,19.75 L5,19.75 Q3.25,19.75 3.25,18 L3.25,14.75 Q3.25,13 5,13 L5.849999904632568,13 Q6.849999904632568,13 6.849999904632568,12 Q6.849999904632568,11 5.849999904632568,11 L5,11 Q3.25,11 3.25,9.25 L3.25,6 Q3.25,4.25 5,4.25 Z M5,5.75 Q4.75,5.75 4.75,6 L4.75,9.25 Q4.75,9.5 5,9.5 L5.849999904632568,9.5 Q8.350000381469727,9.5 8.350000381469727,12 Q8.350000381469727,14.5 5.849999904632568,14.5 L5,14.5 Q4.75,14.5 4.75,14.75 L4.75,18 Q4.75,18.25 5,18.25 L8.399999618530273,18.25 Q8.649999618530273,18.25 8.649999618530273,18 L8.649999618530273,17.299999237060547 Q8.649999618530273,14.75 11.199999809265137,14.75 Q13.75,14.75 13.75,17.299999237060547 L13.75,18 Q13.75,18.25 14,18.25 L17.399999618530273,18.25 Q17.649999618530273,18.25 17.649999618530273,18 L17.649999618530273,14.75 Q17.649999618530273,13 19.399999618530273,13 L20.25,13 Q21.25,13 21.25,12 Q21.25,11 20.25,11 L19.399999618530273,11 Q17.649999618530273,11 17.649999618530273,9.25 L17.649999618530273,6 Q17.649999618530273,5.75 17.399999618530273,5.75 L14,5.75 Q13.75,5.75 13.75,6 L13.75,6.390999794006348 Q13.75,8.940999984741211 11.199999809265137,8.940999984741211 Q8.649999618530273,8.940999984741211 8.649999618530273,6.390999794006348 L8.649999618530273,6 Q8.649999618530273,5.75 8.399999618530273,5.75 Z"/></svg>
+diff --git a/modules/gui/qt/qt.cpp b/modules/gui/qt/qt.cpp
+index c54cd26..a34e437 100644
+--- a/modules/gui/qt/qt.cpp
++++ b/modules/gui/qt/qt.cpp
+@@ -1321,6 +1321,17 @@ static void *Thread( void *obj )
+     /* extensions are loaded lazily by the manager */
+     ExtensionsManager::createInstance( p_intf );
+ 
++    /* VEYLO: "Load add-ons on startup" loads them for real, shortly after the
++     * window is up, instead of waiting for the View menu to be opened */
++    if( config_FindConfig( "lua" ) && var_InheritBool( p_intf, "qt-autoload-extensions" ) )
++    {
++        ExtensionsManager *extMgr = ExtensionsManager::getInstance();
++        QTimer::singleShot( 1500, extMgr, [extMgr] {
++            if( !extMgr->isLoaded() && !extMgr->cannotLoad() )
++                extMgr->loadExtensions();
++        } );
++    }
++
+     /* Create the normal interface in non-DP mode */
+ #ifdef _WIN32
+     p_intf->p_mi = MainCtx::createInstance<MainCtxWin32>(p_intf);
+diff --git a/modules/gui/qt/style/vlcicons.hpp b/modules/gui/qt/style/vlcicons.hpp
+index 3f2b1f5..ce1ac68 100644
+--- a/modules/gui/qt/style/vlcicons.hpp
++++ b/modules/gui/qt/style/vlcicons.hpp
+@@ -115,6 +115,7 @@ class VLCIcons : public QObject {
+     Q_PROPERTY(QChar veylo_video MEMBER veylo_video CONSTANT FINAL)
+     Q_PROPERTY(QChar veylo_speed MEMBER veylo_speed CONSTANT FINAL)
+     Q_PROPERTY(QChar veylo_playback_settings MEMBER veylo_playback_settings CONSTANT FINAL)
++    Q_PROPERTY(QChar veylo_plugins MEMBER veylo_plugins CONSTANT FINAL)
+ 
+ 
+ public:
+@@ -226,6 +227,7 @@ public:
+     static constexpr inline QChar veylo_video{ u'\ue062' };
+     static constexpr inline QChar veylo_speed{ u'\ue063' };
+     static constexpr inline QChar veylo_playback_settings{ u'\ue064' };
++    static constexpr inline QChar veylo_plugins{ u'\ue065' };
+ 
+ };
+ 

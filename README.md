@@ -100,11 +100,23 @@ a **Reset** button brings back VLC's defaults.
 - **Search** across option names and descriptions.
 - Categories with plain names in three groups (App, Media, System): General,
   Interface, Privacy, Controls, Playback, Video, Audio, Subtitles, Library,
-  Network, Performance, Recording.
+  Network, Performance, Recording, Extensions.
 - Every row is a real VLC option; advanced options stay one click away and the
   classic VLC preferences are still there if you need them.
 
 <p align="center"><img src="docs/img/fase7-configuracoes.png" width="720" alt="Settings card"></p>
+
+### Extensions
+
+- **Settings ▸ Extensions** lists your VLC Lua extensions: start, stop, search,
+  add a `.lua` file and remove it (removed files go to the trash).
+- VLSub, which searches OpenSubtitles.org for subtitles, comes included.
+- Running extensions show their options in the View menu.
+- Many extensions on the web were written for VLC 3 and may not work, because
+  VEYLO is based on VLC 4. They are scripts with access to your files, so add
+  only the ones you trust.
+
+<p align="center"><img src="docs/img/extensoes.png" width="720" alt="Extensions category in the settings"></p>
 
 ### Welcome screens
 

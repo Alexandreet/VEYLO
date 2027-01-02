@@ -31,6 +31,7 @@ LIBS=(
     wayland-devel wayland-protocols-devel
     pulseaudio-libs-devel alsa-lib-devel pipewire-devel
     libplacebo-devel libass-devel freetype-devel fontconfig-devel fribidi-devel harfbuzz-devel
+    lua lua-devel   # extensões (Configurações > Extensions)
     zlib-devel libzstd-devel libgcrypt-devel gnutls-devel libidn-devel
     libxml2-devel libdvbpsi-devel libmatroska-devel libebml-devel
     libvorbis-devel libogg-devel opus-devel flac-devel speex-devel libtheora-devel
