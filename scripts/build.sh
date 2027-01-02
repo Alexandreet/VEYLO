@@ -52,15 +52,15 @@ fi
 mkdir -p "${BUILD_DIR}"
 cd "${BUILD_DIR}"
 
-# Se a biblioteca apareceu depois do primeiro configure, configura de novo
-if [[ -f Makefile && "${HAVE_ML}" == 1 ]] && ! grep -q '^LTLIBmedialibrary = libmedialibrary_plugin.la' modules/Makefile 2>/dev/null; then
-    info "libmedialibrary encontrada: reconfigurando o VLC..."
+# Builds antigos foram configurados com --disable-lua: configura de novo
+if [[ -f Makefile && "${HAVE_LUA}" == 1 ]] && ! grep -q 'BUILD_LUA_TRUE"\]=""' config.status; then
+    info "Lua encontrado: reconfigurando o VLC..."
     rm -f Makefile
 fi
 
-# O mesmo para o Lua (builds antigos foram configurados com --disable-lua)
-if [[ -f Makefile && "${HAVE_LUA}" == 1 ]] && ! grep -q 'BUILD_LUA_TRUE"\]=""' config.status; then
-    info "Lua encontrado: reconfigurando o VLC..."
+# Se a biblioteca apareceu depois do primeiro configure, configura de novo
+if [[ -f Makefile && "${HAVE_ML}" == 1 ]] && ! grep -q '^LTLIBmedialibrary = libmedialibrary_plugin.la' modules/Makefile 2>/dev/null; then
+    info "libmedialibrary encontrada: reconfigurando o VLC..."
     rm -f Makefile
 fi
 
