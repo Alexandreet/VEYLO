@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: VEYLO <veylo@localhost>
+Date: Sat, 2 Jan 2027 03:14:07 +0000
+Subject: [PATCH] qt: VEYLO first window big enough for the welcome screens
+
+---
+ modules/gui/qt/maininterface/interface_window_handler.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/modules/gui/qt/maininterface/interface_window_handler.cpp b/modules/gui/qt/maininterface/interface_window_handler.cpp
+index 166d13e..8962b91 100644
+--- a/modules/gui/qt/maininterface/interface_window_handler.cpp
++++ b/modules/gui/qt/maininterface/interface_window_handler.cpp
+@@ -129,7 +129,9 @@ InterfaceWindowHandler::InterfaceWindowHandler(qt_intf_t *_p_intf, MainCtx* main
+     m_window->setIcon( QApplication::windowIcon() );
+     m_window->setOpacity( var_InheritFloat( p_intf, "qt-opacity" ) );
+ 
+-    QVLCTools::restoreWindowPosition( getSettings(), m_window, QSize(600, 420) );
++    QVLCTools::restoreWindowPosition( getSettings(), m_window,
++        /* VEYLO: the welcome screens do not fit in the 600x420 of VLC */
++        QSize(1200, 760).boundedTo( QGuiApplication::primaryScreen()->availableSize() * 0.9 ) );
+ 
+     // this needs to be called asynchronously
+     // otherwise QQuickWidget won't initialize properly

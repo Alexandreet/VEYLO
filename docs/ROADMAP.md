@@ -58,10 +58,10 @@ Planned build order. Each phase delivers something usable before the next one.
 - [x] Seek-bar thumbnails: a small picture of the video above the time while hovering (`patches/0031`, local files; can be turned off in Interface ▸ Playback Controls)
 
 ## Phase 9: Flatpak distribution
-- [ ] Flatpak manifest (KDE runtime with Qt 6) building VLC 4 with the VEYLO patches
-- [ ] Icon, launcher (`veylo.desktop`) and AppStream metainfo
-- [ ] Minimal permissions (media files, audio, video acceleration)
-- [ ] Automatic GitHub Actions build producing the `.flatpak`
+- [x] Flatpak manifest (KDE runtime with Qt 6) building VLC 4 with the VEYLO patches
+- [x] Icon, launcher (`veylo.desktop`) and AppStream metainfo
+- [x] Minimal permissions (media files, audio, video acceleration)
+- [x] Automatic GitHub Actions build producing the `.flatpak`
 - [ ] Own repository to install and update from Discover/GNOME Software
 - [ ] Flathub release under VEYLO's own name and branding
 - [ ] Later: AppImage build

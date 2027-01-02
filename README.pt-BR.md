@@ -211,8 +211,22 @@ distrobox enter veylo-dev
 ```
 
 Para ter o comando `veylo` e um atalho no menu, rode
-`./scripts/install-launcher.sh` no sistema depois do primeiro build. Um pacote
-pronto (Flatpak) está nos planos.
+`./scripts/install-launcher.sh` no sistema depois do primeiro build.
+
+### Flatpak
+
+`./scripts/build-flatpak.sh` gera o `dist/VEYLO.flatpak` a partir da receita em
+`flatpak/` (precisa do `flatpak` e do `flatpak-builder`, fora do container). Para
+instalar o arquivo e abrir:
+
+```bash
+flatpak install --user ./VEYLO.flatpak
+flatpak run io.github.alexandreet.veylo
+```
+
+O Flatpak lê mídia de qualquer pasta, mas só grava em Vídeos, Música, Imagens e
+Downloads. As configurações e a biblioteca dele são separadas das do build no
+Distrobox.
 
 ## Design
 

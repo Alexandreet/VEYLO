@@ -212,8 +212,22 @@ distrobox enter veylo-dev
 ```
 
 To add a `veylo` command and a menu shortcut, run
-`./scripts/install-launcher.sh` on the host after the first build. A ready-made
-package (Flatpak) is planned for later.
+`./scripts/install-launcher.sh` on the host after the first build.
+
+### Flatpak
+
+`./scripts/build-flatpak.sh` builds `dist/VEYLO.flatpak` from the recipe in
+`flatpak/` (needs `flatpak` and `flatpak-builder`, outside the container). To
+install the file and run it:
+
+```bash
+flatpak install --user ./VEYLO.flatpak
+flatpak run io.github.alexandreet.veylo
+```
+
+The Flatpak reads media from any folder but only writes to Videos, Music,
+Pictures and Downloads. Its settings and library are separate from the ones of
+the Distrobox build.
 
 ## Design
 
