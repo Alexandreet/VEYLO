@@ -100,11 +100,23 @@ Cada efeito tem liga/desliga, os valores podem ser digitados e o botão
 - **Busca** no nome e na descrição das opções.
 - Categorias com nomes simples em três grupos (App, Media, System): General,
   Interface, Privacy, Controls, Playback, Video, Audio, Subtitles, Library,
-  Network, Performance, Recording.
+  Network, Performance, Recording, Extensions.
 - Cada linha é uma opção real do VLC; as opções avançadas ficam a um clique, e
   as preferências clássicas do VLC continuam lá se você precisar.
 
 <p align="center"><img src="docs/img/fase7-configuracoes.png" width="720" alt="Cartão de configurações"></p>
+
+### Extensões
+
+- **Configurações ▸ Extensions** lista as extensões Lua do VLC: abrir, parar,
+  buscar, adicionar um arquivo `.lua` e remover (o arquivo vai para a lixeira).
+- O VLSub, que procura legendas no OpenSubtitles.org, já vem incluído.
+- As extensões ligadas mostram as opções delas no menu View.
+- Muitas extensões da internet foram feitas para o VLC 3 e podem não funcionar,
+  porque o VEYLO é baseado no VLC 4. São scripts com acesso aos seus arquivos:
+  adicione só as que você confia.
+
+<p align="center"><img src="docs/img/extensoes.png" width="720" alt="Categoria Extensions nas configurações"></p>
 
 ### Telas de boas-vindas
 
